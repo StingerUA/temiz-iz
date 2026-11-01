@@ -1,2 +1,28 @@
-# temiz-iz
-Cleanup rewards app for Adana, Aydın and İzmir
+# Temiz İz — initial private prototype
+
+Working name for a cleanup and partner-rewards application for Adana, Aydın and İzmir. This repository is independent of City Guide. `reference/city-guide` contains a source snapshot of `StingerUA/city-guide-istanbul` at `1a1048a649f043f5228d9102e56cf3a70ec2670c`; its Git metadata, Site identity, deployment workflow, environment example and Wrangler deployment configuration were deliberately excluded. The snapshot is reference code, not the running application.
+
+## Current state: interactive demonstration only
+
+- The Turkish/Russian/English interface demonstrates three-photo cleanup reports, on-device COCO-SSD object suggestions, community voting, admin moderation, partner applications, and editable voucher offers. The default example is 100 TL for 1,000 points. In this prototype the example reviewer award is one point after a matching moderator decision, and a confirmed piece is 2.5 points.
+- All actions and photos stay in the current browser page's memory and are reset on refresh. There are no real accounts, shared records, partner registration, issued vouchers or persistent points. The private preview is for the owner, not for public users or volunteers.
+- COCO-SSD recognizes general object classes, not the act of littering or disposal. Its model is downloaded from TensorFlow's hosted location on first use. AI results are advisory and human review is required. If analysis is unavailable, the report still goes to human review with an explicit unavailable status.
+- `lib/storage/google-drive.ts` is an unconnected server-only adapter. Its mock tests do not verify a real account, OAuth grant or upload. It must never be called from browser code or exposed without report-level access checks.
+- `supabase/migrations/*eco_foundation.sql` is an unconnected, locally tested draft. It has not been applied to any Supabase project. It uses half-points as integer units and service-only transactional functions to demonstrate voting, moderation and voucher controls. It must be reviewed, deployed to a dedicated project, integrated with verified server-side authentication and tested end-to-end before use.
+
+## Before a real pilot
+
+1. Provision a separate Supabase project after selecting the organization and confirming any cost. Never point this project at an existing City Guide or Gooby database.
+2. Implement production authentication and authorization, real APIs, camera and metadata validation, retention and deletion, abuse protection, audit logs, participant privacy, and tests with real independent accounts. No client-supplied identity or point calculation may be trusted.
+3. Set up Google Drive API access for the intended Google account, with a limited OAuth scope, a private app-controlled folder and server-held secrets. A ChatGPT Drive connection alone does not provide credentials to the deployed app. The owner's OAuth refresh token must be handled as a secret and never committed or sent to a browser. Verify uploads, access restrictions and deletion with that account.
+4. Test the model on actual street images and compatible phones; classify the AI output as suggestions and keep all decisions subject to human review. Validate the licenses of any replacement model and dataset.
+5. Agree voucher terms, funding and review award rates with partners. Add partner-side one-time redemption and test concurrency and retries against the live database. Local tests are not proof of production readiness.
+6. Review legal and privacy requirements, including the handling of images and location data in Türkiye and any cross-border storage.
+
+## Local verification
+
+```bash
+node --test tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs
+node node_modules/typescript/bin/tsc --noEmit --incremental false
+node /root/.codex/plugins/cache/openai-curated-remote/sites/1.1.2/scripts/build-site.mjs
+```
