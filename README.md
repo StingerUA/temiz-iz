@@ -26,3 +26,9 @@ node --test tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs
 node node_modules/typescript/bin/tsc --noEmit --incremental false
 node /root/.codex/plugins/cache/openai-curated-remote/sites/1.1.2/scripts/build-site.mjs
 ```
+
+## Shareable partner demonstration
+
+`preview/` builds the same browser-only demonstration as a small standalone Cloudflare Worker. It does not connect the UI to Supabase, issue real rewards, or upload photos. It uses an unguessable bearer link to set a short-lived browser cookie; anyone with the link can share it. Never commit the token or full link. The AI model is downloaded to the user's browser on first use; if model loading fails, the interface explicitly marks AI as unavailable.
+
+Build with `node node_modules/vite/bin/vite.js build --config preview/vite.config.ts`, then set `TEMIZ_PREVIEW_HASH` to the SHA-256 hash of the access token and run `node preview/build-worker.mjs`. The generated Worker in `preview-dist/` is ignored by Git. This preview is not an authorization mechanism for the eventual production application.
