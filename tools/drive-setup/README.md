@@ -12,10 +12,10 @@
 
 ## Запуск мастера в Windows
 
-Для команд ниже используется 64-разрядный Python 3.11. Если у вас установлен другой совместимый Python 3.11 или новее, замените `-3.11` соответствующей версией. Откройте PowerShell в папке `tools/drive-setup` скачанного репозитория и выполните:
+Для команд ниже используется 64-разрядный Python 3.14. Если у вас установлен другой совместимый Python 3.11 или новее, замените `-3.14` соответствующей версией. Откройте PowerShell в папке `tools/drive-setup` скачанного репозитория и выполните:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe .\setup.py --client "C:\путь\к\client_secret.json" --account "ВАШ_EMAIL"
 ```
