@@ -1,0 +1,101 @@
+// Worker-side authentication gateway for the future standalone pilot.
+// Tokens are kept in HttpOnly, Secure cookies and are never returned to client JS.
+const MAX_AUTH=16*1024;
+const NO_STORE={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const json=(v,status=200,headers={})=>new Response(JSON.stringify(v),{status,headers:{...NO_STORE,'Content-Type':'application/json; charset=utf-8',...headers}});
+const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const cookies=req=>Object.fromEntries((req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.indexOf('=');return p<0?[x,'']:[x.slice(0,p),x.slice(p+1)];}));
+const sameOrigin=req=>{const origin=req.headers.get('Origin');return !!origin && origin===new URL(req.url).origin;};
+const clearCookie=name=>`${name}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
+const cookie=(name,value,age)=>`${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
+const validToken=v=>typeof v==='string'&&v.length>0&&v.length<8192&&/^[A-Za-z0-9._-]+$/.test(v);
+
+async function bodyJson(req) {
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')||!req.body)throw new Error('invalid_input');
+ const reader=req.body.getReader(),parts=[];let size=0;
+ for(;;){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>MAX_AUTH){await reader.cancel();throw new Error('too_large');}parts.push(value);}
+ const data=new Uint8Array(size);let offset=0;for(const p of parts){data.set(p,offset);offset+=p.length;}
+ const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
+ if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('invalid_input');return parsed;
+}
+function sessionResponse(tokens,redirect=false) {
+ if(!validToken(tokens.access_token)||!validToken(tokens.refresh_token)||!tokens.user?.email_confirmed_at) return json({error:'email_not_verified'},403);
+ const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
+ headers.append('Set-Cookie',cookie('__Host-ti_access',tokens.access_token,Math.min(Math.max(Number(tokens.expires_in)||3600,60),3600)));
+ headers.append('Set-Cookie',cookie('__Host-ti_refresh',tokens.refresh_token,2592000));
+ headers.append('Set-Cookie',clearCookie('__Host-ti_pkce'));
+ if(redirect){headers.set('Location','/');return new Response(null,{status:303,headers});}
+ return new Response(JSON.stringify({authenticated:true}),{status:200,headers});
+}
+
+export function createGateway(config,http=fetch) {
+ const base=config.SUPABASE_URL,key=config.SUPABASE_PUBLISHABLE_KEY;
+ if(!base||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)||!key?.startsWith('sb_publishable_'))throw new Error('server_not_configured');
+ async function auth(path,body) {
+  return await http(`${base}/auth/v1/${path}`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(10000)});
+ }
+ return async function handle(req) {
+  const target=new URL(req.url),path=target.pathname,jar=cookies(req);
+  try {
+   if(path==='/auth/callback'&&req.method==='GET'){
+    const code=target.searchParams.get('code'),verifier=jar['__Host-ti_pkce'];
+    if(!code||!validToken(code)||!validToken(verifier))return json({error:'confirmation_requires_original_browser'},400);
+    const r=await auth('token?grant_type=pkce',{auth_code:code,code_verifier:verifier});
+    if(!r.ok)return json({error:'confirmation_failed'},400);
+    return sessionResponse(await r.json(),true);
+   }
+   if(path==='/api/auth/session'&&req.method==='GET'){
+    const token=jar['__Host-ti_access'];if(!validToken(token))return json({authenticated:false},401);
+    const r=await http(`${base}/auth/v1/user`,{headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});
+    if(!r.ok)return json({authenticated:false},401);
+    const u=await r.json();if(!u.id||!u.email_confirmed_at)return json({authenticated:false},401);
+    return json({authenticated:true,user:{id:u.id,email:u.email}});
+   }
+   if(path.startsWith('/api/auth/')&&req.method==='POST'){
+    if(!sameOrigin(req))return json({error:'origin_denied'},403);
+    if(path==='/api/auth/logout'){
+     const token=jar['__Host-ti_access'];if(validToken(token))try{await http(`${base}/auth/v1/logout?scope=local`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});}catch{}
+     const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
+     for(const n of ['__Host-ti_access','__Host-ti_refresh','__Host-ti_pkce'])headers.append('Set-Cookie',clearCookie(n));
+     return new Response(JSON.stringify({authenticated:false}),{headers});
+    }
+    if(path==='/api/auth/refresh'){
+     const token=jar['__Host-ti_refresh'];if(!validToken(token))return json({error:'not_signed_in'},401);
+     const r=await auth('token?grant_type=refresh_token',{refresh_token:token});if(!r.ok)return json({error:'session_expired'},401);
+     return sessionResponse(await r.json());
+    }
+    if(path!=='/api/auth/login'&&path!=='/api/auth/signup')return json({error:'not_found'},404);
+    let data;try{data=await bodyJson(req);}catch{return json({error:'invalid_input'},400);}
+    const email=typeof data.email==='string'?data.email.trim().toLowerCase():'';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof data.password!=='string'||data.password.length>128||data.password.length<(path.endsWith('/signup')?12:1))return json({error:'invalid_input'},400);
+    if(path==='/api/auth/login'){
+     const r=await auth('token?grant_type=password',{email,password:data.password});if(!r.ok)return json({error:'login_failed'},r.status===429?429:401);
+     return sessionResponse(await r.json());
+    }
+    const raw=crypto.getRandomValues(new Uint8Array(32)),verifier=b64url(raw);
+    const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    const redirectTo=new URL('/auth/callback',target.origin).toString();
+    const r=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password:data.password,code_challenge:challenge,code_challenge_method:'s256'});
+    if(!r.ok)return json({error:'registration_unavailable'},r.status===429?429:400);
+    const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
+    headers.append('Set-Cookie',cookie('__Host-ti_pkce',verifier,600));
+    return new Response(JSON.stringify({confirmation_required:true}),{headers});
+   }
+   if(path.startsWith('/api/app/')){
+    if(!['GET','HEAD','POST'].includes(req.method))return json({error:'method_not_allowed'},405);
+    if(req.method==='POST'&&!sameOrigin(req))return json({error:'origin_denied'},403);
+    const token=jar['__Host-ti_access'];if(!validToken(token))return json({error:'not_signed_in'},401);
+    const suffix=path.slice('/api/app'.length);
+    if(!/^\/[a-z0-9/-]+$/i.test(suffix))return json({error:'not_found'},404);
+    const destination=new URL(`${base}/functions/v1/eco-api${suffix}`);
+    if(suffix.startsWith('/photo/') && target.searchParams.has('kind')) destination.searchParams.set('kind',target.searchParams.get('kind'));
+    const headers=new Headers({apikey:key,Authorization:`Bearer ${token}`});
+    const type=req.headers.get('Content-Type');if(type)headers.set('Content-Type',type);
+    const result=await http(destination,{method:req.method,headers,body:req.method==='POST'?req.body:undefined,redirect:'error',signal:AbortSignal.timeout(60000)});
+    const out=new Headers();for(const name of ['Content-Type','Content-Security-Policy','X-Content-Type-Options']){const v=result.headers.get(name);if(v)out.set(name,v);}
+    out.set('Cache-Control','private, no-store');return new Response(result.body,{status:result.status,headers:out});
+   }
+   return null;
+  } catch {return json({error:'service_unavailable'},503);}
+ };
+}
