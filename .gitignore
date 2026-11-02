@@ -13,6 +13,13 @@
 /dist/
 /preview-dist/
 /live-dist/
+/tools/pc-ai/.venv/
+/tools/pc-ai/models/
+/tools/drive-setup/.venv/
+/tools/drive-setup/client*.json
+/tools/drive-setup/credentials*.json
+/tools/drive-setup/token*.json
+__pycache__/
 /.next/
 /.vinext/
 /out/
@@ -30,6 +37,7 @@ yarn-error.log*
 
 # Local environment and keys
 .env*
+*.env
 .dev.vars*
 *.pem
 
