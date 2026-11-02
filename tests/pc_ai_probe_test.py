@@ -34,13 +34,14 @@ class FakeSession:
         assert sess_options.execution_mode == "sequential"
 
     def get_inputs(self):
-        return [FakeTensor("image_tensor:0", "tensor(uint8)")]
+        return [FakeTensor("inputs", "tensor(uint8)")]
 
     def get_outputs(self):
-        return [FakeTensor(name) for name in ["num_detections:0", "detection_boxes:0", "detection_scores:0", "detection_classes:0"]]
+        # Metadata captured from the pinned file, not just its model card.
+        return [FakeTensor(name) for name in ["detection_boxes", "detection_classes", "detection_scores", "num_detections"]]
 
     def run(self, names, inputs):
-        image = inputs["image_tensor:0"]
+        image = inputs["inputs"]
         assert image.shape == (1, 300, 300, 3) and image.dtype == np.uint8
         return [np.array([0])] * 4
 
@@ -84,6 +85,40 @@ class ProbeTest(unittest.TestCase):
         self.assertFalse(cpu["directml_execution_confirmed"])
         self.assertGreaterEqual(gpu["median_ms"], 0)
         self.assertEqual(probe.providers_from_trace([{"cat":"Node", "args":{}}, "bad"]), {})
+
+    def test_model_zoo_output_names_and_suffix_variant_are_supported(self):
+        class SuffixSession(FakeSession):
+            def get_outputs(self):
+                return [FakeTensor(x.name + ":0") for x in super().get_outputs()]
+
+        class SuffixOrt(FakeOrt):
+            InferenceSession = SuffixSession
+
+        for ort in (FakeOrt, SuffixOrt):
+            with self.subTest(ort=ort):
+                result = probe.run_probe(ort, np, Path("fake.onnx"), "CPUExecutionProvider")
+                self.assertEqual(result["status"], "ok")
+                self.assertGreaterEqual(result["median_ms"], 0)
+
+    def test_validation_failure_closes_active_profiler(self):
+        closed = []
+
+        class BadInputSession(FakeSession):
+            def get_inputs(self):
+                return [FakeTensor("inputs", "tensor(float)")]
+
+            def end_profiling(self):
+                closed.append(True)
+                return super().end_profiling()
+
+        class BadInputOrt(FakeOrt):
+            InferenceSession = BadInputSession
+
+        result = probe.run_probe(BadInputOrt, np, Path("fake.onnx"), "CPUExecutionProvider")
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["stage"], "model_inputs_outputs")
+        self.assertEqual(closed, [True])
+        self.assertNotIn("cleanup_warning", result)
 
     def test_cleanup_permission_error_preserves_successful_inference(self):
         with tempfile.TemporaryDirectory() as folder:
