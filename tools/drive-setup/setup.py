@@ -2,18 +2,20 @@
 
 Uses Google's installed-app OAuth library with PKCE and loopback only. It never
 enables the application or sends its credentials to this repository or chat.
-The resulting local env file must be sent to the correct Supabase project via
-its dashboard or CLI and then deleted by the owner.
+An owner-supplied, scoped Supabase token is used only in memory to transmit the
+Google credentials over HTTPS directly to this project's Edge Function secrets.
 """
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
-import os
+import logging
 from pathlib import Path
 import re
 import sys
-import tempfile
+import urllib.error
+import urllib.request
 
 SCOPES = ["openid", "https://www.googleapis.com/auth/userinfo.email", "https://www.googleapis.com/auth/drive.file"]
 GOOGLE_AUTH_URI = "https://accounts.google.com/o/oauth2/auth"
@@ -21,6 +23,37 @@ GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 SAFE_VALUE = re.compile(r"^[A-Za-z0-9._~/-]{1,4096}$")
 FOLDER_ID = re.compile(r"^[A-Za-z0-9_-]{10,200}$")
+PROJECT_REF = "uqgeyeqoyoopikhjtgxi"
+SUPABASE_SECRETS = f"https://api.supabase.com/v1/projects/{PROJECT_REF}/secrets"
+SECRET_NAMES = {"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "GOOGLE_FOLDER_ID"}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Credentials and Google refresh tokens must never follow a redirect.
+        raise urllib.error.HTTPError(req.full_url, code, "redirect_not_allowed", headers, fp)
+
+
+def check_supabase_access(token: str, opener) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,512}", token):
+        raise ValueError("invalid_supabase_token")
+    request = urllib.request.Request(SUPABASE_SECRETS, headers={"Authorization": "Bearer " + token}, method="GET")
+    with opener.open(request, timeout=20) as response:
+        if response.status != 200:
+            raise ValueError("supabase_access_unavailable")
+
+
+def install_config(token: str, values: dict, opener) -> None:
+    if set(values) != SECRET_NAMES or any(not isinstance(v, str) or not SAFE_VALUE.fullmatch(v) for v in values.values()):
+        raise ValueError("invalid_secret_values")
+    body = json.dumps([{"name": key, "value": value} for key, value in values.items()]).encode("utf-8")
+    request = urllib.request.Request(
+        SUPABASE_SECRETS, data=body,
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"}, method="POST",
+    )
+    with opener.open(request, timeout=20) as response:
+        if not 200 <= response.status < 300:
+            raise ValueError("supabase_secret_save_failed")
 
 
 def load_client(path: Path) -> dict:
@@ -69,53 +102,37 @@ def create_config(session, credentials, client: dict, expected_email: str) -> di
     }
 
 
-def write_config(stream, values: dict) -> None:
-    for key, value in values.items():
-        if not re.fullmatch(r"GOOGLE_[A-Z_]+", key) or not isinstance(value, str) or not SAFE_VALUE.fullmatch(value):
-            raise ValueError("unsafe_secret_value")
-        stream.write(f"{key}={value}\n")
-    stream.flush()
-    os.fsync(stream.fileno())
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Connect the photo owner's Google Drive to the Temiz Iz project.")
     parser.add_argument("--client", type=Path, required=True, help="Downloaded Google Cloud Desktop OAuth client JSON; keep it private.")
     parser.add_argument("--account", required=True, help="Google account email that must own the new photo folder.")
-    parser.add_argument("--output", type=Path, default=Path(tempfile.gettempdir()) / "temiz-iz-drive.env", help="Private temporary env file; must not exist yet.")
     args = parser.parse_args()
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", args.account) or len(args.account) > 254:
         print("Invalid account email.", file=sys.stderr)
         return 1
-    output_created = False
     try:
         client = load_client(args.client)
-        # Reserve the output path before asking Google for consent or creating a folder.
-        fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        output_created = True
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            from google_auth_oauthlib.flow import InstalledAppFlow
-            flow = InstalledAppFlow.from_client_config({"installed": client}, scopes=SCOPES, autogenerate_code_verifier=True)
-            credentials = flow.run_local_server(
-                host="127.0.0.1", port=0, timeout_seconds=300, prompt="consent", login_hint=args.account,
-                authorization_prompt_message="Open this Google authorization link if a browser did not open: {url}",
-                success_message="Google authorization completed. Return to the setup window.",
-            )
-            config = create_config(flow.authorized_session(), credentials, client, args.account)
-            write_config(stream, config)
+        opener = urllib.request.build_opener(NoRedirect())
+        token = getpass.getpass("Short-lived Supabase project token (input hidden): ").strip()
+        check_supabase_access(token, opener)
+        logging.getLogger("google_auth_oauthlib").setLevel(logging.WARNING)
+        logging.getLogger("requests_oauthlib").setLevel(logging.WARNING)
+        from google_auth_oauthlib.flow import InstalledAppFlow
+        flow = InstalledAppFlow.from_client_config({"installed": client}, scopes=SCOPES, autogenerate_code_verifier=True)
+        credentials = flow.run_local_server(
+            host="127.0.0.1", port=0, timeout_seconds=300, prompt="consent", login_hint=args.account,
+            authorization_prompt_message="Open this Google authorization link if a browser did not open: {url}",
+            success_message="Google authorization completed. Return to the setup window.",
+        )
+        config = create_config(flow.authorized_session(), credentials, client, args.account)
+        install_config(token, config, opener)
         print("Google account verified; a private Temiz Iz photo folder was created.")
-        print("Private temporary secrets file:", args.output)
-        print("Transfer it to the Temiz Iz Supabase project using the official CLI, then delete the local file.")
-        print("Do not send the file, its contents, or Google credentials in chat.")
+        print("Google settings were sent directly to the Temiz Iz Supabase project. The application remains disabled.")
+        print("Revoke the temporary Supabase token and delete the downloaded Google client JSON when finished.")
         return 0
     except Exception as exc:
-        if output_created:
-            try:
-                args.output.unlink(missing_ok=True)
-            except OSError:
-                pass
         # Do not echo Google's errors or URLs: they may include credentials or codes.
-        print(f"Setup did not complete ({type(exc).__name__}). No settings were sent to Supabase.", file=sys.stderr)
+        print(f"Setup did not complete ({type(exc).__name__}). Check Supabase secrets and Drive for a folder before retrying.", file=sys.stderr)
         return 1
 
 
