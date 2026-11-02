@@ -5,6 +5,7 @@ connect to Temiz İz, Google Drive, or Supabase and does not award any points.
 """
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import os
@@ -78,16 +79,35 @@ def providers_from_trace(events: object) -> dict[str, int]:
     return counts
 
 
+def safe_error(exc: Exception, stage: str) -> dict:
+    # Exception messages may contain local user names or file paths.
+    result = {"stage": stage, "error_type": type(exc).__name__}
+    for name in ("errno", "winerror"):
+        value = getattr(exc, name, None)
+        if isinstance(value, int):
+            result[name] = value
+    return result
+
+
 def run_probe(ort, np, model: Path, provider: str) -> dict:
     # One session and one inference at a time, as required by DirectML.
-    with tempfile.TemporaryDirectory(prefix="temiz-ai-probe-") as tmp:
+    temporary = None
+    session = None
+    timings = []
+    outcome = None
+    stage = "temporary_directory"
+    try:
+        temporary = tempfile.TemporaryDirectory(prefix="temiz-ai-probe-")
+        stage = "session_options"
         options = ort.SessionOptions()
         options.enable_mem_pattern = False
         options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         options.enable_profiling = True
-        options.profile_file_prefix = str(Path(tmp) / "profile")
+        options.profile_file_prefix = str(Path(temporary.name) / "profile")
         providers = [provider] if provider == "CPUExecutionProvider" else [provider, "CPUExecutionProvider"]
+        stage = "session_create"
         session = ort.InferenceSession(str(model), sess_options=options, providers=providers)
+        stage = "model_inputs_outputs"
         inputs = session.get_inputs()
         if len(inputs) != 1 or inputs[0].type != "tensor(uint8)":
             raise ValueError("unexpected_model_input")
@@ -96,23 +116,63 @@ def run_probe(ort, np, model: Path, provider: str) -> dict:
         if not expected.issubset(names):
             raise ValueError("unexpected_model_output")
         # This is a synthetic image made in memory, not a user's photo.
+        stage = "prepare_image"
         image = np.zeros((1, 300, 300, 3), dtype=np.uint8)
+        stage = "warmup"
         session.run(None, {inputs[0].name: image})  # warm-up
-        timings = []
+        stage = "inference"
         for _ in range(3):
             start = time.perf_counter()
             result = session.run(None, {inputs[0].name: image})
             timings.append((time.perf_counter() - start) * 1000)
             if len(result) != len(names):
                 raise ValueError("incomplete_model_output")
+        stage = "end_profiling"
         trace = Path(session.end_profiling())
+        # On Windows ONNX Runtime may retain the profiling file until the
+        # session is released. Close it before reading and deleting the trace.
+        session = None
+        gc.collect()
+        stage = "read_profile"
         counts = providers_from_trace(json.loads(trace.read_text(encoding="utf-8")))
-        return {
+        outcome = {
             "status": "ok",
             "median_ms": round(statistics.median(timings), 1),
             "profiled_nodes": counts,
             "directml_execution_confirmed": counts.get("DmlExecutionProvider", 0) > 0,
         }
+    except Exception as exc:
+        if len(timings) == 3 and stage in ("end_profiling", "read_profile"):
+            # Preserve real timing results if only profiling fails. Without the
+            # profile, no claim can be made that DirectML ran the operations.
+            outcome = {
+                "status": "partial",
+                "median_ms": round(statistics.median(timings), 1),
+                "directml_execution_confirmed": None,
+                "profiling_error": safe_error(exc, stage),
+            }
+        else:
+            outcome = {"status": "failed", **safe_error(exc, stage)}
+    finally:
+        session = None
+        gc.collect()
+        if temporary is not None:
+            try:
+                temporary.cleanup()
+            except Exception as exc:
+                # A cleanup problem must not turn a successful inference into
+                # a failed one; report it separately without revealing paths.
+                outcome["cleanup_warning"] = safe_error(exc, "temporary_cleanup")
+    return outcome
+
+
+def report_status(report: dict) -> str:
+    statuses = [report[name]["status"] for name in ("gpu_directml", "cpu")]
+    if all(status == "ok" for status in statuses):
+        return "completed"
+    if any(status in ("ok", "partial") for status in statuses):
+        return "partial"
+    return "failed"
 
 
 def main() -> int:
@@ -121,6 +181,7 @@ def main() -> int:
         report.update(status="wrong_os", note="Run in native Windows, not in WSL.")
         print(json.dumps(report, indent=2))
         return 1
+    stage = "dependencies"
     try:
         import numpy as np
         import onnxruntime as ort
@@ -128,6 +189,7 @@ def main() -> int:
         report.update(python=platform.python_version(), onnxruntime=ort.__version__)
         available = ort.get_available_providers()
         report["available_providers"] = available
+        stage = "model_download_or_verification"
         model = get_model()
         for name, provider in [("gpu_directml", "DmlExecutionProvider"), ("cpu", "CPUExecutionProvider")]:
             if provider not in available:
@@ -137,12 +199,12 @@ def main() -> int:
                 report[name] = run_probe(ort, np, model, provider)
             except Exception as exc:
                 # Do not print file paths, photos, credentials, or local trace data.
-                report[name] = {"status": "failed", "error_type": type(exc).__name__}
-        report["status"] = "completed"
+                report[name] = {"status": "failed", **safe_error(exc, "unexpected")}
+        report["status"] = report_status(report)
     except Exception as exc:
-        report.update(status="failed", error_type=type(exc).__name__)
+        report.update(status="failed", **safe_error(exc, stage))
     print(json.dumps(report, indent=2, ensure_ascii=False))
-    return 0 if report["status"] == "completed" else 1
+    return 0 if report["status"] in ("completed", "partial") else 1
 
 
 if __name__ == "__main__":
