@@ -9,7 +9,7 @@ test('isolated database enforces review, rewards, and one-use vouchers', async()
  const db=new PGlite();
  try{
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);`);
-  const sql=await readFile(new URL('../supabase/migrations/20261101051159_eco_foundation.sql',import.meta.url),'utf8');
+  const sql=await readFile(new URL('../supabase/migrations/20261102153647_eco_foundation.sql',import.meta.url),'utf8');
   await db.exec(sql);
   for(const id of [ids.admin,ids.user,ids.reviewer,ids.partner]) await db.query('insert into auth.users values ($1)',[id]);
   for(const [i,id] of [ids.admin,ids.user,ids.reviewer,ids.partner].entries()) await db.query("insert into public.eco_profiles(user_id,display_name,city,is_admin) values($1,$2,'Adana',$3)",[id,`User ${i}`,id===ids.admin]);
