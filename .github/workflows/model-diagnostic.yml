@@ -1,33 +1,53 @@
-name: Probe model metadata
+name: Verify PC probe on Windows
 on:
   push:
     branches:
       - fix/pc-model-probe-20261103
-permissions: {}
+permissions:
+  contents: read
 jobs:
   inspect:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
       - name: Install runtime
         run: python -m pip install onnxruntime-directml==1.24.4 'numpy>=1.26,<3'
-      - name: Inspect public model
+      - name: Run actual model and check cleanup
         shell: bash
         run: |
           python - <<'PY'
-          import hashlib, json, urllib.request
+          import importlib.util, json
+          from pathlib import Path
           import numpy as np
           import onnxruntime as ort
-          url = 'https://huggingface.co/onnxmodelzoo/ssd_mobilenet_v1_12/resolve/019281f3fcb151a90e491f3b2f0273f9f31bd6be/ssd_mobilenet_v1_12.onnx'
-          path = 'model.onnx'
-          urllib.request.urlretrieve(url, path)
-          digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
-          assert digest == 'b8fba5e404077d4048d27fcd1667e85e27e192eb9bf51e696c46a3acd7d21058', digest
-          session = ort.InferenceSession(path, providers=['CPUExecutionProvider'])
-          inputs = [{'name': x.name, 'type': x.type, 'shape': x.shape} for x in session.get_inputs()]
-          outputs = [{'name': x.name, 'type': x.type, 'shape': x.shape} for x in session.get_outputs()]
-          print('METADATA:', json.dumps({'inputs':inputs, 'outputs':outputs}))
+          spec = importlib.util.spec_from_file_location('probe', Path('tools/pc-ai/probe.py'))
+          probe = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(probe)
+          model = probe.get_model()
+          result = probe.run_probe(ort, np, model, 'CPUExecutionProvider')
+          print('REAL_MODEL_RESULT:', json.dumps(result))
+          assert result['status'] == 'ok', result
+          assert result['profiled_nodes'].get('CPUExecutionProvider', 0) > 0, result
+          assert 'cleanup_warning' not in result, result
+          class InvalidSession:
+              def __init__(self, *args, **kwargs):
+                  self.session = ort.InferenceSession(*args, **kwargs)
+              def get_inputs(self):
+                  return []
+              def end_profiling(self):
+                  return self.session.end_profiling()
+          class InvalidOrt:
+              SessionOptions = ort.SessionOptions
+              ExecutionMode = ort.ExecutionMode
+              InferenceSession = InvalidSession
+          bad = probe.run_probe(InvalidOrt, np, model, 'CPUExecutionProvider')
+          print('VALIDATION_FAILURE_RESULT:', json.dumps(bad))
+          assert bad['status'] == 'failed' and bad['stage'] == 'model_inputs_outputs', bad
+          assert 'cleanup_warning' not in bad, bad
           PY
