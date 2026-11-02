@@ -82,13 +82,11 @@ test('three private photos and the authenticated user are stored for a report',a
    if(u.pathname==='/rest/v1/eco_reports' && (!opts.method || opts.method==='GET'))return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-   if(u.pathname==='/rest/v1/eco_reports' && opts.method==='POST')return response([{id:REPORT}],201);
-   if(u.pathname==='/rest/v1/eco_report_photos' && opts.method==='POST')return response(null,204);
+   if(u.pathname==='/rest/v1/rpc/eco_create_report' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
    throw new Error(`unexpected ${u.pathname}`);
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
- const report=calls.find(x=>x.path==='/rest/v1/eco_reports'&&x.method==='POST');assert.equal(report.body.user_id,USER);assert.equal(report.body.ai_status,'unavailable');
- const photos=calls.find(x=>x.path==='/rest/v1/eco_report_photos'&&x.method==='POST');assert.deepEqual(photos.body.map(x=>x.kind),['before','after','disposal']);
+ const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
 });
 
 test('upload failure deletes already-uploaded private files and awards no points',async()=>{
@@ -105,7 +103,7 @@ test('upload failure deletes already-uploaded private files and awards no points
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,503);
  assert.ok(calls.some(x=>x.path==='/drive/v3/files/testFileId00001'&&x.method==='DELETE'));
- assert.ok(!calls.some(x=>x.path==='/rest/v1/eco_reports'&&x.method==='POST'));
+ assert.ok(!calls.some(x=>x.path==='/rest/v1/rpc/eco_create_report'));
 });
 
 test('a completed retry does not upload or issue a second report',async()=>{
@@ -120,6 +118,23 @@ test('a completed retry does not upload or issue a second report',async()=>{
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,200);assert.equal((await r.json()).already_submitted,true);
  assert.ok(!calls.some(x=>x.path.includes('/upload/')));
+});
+
+test('a lost response after commit preserves the referenced photos and returns the existing report',async()=>{
+ const calls=[];let uploads=0,committed=false;
+ const http=async(target,opts={})=>{
+   const u=new URL(target);calls.push({path:u.pathname,method:opts.method||'GET'});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/eco_reports')return response(committed?[{id:REPORT,city:'Adana',claimed_count:2,status:'pending'}]:[]);
+   if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+   if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
+   if(u.pathname==='/rest/v1/rpc/eco_create_report'){committed=true;throw new Error('connection_lost_after_commit');}
+   if(u.pathname==='/rest/v1/eco_report_photos')return response(['before','after','disposal'].map((kind,i)=>({kind,drive_file_id:`testFileId0000${i+1}`,media_type:'image/jpeg'})));
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,200);assert.equal((await r.json()).already_submitted,true);
+ assert.ok(!calls.some(x=>x.method==='DELETE'));
 });
 
 test('a closed report photograph is not exposed to another participant',async()=>{
