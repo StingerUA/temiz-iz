@@ -8,7 +8,7 @@ Working name for a cleanup and partner-rewards application for Adana, Aydın and
 - All actions and photos stay in the current browser page's memory and are reset on refresh. There are no real accounts, shared records, partner registration, issued vouchers or persistent points. The private preview is for the owner, not for public users or volunteers.
 - COCO-SSD recognizes general object classes, not the act of littering or disposal. Its model is downloaded from TensorFlow's hosted location on first use. AI results are advisory and human review is required. If analysis is unavailable, the report still goes to human review with an explicit unavailable status.
 - `lib/storage/google-drive.ts` is an unconnected server-only adapter. Its mock tests do not verify a real account, OAuth grant or upload. It must never be called from browser code or exposed without report-level access checks.
-- `supabase/migrations/20261102153647_eco_foundation.sql` has been applied to the dedicated `temiz-iz` Supabase project (`uqgeyeqoyoopikhjtgxi`). The migration stores half-points as integer units and provides service-only transactional functions for voting, moderation and voucher controls. All application tables are closed to direct browser access. The historical draft comment in the migration describes its original status. The database is not yet connected to the demo; verified server-side authentication, real APIs and end-to-end testing are still required before use.
+- `supabase/migrations/20261102153647_eco_foundation.sql` has been applied to the dedicated `temiz-iz` Supabase project (`uqgeyeqoyoopikhjtgxi`). The migration stores half-points as integer units and provides service-only transactional functions for voting, moderation and voucher controls. The additional `20261102163242_atomic_report_submission.sql` migration atomically creates a report with all three photo references. All application tables are closed to direct browser access. The historical draft comment in the migration describes its original status. The database is not yet connected to the demo; verified server-side authentication, real APIs and end-to-end testing are still required before use.
 - `supabase/functions/eco-api/` contains an **unpublished implementation draft** for profiles, report photos, review, moderation and partner offers. Its tests use simulated Auth, database and Google Drive responses; they do not prove that a live upload or sign-in works. It is not connected to the UI and must not be deployed as a production service in its current form.
 
 ## Before a real pilot
@@ -19,12 +19,12 @@ Working name for a cleanup and partner-rewards application for Adana, Aydın and
 4. Test the model on actual street images and compatible phones; classify the AI output as suggestions and keep all decisions subject to human review. Validate the licenses of any replacement model and dataset.
 5. Agree voucher terms, funding and review award rates with partners. Add partner-side one-time redemption and test concurrency and retries against the live database. Local tests are not proof of production readiness.
 6. Review legal and privacy requirements, including the handling of images and location data in Türkiye and any cross-border storage.
-7. Before deploying the API draft, make report and photo creation atomic and recoverable across Drive/database timeouts, add abuse limits and image metadata handling, implement and test voucher-code recovery, and test authorization and isolation with real independent accounts. The UI and real Supabase authentication are still to be connected.
+7. Before deploying the API draft, test the atomic report/photo transaction and recovery against real Google Drive and database timeouts, add abuse limits and image metadata handling, implement and test voucher-code recovery, and test authorization and isolation with real independent accounts. The UI and real Supabase authentication are still to be connected.
 
 ## Local verification
 
 ```bash
-node --test tests/api.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs
+node --test tests/api.test.mjs tests/atomic-report.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs
 node node_modules/typescript/bin/tsc --noEmit --incremental false
 node /root/.codex/plugins/cache/openai-curated-remote/sites/1.1.2/scripts/build-site.mjs
 ```
