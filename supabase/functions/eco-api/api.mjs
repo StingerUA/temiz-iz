@@ -7,6 +7,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const MAX_JSON = 16 * 1024;
 const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
+// Untrusted client-side suggestions only. They never determine a decision or points.
+const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
 
 class ApiError extends Error {
   constructor(code, status) { super(code); this.status = status; }
@@ -62,7 +65,12 @@ export function createApi(config, http = fetch) {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (prefer) headers.Prefer = prefer;
     const response = await http(target.toString(), {method,headers,body:body === undefined ? undefined : JSON.stringify(body),cache:'no-store'});
-    if (!response.ok) fail('request_failed', response.status === 409 ? 409 : 503);
+    if (!response.ok) {
+      let detail={};try { detail=await response.json(); } catch {}
+      if (SAFE_DB_ERRORS.has(detail.message)) fail(detail.message,detail.message==='forbidden' ? 403 : 409);
+      if (response.status===409 || detail.code==='23505') fail('already_exists',409);
+      fail('request_failed',503);
+    }
     if (response.status === 204) return null;
     const text = await response.text(); return text ? JSON.parse(text) : null;
   }
@@ -74,7 +82,7 @@ export function createApi(config, http = fetch) {
     const p=await profile(id); if (!p || p.is_blocked) fail('profile_required', 403); return p;
   }
   async function admin(id) { const p=await activeProfile(id); if (!p.is_admin) fail('forbidden',403); }
-  async function rpc(name, body) { await db(`rpc/${name}`,{method:'POST',body}); }
+  async function rpc(name, body) { return await db(`rpc/${name}`,{method:'POST',body}); }
   async function existingReport(actor,nonce) {
     const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
     return Array.isArray(rows) ? rows[0] || null : null;
@@ -91,7 +99,9 @@ export function createApi(config, http = fetch) {
       if (req.method === 'GET' && path === '/me') {
         const p=await profile(actor.id);
         if (p?.is_blocked) fail('forbidden',403);
-        return json({profile:p});
+        const balance=p ? await rpc('eco_user_balance',{p_actor:actor.id}) : null;
+        if(p && !Number.isSafeInteger(balance)) fail('request_failed',503);
+        return json({profile:p,balance_halfpoints:balance});
       }
       if (req.method === 'GET' && path === '/my-reports') {
         await activeProfile(actor.id);
@@ -110,6 +120,29 @@ export function createApi(config, http = fetch) {
           const {user_id:_,photos:__,...safe}=report; ready.push(safe);
         }
         return json({reports:ready});
+      }
+      if (req.method === 'GET' && path === '/admin/reports') {
+        await admin(actor.id);
+        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,votes:eco_votes(choice),photos:eco_report_photos(kind)',status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        return json({reports:(rows || []).filter(r=>Array.isArray(r.photos)&&r.photos.length===3)});
+      }
+      if (req.method === 'GET' && path === '/my-partner') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_partners',{params:{select:'id,name,city,status,created_at',owner_id:`eq.${actor.id}`,limit:'1'}});
+        return json({partner:Array.isArray(rows)?rows[0] || null:null});
+      }
+      if (req.method === 'GET' && path === '/my-offers') {
+        await activeProfile(actor.id);
+        const partners=await db('eco_partners',{params:{select:'id',owner_id:`eq.${actor.id}`,limit:'1'}});
+        const partner=Array.isArray(partners) ? partners[0] : null;
+        if(!partner) return json({offers:[]});
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
+        return json({offers:rows || []});
+      }
+      if (req.method === 'GET' && path === '/admin/partners') {
+        await admin(actor.id);
+        const rows=await db('eco_partners',{params:{select:'id,name,city,status,created_at',status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        return json({partners:rows || []});
       }
       if (req.method === 'GET' && path.startsWith('/photo/')) {
         const p=await activeProfile(actor.id), reportId=requireUuid(path.slice('/photo/'.length));
@@ -131,6 +164,13 @@ export function createApi(config, http = fetch) {
         let form;try { form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData(); } catch { fail('invalid_input'); }
         const nonce=requireUuid(form.get('nonce')),city=form.get('city'),count=int(Number(form.get('count')),1,100);
         if (!CITIES.has(city) || form.get('consent') !== 'true') fail('invalid_input');
+        let aiSuggestions=null;const aiRaw=form.get('ai_suggestions');
+        if(form.get('ai_status')==='complete' && typeof aiRaw==='string' && aiRaw.length<=4096) {
+          try {const parsed=JSON.parse(aiRaw);
+            if(Array.isArray(parsed)&&parsed.length<=12&&parsed.every(x=>x&&typeof x.name==='string'&&typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1))
+              aiSuggestions=parsed.filter(x=>AI_CLASSES.has(x.name)).map(x=>({name:x.name,score:Math.round(x.score*1000)/1000}));
+          } catch {}
+        }
         const old=await existingReport(actor.id,nonce);
         if(old) {
           if(old.city!==city || old.claimed_count!==count) fail('idempotency_conflict',409);
@@ -160,6 +200,11 @@ export function createApi(config, http = fetch) {
             const referenced=await photos(result.report_id);
             if(referenced.length!==3) throw new Error('incomplete_existing_report');
             await removeUnreferenced(referenced);
+          }
+          if(result.created && aiSuggestions!==null) {
+            // Advisory data comes from the user's device and may be altered. A human
+            // must check the photos; the suggestions never authorize points.
+            try {await db('eco_reports',{method:'PATCH',params:{id:`eq.${result.report_id}`,user_id:`eq.${actor.id}`,status:'eq.pending'},prefer:'return=minimal',body:{ai_status:'complete',ai_suggestions:aiSuggestions}});} catch {}
           }
           return json({report_id:result.report_id,already_submitted:!result.created},result.created ? 201 : 200);
         } catch(error) {
@@ -193,6 +238,32 @@ export function createApi(config, http = fetch) {
         await activeProfile(actor.id);
         const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
         return json({offers:rows || []});
+      }
+      if (req.method === 'GET' && path === '/my-vouchers') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_vouchers',{params:{select:'id,offer_id,status,created_at,redeemed_at,offer:eco_offers(title,value_kurus,partner:eco_partners(name,city))',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
+        return json({vouchers:rows || []});
+      }
+      if (req.method === 'GET' && path.startsWith('/voucher-code/')) {
+        await activeProfile(actor.id);const id=requireUuid(path.slice('/voucher-code/'.length));
+        const code=await rpc('eco_get_voucher_code',{p_actor:actor.id,p_voucher:id});
+        if(typeof code!=='string'||!/^[0-9a-f]{32}$/.test(code)) fail('voucher_unavailable',404);
+        return json({voucher_id:id,code});
+      }
+      if (req.method === 'POST' && path === '/issue-voucher') {
+        await activeProfile(actor.id);const data=await readJson(req),offer=requireUuid(data.offer_id),requestId=requireUuid(data.request_id);
+        const rows=await rpc('eco_issue_voucher_managed',{p_actor:actor.id,p_offer:offer,p_request:requestId});
+        const issued=Array.isArray(rows)?rows[0]:null;
+        if(!issued||!UUID.test(issued.voucher_id||'')||!/^[0-9a-f]{32}$/.test(issued.code||''))fail('request_failed',503);
+        return json({voucher_id:issued.voucher_id,code:issued.code});
+      }
+      if (req.method === 'POST' && path === '/redeem-voucher') {
+        await activeProfile(actor.id);const data=await readJson(req);
+        if(typeof data.code!=='string'||!/^[0-9a-f]{32}$/.test(data.code))fail('invalid_input');
+        const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.code)));
+        const digest=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+        await rpc('eco_redeem_voucher',{p_actor:actor.id,p_digest:digest});
+        return json({ok:true});
       }
       if (req.method === 'POST' && path === '/vote') {
         await activeProfile(actor.id); const data=await readJson(req);
