@@ -1,0 +1,38 @@
+name: Verify local CPU image analysis
+on:
+  push:
+    branches:
+      - fix/pc-model-probe-20261103
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install runtime
+        run: python -m pip install -r tools/pc-ai/requirements-detect.txt
+      - name: Run focused tests
+        run: python -m unittest discover -s tests -p pc_ai_detect_test.py -v
+      - name: Verify actual model on a synthetic image
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from PIL import Image
+          Image.new('RGB', (300, 300), 'black').save('synthetic-test.png')
+          proc = subprocess.run([sys.executable, 'tools/pc-ai/detect.py', 'synthetic-test.png'],
+                                text=True, capture_output=True, timeout=180)
+          assert proc.returncode == 0, proc.stderr
+          result = json.loads(proc.stdout)
+          print('REAL_DETECT_RESULT:', json.dumps(result))
+          assert result['status'] == 'complete' and result['device'] == 'cpu', result
+          assert result['human_review_required'] is True, result
+          assert 'points' not in result, result
+          PY
