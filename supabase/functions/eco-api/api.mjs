@@ -1,0 +1,232 @@
+import {uploadPrivatePhoto, readPrivatePhoto, deletePrivatePhoto, imageType} from './drive.mjs';
+
+// Server-side API. Never expose SUPABASE_SERVICE_ROLE_KEY to a client.
+// All identities below come from Supabase Auth's verified /user response.
+const CITIES = new Set(['Adana', 'Aydın', 'İzmir']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_JSON = 16 * 1024;
+const MAX_PHOTO = 5 * 1024 * 1024;
+const PHOTO_KINDS = ['before','after','disposal'];
+
+class ApiError extends Error {
+  constructor(code, status) { super(code); this.status = status; }
+}
+const fail = (code, status = 400) => { throw new ApiError(code, status); };
+const json = (value, status = 200) => new Response(JSON.stringify(value), {
+  status, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+});
+const requireUuid = value => { if (typeof value !== 'string' || !UUID.test(value)) fail('invalid_input'); return value; };
+const str = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) fail('invalid_input'); return value.trim(); };
+const int = (value, min, max) => { if (!Number.isSafeInteger(value) || value < min || value > max) fail('invalid_input'); return value; };
+
+async function boundedBody(req, limit) {
+  if (!req.body) fail('invalid_input');
+  const reader = req.body.getReader();
+  let total = 0; const chunks = [];
+  for (;;) {
+    const {value,done} = await reader.read(); if (done) break;
+    total += value.byteLength; if (total > limit) { await reader.cancel(); fail('too_large', 413); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total); let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.byteLength; }
+  return bytes;
+}
+async function readJson(req) {
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type') || '')) fail('invalid_content_type', 415);
+  const bytes=await boundedBody(req,MAX_JSON);
+  try { const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) fail('invalid_input'); return body;
+  } catch (error) { if (error instanceof ApiError) throw error; fail('invalid_input'); }
+}
+
+/** `http` is injectable solely so authorization and failure behavior can be tested. */
+export function createApi(config, http = fetch) {
+  const url = config.SUPABASE_URL, serviceKey = config.SUPABASE_SERVICE_ROLE_KEY;
+  const drive={clientId:config.GOOGLE_CLIENT_ID,clientSecret:config.GOOGLE_CLIENT_SECRET,refreshToken:config.GOOGLE_REFRESH_TOKEN,folderId:config.GOOGLE_FOLDER_ID};
+  if (!url || !serviceKey || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) throw new Error('server_not_configured');
+
+  async function userFor(req) {
+    const header = req.headers.get('Authorization') || '';
+    if (!/^Bearer [A-Za-z0-9._-]+$/.test(header)) fail('not_signed_in', 401);
+    const r = await http(`${url}/auth/v1/user`, {headers:{apikey:serviceKey,Authorization:header},cache:'no-store'});
+    if (!r.ok) fail('not_signed_in', 401);
+    const data = await r.json();
+    if (typeof data.id !== 'string' || !UUID.test(data.id) || !data.email_confirmed_at) fail('not_signed_in', 401);
+    return {id:data.id};
+  }
+  async function db(path, {method='GET',params,body,prefer} = {}) {
+    const target = new URL(`${url}/rest/v1/${path}`);
+    for (const [key,value] of Object.entries(params || {})) target.searchParams.set(key,value);
+    const headers = {apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,Accept:'application/json'};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (prefer) headers.Prefer = prefer;
+    const response = await http(target.toString(), {method,headers,body:body === undefined ? undefined : JSON.stringify(body),cache:'no-store'});
+    if (!response.ok) fail('request_failed', response.status === 409 ? 409 : 503);
+    if (response.status === 204) return null;
+    const text = await response.text(); return text ? JSON.parse(text) : null;
+  }
+  async function profile(id) {
+    const records=await db('eco_profiles',{params:{select:'user_id,display_name,city,is_admin,is_blocked',user_id:`eq.${id}`,limit:'1'}});
+    return Array.isArray(records) ? records[0] || null : null;
+  }
+  async function activeProfile(id) {
+    const p=await profile(id); if (!p || p.is_blocked) fail('profile_required', 403); return p;
+  }
+  async function admin(id) { const p=await activeProfile(id); if (!p.is_admin) fail('forbidden',403); }
+  async function rpc(name, body) { await db(`rpc/${name}`,{method:'POST',body}); }
+  async function existingReport(actor,nonce) {
+    const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
+    return Array.isArray(rows) ? rows[0] || null : null;
+  }
+  async function photos(reportId) {
+    const rows=await db('eco_report_photos',{params:{select:'kind,drive_file_id,media_type',report_id:`eq.${reportId}`}});
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  return async function handle(req) {
+    try {
+      const path=new URL(req.url).pathname.replace(/^.*\/eco-api(?=\/|$)/,'') || '/';
+      const actor=await userFor(req);
+      if (req.method === 'GET' && path === '/me') {
+        const p=await profile(actor.id);
+        if (p?.is_blocked) fail('forbidden',403);
+        return json({profile:p});
+      }
+      if (req.method === 'GET' && path === '/my-reports') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,approved_count,status,ai_status,created_at,decided_at',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
+        return json({reports:rows || []});
+      }
+      if (req.method === 'GET' && path === '/review-queue') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,photos:eco_report_photos(kind)',user_id:`neq.${actor.id}`,status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        const votes=await db('eco_votes',{params:{select:'report_id',reviewer_id:`eq.${actor.id}`,limit:'1000'}});
+        const done=new Set((votes || []).map(v=>v.report_id)), ready=[];
+        for (const report of rows || []) {
+          if (done.has(report.id)) continue;
+          const items=Array.isArray(report.photos) ? report.photos : [];
+          if (items.length !== 3 || !PHOTO_KINDS.every(k=>items.some(x=>x.kind===k))) continue;
+          const {user_id:_,photos:__,...safe}=report; ready.push(safe);
+        }
+        return json({reports:ready});
+      }
+      if (req.method === 'GET' && path.startsWith('/photo/')) {
+        const p=await activeProfile(actor.id), reportId=requireUuid(path.slice('/photo/'.length));
+        const kind=new URL(req.url).searchParams.get('kind'); if (!PHOTO_KINDS.includes(kind)) fail('invalid_input');
+        const rows=await db('eco_reports',{params:{select:'id,user_id,status',id:`eq.${reportId}`,limit:'1'}});
+        const report=Array.isArray(rows) ? rows[0] : null;
+        if (!report || !(p.is_admin || report.user_id===actor.id || (report.status==='pending' && report.user_id!==actor.id))) fail('not_found',404);
+        const photo=(await photos(reportId)).find(x=>x.kind===kind); if(!photo) fail('not_found',404);
+        const source=await readPrivatePhoto(drive,photo.drive_file_id,http);
+        return new Response(source.body,{headers:{'Content-Type':photo.media_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
+      }
+      if (req.method === 'POST' && path === '/report') {
+        // Disabled until report/photo creation is atomic and Drive retries are reconciled.
+        if (config.EXPERIMENTAL_REPORTS !== 'true') fail('feature_not_enabled',503);
+        await activeProfile(actor.id);
+        const contentType=req.headers.get('content-type') || '';
+        if (!/^multipart\/form-data\s*;/i.test(contentType)) fail('invalid_content_type',415);
+        const bytes=await boundedBody(req,3*MAX_PHOTO+256*1024);
+        let form;try { form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData(); } catch { fail('invalid_input'); }
+        const nonce=requireUuid(form.get('nonce')),city=form.get('city'),count=int(Number(form.get('count')),1,100);
+        if (!CITIES.has(city) || form.get('consent') !== 'true') fail('invalid_input');
+        const old=await existingReport(actor.id,nonce);
+        if(old) {
+          if(old.city!==city || old.claimed_count!==count) fail('idempotency_conflict',409);
+          if((await photos(old.id)).length!==3) fail('report_processing',409);
+          return json({report_id:old.id,already_submitted:true});
+        }
+        const inputs=[];
+        for(const kind of PHOTO_KINDS) {
+          const file=form.get(kind);
+          if (!(file instanceof File) || !file.size || file.size > MAX_PHOTO) fail('invalid_photo');
+          const data=new Uint8Array(await file.arrayBuffer());
+          try { imageType(data); } catch { fail('invalid_photo'); }
+          inputs.push({kind,data});
+        }
+        const uploaded=[]; let createdId=null, photoInsertAttempted=false;
+        try {
+          for(const item of inputs) uploaded.push({kind:item.kind,...await uploadPrivatePhoto(drive,item.data,http)});
+          const created=await db('eco_reports',{method:'POST',prefer:'return=representation',body:{user_id:actor.id,client_nonce:nonce,city,claimed_count:count,ai_status:'unavailable',ai_suggestions:[]}});
+          createdId=created?.[0]?.id; if(!createdId) throw new Error('report_create_failed');
+          photoInsertAttempted=true;
+          await db('eco_report_photos',{method:'POST',prefer:'return=minimal',body:uploaded.map(p=>({report_id:createdId,kind:p.kind,drive_file_id:p.fileId,media_type:p.mimeType}))});
+          return json({report_id:createdId},201);
+        } catch(error) {
+          let mayDelete=!createdId;
+          if(createdId && photoInsertAttempted) {
+            // A lost network response may hide a committed insert. Never delete evidence
+            // until the database confirms that the report was removed.
+            try {
+              if((await photos(createdId)).length===3) return json({report_id:createdId,already_submitted:true});
+              const deleted=await db('eco_reports',{method:'DELETE',params:{id:`eq.${createdId}`,user_id:`eq.${actor.id}`,status:'eq.pending'},prefer:'return=representation'});
+              mayDelete=Array.isArray(deleted) && deleted.length===1;
+            } catch { mayDelete=false; }
+          }
+          if(mayDelete) await Promise.allSettled(uploaded.map(p=>deletePrivatePhoto(drive,p.fileId,http)));
+          if(error instanceof ApiError && error.status===409) {
+            const duplicate=await existingReport(actor.id,nonce);
+            if(duplicate && duplicate.city===city && duplicate.claimed_count===count && (await photos(duplicate.id)).length===3) return json({report_id:duplicate.id,already_submitted:true});
+          }
+          throw error;
+        }
+      }
+      if (req.method === 'POST' && path === '/profile') {
+        const data=await readJson(req), name=str(data.display_name,100);
+        if (!CITIES.has(data.city)) fail('invalid_city');
+        const existing=await profile(actor.id);
+        if (existing?.is_blocked) fail('forbidden',403);
+        if (!existing) await db('eco_profiles',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:{user_id:actor.id,display_name:name,city:data.city}});
+        else await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',body:{display_name:name,city:data.city}});
+        return json({profile:await profile(actor.id)});
+      }
+      if (req.method === 'GET' && path === '/offers') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
+        return json({offers:rows || []});
+      }
+      if (req.method === 'POST' && path === '/vote') {
+        await activeProfile(actor.id); const data=await readJson(req);
+        const report=requireUuid(data.report_id);
+        if (!['yes','no','unsure'].includes(data.choice)) fail('invalid_input');
+        await rpc('eco_record_vote',{p_actor:actor.id,p_report:report,p_choice:data.choice});
+        return json({ok:true});
+      }
+      if (req.method === 'POST' && path === '/moderate-report') {
+        await admin(actor.id); const data=await readJson(req), report=requireUuid(data.report_id);
+        if (!['approved','rejected'].includes(data.verdict)) fail('invalid_input');
+        const count=int(data.count,0,100);
+        await rpc('eco_moderate_report',{p_actor:actor.id,p_report:report,p_verdict:data.verdict,p_count:count});
+        return json({ok:true});
+      }
+      if (req.method === 'POST' && path === '/partner') {
+        await activeProfile(actor.id); const data=await readJson(req), name=str(data.name,100);
+        if (!CITIES.has(data.city)) fail('invalid_city');
+        const rows=await db('eco_partners',{method:'POST',prefer:'return=representation',body:{owner_id:actor.id,name,city:data.city}});
+        return json({partner:Array.isArray(rows) ? rows[0] : null},201);
+      }
+      if (req.method === 'POST' && path === '/partner-status') {
+        await admin(actor.id); const data=await readJson(req), id=requireUuid(data.partner_id);
+        if (!['approved','rejected','suspended'].includes(data.status)) fail('invalid_input');
+        const rows=await db('eco_partners',{method:'PATCH',params:{id:`eq.${id}`},prefer:'return=representation',body:{status:data.status}});
+        if (!Array.isArray(rows) || rows.length !== 1) fail('not_found',404);
+        return json({ok:true});
+      }
+      if (req.method === 'POST' && path === '/offer') {
+        await activeProfile(actor.id); const data=await readJson(req);
+        const partners=await db('eco_partners',{params:{select:'id,status',owner_id:`eq.${actor.id}`,limit:'1'}});
+        const partner=Array.isArray(partners) ? partners[0] : null;
+        if (!partner || partner.status !== 'approved') fail('forbidden',403);
+        const title=str(data.title,150), value=int(data.value_kurus,1,10_000_000), price=int(data.price_halfpoints,1,1_000_000), available=int(data.available,1,100_000);
+        const terms=typeof data.terms === 'string' && data.terms.length <= 4000 ? data.terms : fail('invalid_input');
+        const rows=await db('eco_offers',{method:'POST',prefer:'return=representation',body:{partner_id:partner.id,title,value_kurus:value,price_halfpoints:price,available,terms,active:true}});
+        return json({offer:Array.isArray(rows) ? rows[0] : null},201);
+      }
+      fail('not_found',404);
+    } catch (error) {
+      if (error instanceof ApiError) return json({error:error.message},error.status);
+      return json({error:'server_unavailable'},503);
+    }
+  };
+}
