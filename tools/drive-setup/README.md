@@ -20,9 +20,11 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe .\setup.py --client "C:\путь\к\client_secret.json" --account "ВАШ_EMAIL"
 ```
 
-Замените путь и email на собственные значения. В браузере выберите именно указанный аккаунт и подтвердите запрошенные разрешения. Не отправляйте никому ссылку авторизации, OAuth JSON или временный файл.
+Замените путь и email на собственные значения. Перед запуском владелец или администратор Supabase создаёт **временный scoped personal access token** только для проекта `uqgeyeqoyoopikhjtgxi` с правом **Edge Function Secrets: Read-write**. Скрипт запросит токен скрытым вводом и проверит доступ; его нельзя отправлять в чат. В браузере выберите указанный аккаунт Google и подтвердите запрошенные разрешения.
 
-Мастер положит четыре значения в `%TEMP%\temiz-iz-drive.env` только на вашем компьютере. Владелец или администратор Supabase может добавить эти четыре секрета в **Edge Functions → Secrets** проекта `uqgeyeqoyoopikhjtgxi`, либо использовать официальную CLI Supabase с `supabase secrets set --env-file <путь> --project-ref uqgeyeqoyoopikhjtgxi`. Затем удалите временный `.env`-файл. Не добавляйте туда `TEMIZ_ENABLE_DRAFT_API` или `TEMIZ_ENABLE_EXPERIMENTAL_REPORTS`: подключение ещё должно пройти проверку.
+Мастер передаст четыре необходимых значения по HTTPS прямо в секреты Edge Functions этого проекта Supabase. Refresh token Google и Supabase PAT не записываются скриптом в локальный файл и не выводятся на экран. После завершения отзовите временный Supabase PAT и удалите скачанный JSON OAuth-клиента. Само приложение скрипт не включает: подключение ещё должно пройти проверку.
+
+Не отправляйте никому ссылку авторизации, OAuth JSON, токены или скриншоты с ними. Подробнее: [ограниченные токены Supabase](https://supabase.com/docs/guides/platform/personal-access-tokens).
 
 **Ограничение:** у внешнего OAuth-приложения в статусе Testing токен для Drive обычно истекает через семь дней. Для работы в течение трёх месяцев необходимо отдельно настроить постоянную авторизацию в соответствии с требованиями Google и проверить её. [Документация Google](https://developers.google.com/identity/protocols/oauth2#expiration).
 
