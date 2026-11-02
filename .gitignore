@@ -12,6 +12,7 @@
 # Generated builds and framework state
 /dist/
 /preview-dist/
+/live-dist/
 /.next/
 /.vinext/
 /out/
