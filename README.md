@@ -45,3 +45,5 @@ Build the UI with `node node_modules/vite/bin/vite.js build --config live/vite.c
 ## AI on an owner's computer — planned, not connected
 
 The owner would like to use an always-on personal computer for inference during the initial pilot. Choose and benchmark an appropriately licensed model after confirming the computer's operating system, CPU, RAM, GPU and available video memory. A future worker should receive bounded jobs via an authenticated outbound connection, not expose the database or accept arbitrary public inference requests. It must discard temporary photo copies, handle interruptions and leave every submission available for human review. This section records a design direction; it does not represent a working model server.
+
+`tools/pc-ai/` contains an opt-in Windows compatibility probe using a checksummed SSD-MobileNetV1 test model and synthetic input; it has not been run on the owner's PC. `tools/drive-setup/` contains an owner-run Google OAuth setup helper for an app-created private folder; it has only been tested with simulated Google responses. Neither utility enables the live application or has been end-to-end tested on the intended accounts.
