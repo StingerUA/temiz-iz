@@ -95,6 +95,7 @@ def run_probe(ort, np, model: Path, provider: str) -> dict:
     session = None
     timings = []
     outcome = None
+    profiling_end_attempted = False
     stage = "temporary_directory"
     try:
         temporary = tempfile.TemporaryDirectory(prefix="temiz-ai-probe-")
@@ -111,9 +112,10 @@ def run_probe(ort, np, model: Path, provider: str) -> dict:
         inputs = session.get_inputs()
         if len(inputs) != 1 or inputs[0].type != "tensor(uint8)":
             raise ValueError("unexpected_model_input")
-        expected = {"num_detections:0", "detection_boxes:0", "detection_scores:0", "detection_classes:0"}
+        expected = {"num_detections", "detection_boxes", "detection_scores", "detection_classes"}
         names = [x.name for x in session.get_outputs()]
-        if not expected.issubset(names):
+        # The pinned Model Zoo file uses bare names; some exports include :0.
+        if not expected.issubset({name.removesuffix(":0") for name in names}):
             raise ValueError("unexpected_model_output")
         # This is a synthetic image made in memory, not a user's photo.
         stage = "prepare_image"
@@ -128,6 +130,7 @@ def run_probe(ort, np, model: Path, provider: str) -> dict:
             if len(result) != len(names):
                 raise ValueError("incomplete_model_output")
         stage = "end_profiling"
+        profiling_end_attempted = True
         trace = Path(session.end_profiling())
         # On Windows ONNX Runtime may retain the profiling file until the
         # session is released. Close it before reading and deleting the trace.
@@ -154,6 +157,13 @@ def run_probe(ort, np, model: Path, provider: str) -> dict:
         else:
             outcome = {"status": "failed", **safe_error(exc, stage)}
     finally:
+        # If validation or inference fails early, close the profiler too.
+        # Otherwise it can hold the trace file open during cleanup on Windows.
+        if session is not None and not profiling_end_attempted:
+            try:
+                session.end_profiling()
+            except Exception as exc:
+                outcome["profiling_close_warning"] = safe_error(exc, "end_profiling_after_failure")
         session = None
         gc.collect()
         if temporary is not None:
