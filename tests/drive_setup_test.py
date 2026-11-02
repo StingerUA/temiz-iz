@@ -1,5 +1,4 @@
 import importlib.util
-import io
 import json
 from pathlib import Path
 import tempfile
@@ -32,6 +31,19 @@ class Session:
         return Response({"id": "abcdefghijklmnop", "mimeType": setup.FOLDER_MIME, "ownedByMe": True, "shared": self.shared})
 
 
+class FakeHTTPResponse:
+    status = 200
+    def __enter__(self): return self
+    def __exit__(self, *args): pass
+
+
+class FakeOpener:
+    def __init__(self): self.requests = []
+    def open(self, request, timeout):
+        self.requests.append(request)
+        return FakeHTTPResponse()
+
+
 class DriveSetupTest(unittest.TestCase):
     def test_rejects_other_account_before_creating_any_folder(self):
         session = Session("other@example.com")
@@ -55,8 +67,8 @@ class DriveSetupTest(unittest.TestCase):
             path.write_text(json.dumps({"installed": {**CLIENT, "token_uri": "https://example.com/token"}}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "oauth_endpoints"):
                 setup.load_client(path)
-        with self.assertRaisesRegex(ValueError, "unsafe_secret_value"):
-            setup.write_config(io.StringIO(), {"GOOGLE_REFRESH_TOKEN": "abc\nBAD=1"})
+        with self.assertRaisesRegex(ValueError, "invalid_secret_values"):
+            setup.install_config("sbp_fc_" + "x" * 40, {"GOOGLE_REFRESH_TOKEN": "abc\nBAD=1"}, FakeOpener())
 
     def test_rejects_missing_refresh_or_mismatched_client_before_creating_folder(self):
         session = Session()
@@ -64,6 +76,17 @@ class DriveSetupTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 setup.create_config(session, credentials, CLIENT, "owner@example.com")
         self.assertEqual(session.posts, [])
+
+    def test_supabase_sends_only_four_secrets_to_exact_project_over_https(self):
+        opener = FakeOpener()
+        token = "sbp_fc_" + "x" * 40
+        values = setup.create_config(Session(), CREDS, CLIENT, "owner@example.com")
+        setup.check_supabase_access(token, opener)
+        setup.install_config(token, values, opener)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "POST"])
+        self.assertTrue(all(r.full_url == setup.SUPABASE_SECRETS and r.full_url.startswith("https://api.supabase.com/") for r in opener.requests))
+        self.assertEqual({row["name"] for row in json.loads(opener.requests[1].data)}, setup.SECRET_NAMES)
+        self.assertNotIn("TEMIZ_ENABLE_DRAFT_API", opener.requests[1].data.decode())
 
 
 if __name__ == "__main__":
