@@ -1,0 +1,33 @@
+name: Probe model metadata
+on:
+  push:
+    branches:
+      - fix/pc-model-probe-20261103
+permissions: {}
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install runtime
+        run: python -m pip install onnxruntime-directml==1.24.4 'numpy>=1.26,<3'
+      - name: Inspect public model
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, urllib.request
+          import numpy as np
+          import onnxruntime as ort
+          url = 'https://huggingface.co/onnxmodelzoo/ssd_mobilenet_v1_12/resolve/019281f3fcb151a90e491f3b2f0273f9f31bd6be/ssd_mobilenet_v1_12.onnx'
+          path = 'model.onnx'
+          urllib.request.urlretrieve(url, path)
+          digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+          assert digest == 'b8fba5e404077d4048d27fcd1667e85e27e192eb9bf51e696c46a3acd7d21058', digest
+          session = ort.InferenceSession(path, providers=['CPUExecutionProvider'])
+          inputs = [{'name': x.name, 'type': x.type, 'shape': x.shape} for x in session.get_inputs()]
+          outputs = [{'name': x.name, 'type': x.type, 'shape': x.shape} for x in session.get_outputs()]
+          print('METADATA:', json.dumps({'inputs':inputs, 'outputs':outputs}))
+          PY
