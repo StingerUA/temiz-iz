@@ -6,6 +6,8 @@ const USER='00000000-0000-4000-8000-000000000002';
 const ADMIN='00000000-0000-4000-8000-000000000001';
 const REPORT='00000000-0000-4000-8000-000000000010';
 const PARTNER='00000000-0000-4000-8000-000000000020';
+const VOUCHER='00000000-0000-4000-8000-000000000030';
+const REQ_ID='00000000-0000-4000-8000-000000000040';
 const config={SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-key'};
 const response=(value,status=200)=>new Response(value === null ? null : JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 const request=(path,data,token='user-token')=>new Request(`https://example.supabase.co/functions/v1/eco-api/${path}`,{
@@ -64,8 +66,22 @@ test('unverified or malformed sessions and oversized JSON are rejected',async()=
  assert.equal((await api(request('partner',{name:'x'.repeat(17000),city:'Adana'}))).status,413);
 });
 
-function formRequest(nonce='00000000-0000-4000-8000-000000000050') {
+test('balance is obtained server-side for the verified user',async()=>{
+ const calls=[];
+ const http=async(target,opts={})=>{
+   const u=new URL(target);const body=typeof opts.body==='string'?JSON.parse(opts.body):null;calls.push({path:u.pathname,body});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/rpc/eco_user_balance')return response(5);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const r=await createApi(config,http)(request('me'));assert.equal(r.status,200);assert.equal((await r.json()).balance_halfpoints,5);
+ assert.deepEqual(calls.find(x=>x.path.endsWith('eco_user_balance')).body,{p_actor:USER});
+});
+
+function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null) {
  const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');
+ if(ai){form.set('ai_status','complete');form.set('ai_suggestions',JSON.stringify(ai));}
  for(const kind of ['before','after','disposal']) form.set(kind,new Blob([new Uint8Array([255,216,255,0,0,0])],{type:'image/jpeg'}),`${kind}.jpg`);
  return new Request('https://example.supabase.co/functions/v1/eco-api/report',{method:'POST',headers:{Authorization:'Bearer user-token'},body:form});
 }
@@ -83,10 +99,12 @@ test('three private photos and the authenticated user are stored for a report',a
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
    if(u.pathname==='/rest/v1/rpc/eco_create_report' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
+   if(u.pathname==='/rest/v1/eco_reports' && opts.method==='PATCH')return response(null,204);
    throw new Error(`unexpected ${u.pathname}`);
  };
- const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
+ const r=await createApi(driveConfig,http)(formRequest(undefined,[{name:'bottle',score:0.89},{name:'fake instruction',score:0.99}]));assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
  const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
+ const ai=calls.find(x=>x.path==='/rest/v1/eco_reports'&&x.method==='PATCH');assert.deepEqual(ai.body,{ai_status:'complete',ai_suggestions:[{name:'bottle',score:0.89}]});
 });
 
 test('upload failure deletes already-uploaded private files and awards no points',async()=>{
@@ -149,4 +167,22 @@ test('a closed report photograph is not exposed to another participant',async()=
  const req=new Request(`https://example.supabase.co/functions/v1/eco-api/photo/${REPORT}?kind=before`,{headers:{Authorization:'Bearer user-token'}});
  const r=await createApi(driveConfig,http)(req);assert.equal(r.status,404);
  assert.ok(!calls.some(path=>path.startsWith('/drive/')));
+});
+
+test('voucher issue and redemption use the verified actor and a server-computed digest',async()=>{
+ const calls=[];const code='a'.repeat(32);
+ const http=async(target,opts={})=>{
+   const u=new URL(target);const body=typeof opts.body==='string'?JSON.parse(opts.body):null;calls.push({path:u.pathname,body});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/rpc/eco_issue_voucher_managed')return response([{voucher_id:VOUCHER,code}]);
+   if(u.pathname==='/rest/v1/rpc/eco_redeem_voucher')return response(VOUCHER);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const api=createApi(config,http);
+ const issued=await api(request('issue-voucher',{offer_id:PARTNER,request_id:REQ_ID,p_actor:ADMIN}));assert.equal(issued.status,200);assert.equal((await issued.json()).code,code);
+ assert.deepEqual(calls.find(x=>x.path.endsWith('eco_issue_voucher_managed')).body,{p_actor:USER,p_offer:PARTNER,p_request:REQ_ID});
+ const redeemed=await api(request('redeem-voucher',{code,p_actor:ADMIN,p_digest:'forged'}));assert.equal(redeemed.status,200);
+ const body=calls.find(x=>x.path.endsWith('eco_redeem_voucher')).body;
+ assert.equal(body.p_actor,USER);assert.match(body.p_digest,/^[0-9a-f]{64}$/);assert.notEqual(body.p_digest,'forged');
 });
