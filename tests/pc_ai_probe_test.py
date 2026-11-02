@@ -3,7 +3,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -82,6 +84,67 @@ class ProbeTest(unittest.TestCase):
         self.assertFalse(cpu["directml_execution_confirmed"])
         self.assertGreaterEqual(gpu["median_ms"], 0)
         self.assertEqual(probe.providers_from_trace([{"cat":"Node", "args":{}}, "bad"]), {})
+
+    def test_cleanup_permission_error_preserves_successful_inference(self):
+        with tempfile.TemporaryDirectory() as folder:
+            class LockedTemporaryDirectory:
+                name = folder
+
+                def cleanup(self):
+                    raise PermissionError(13, "private filename")
+
+            with mock.patch.object(probe.tempfile, "TemporaryDirectory", return_value=LockedTemporaryDirectory()):
+                result = probe.run_probe(FakeOrt, np, Path("fake.onnx"), "DmlExecutionProvider")
+        self.assertEqual(result["status"], "ok")
+        self.assertTrue(result["directml_execution_confirmed"])
+        self.assertEqual(result["cleanup_warning"], {
+            "stage": "temporary_cleanup", "error_type": "PermissionError", "errno": 13
+        })
+        self.assertNotIn("private filename", json.dumps(result))
+
+    def test_reports_failure_stage_without_private_paths(self):
+        class FailingOrt(FakeOrt):
+            @staticmethod
+            def InferenceSession(*args, **kwargs):
+                raise PermissionError(13, "private filename")
+
+        result = probe.run_probe(FailingOrt, np, Path("private.onnx"), "DmlExecutionProvider")
+        self.assertEqual(result, {"status": "failed", "stage": "session_create", "error_type": "PermissionError", "errno": 13})
+        self.assertNotIn("private", json.dumps(result))
+
+    def test_profiling_failure_preserves_timings_but_does_not_claim_gpu(self):
+        class ProfileFailure(FakeSession):
+            def end_profiling(self):
+                raise PermissionError(13, "private filename")
+
+        class FailingOrt(FakeOrt):
+            InferenceSession = ProfileFailure
+
+        result = probe.run_probe(FailingOrt, np, Path("fake.onnx"), "DmlExecutionProvider")
+        self.assertEqual(result["status"], "partial")
+        self.assertGreaterEqual(result["median_ms"], 0)
+        self.assertIsNone(result["directml_execution_confirmed"])
+        self.assertEqual(result["profiling_error"]["stage"], "end_profiling")
+        self.assertNotIn("private filename", json.dumps(result))
+
+    def test_main_reports_failed_if_both_inference_attempts_fail(self):
+        ort = types.SimpleNamespace(
+            __version__="test", disable_telemetry_events=lambda: None,
+            get_available_providers=lambda: ["DmlExecutionProvider", "CPUExecutionProvider"],
+        )
+        with mock.patch.dict(sys.modules, {"onnxruntime": ort}), \
+             mock.patch.object(probe.platform, "system", return_value="Windows"), \
+             mock.patch.object(probe, "get_model", return_value=Path("fake.onnx")), \
+             mock.patch.object(probe, "run_probe", return_value={"status": "failed"}), \
+             mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+            exit_code = probe.main()
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(json.loads(output.getvalue())["status"], "failed")
+
+    def test_report_status_handles_partial_result(self):
+        self.assertEqual(probe.report_status({"gpu_directml": {"status": "failed"}, "cpu": {"status": "ok"}}), "partial")
+        self.assertEqual(probe.report_status({"gpu_directml": {"status": "partial"}, "cpu": {"status": "failed"}}), "partial")
+        self.assertEqual(probe.report_status({"gpu_directml": {"status": "ok"}, "cpu": {"status": "ok"}}), "completed")
 
 
 if __name__ == "__main__":
