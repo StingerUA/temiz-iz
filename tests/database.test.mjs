@@ -11,6 +11,7 @@ test('isolated database enforces review, rewards, and one-use vouchers', async()
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);`);
   const sql=await readFile(new URL('../supabase/migrations/20261102153647_eco_foundation.sql',import.meta.url),'utf8');
   await db.exec(sql);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261102163830_user_balance.sql',import.meta.url),'utf8'));
   for(const id of [ids.admin,ids.user,ids.reviewer,ids.partner]) await db.query('insert into auth.users values ($1)',[id]);
   for(const [i,id] of [ids.admin,ids.user,ids.reviewer,ids.partner].entries()) await db.query("insert into public.eco_profiles(user_id,display_name,city,is_admin) values($1,$2,'Adana',$3)",[id,`User ${i}`,id===ids.admin]);
   const rights=await db.query("select has_table_privilege('authenticated','public.eco_ledger','select') as table_access,has_function_privilege('authenticated','public.eco_moderate_report(uuid,uuid,text,integer)','execute') as function_access,relrowsecurity as rls from pg_class where oid='public.eco_ledger'::regclass");
@@ -35,6 +36,8 @@ test('isolated database enforces review, rewards, and one-use vouchers', async()
   await assert.rejects(()=>db.query('select public.eco_issue_voucher($1,$2,$3,$4)',[ids.user,ids.offer,ids.request,'b'.repeat(64)]),/idempotency_conflict/);
   assert.equal((await db.query('select available from public.eco_offers where id=$1',[ids.offer])).rows[0].available,0);
   assert.equal(Number((await db.query('select sum(halfpoints) as balance from public.eco_ledger where user_id=$1',[ids.user])).rows[0].balance),10);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as balance',[ids.user])).rows[0].balance),10);
+  assert.equal((await db.query("select has_function_privilege('authenticated','public.eco_user_balance(uuid)','execute') as allowed")).rows[0].allowed,false);
   await assert.rejects(()=>db.query('select public.eco_redeem_voucher($1,$2)',[ids.user,digest]),/forbidden/);
   await db.query('select public.eco_redeem_voucher($1,$2)',[ids.partner,digest]);
   await assert.rejects(()=>db.query('select public.eco_redeem_voucher($1,$2)',[ids.partner,digest]),/voucher_unavailable/);
