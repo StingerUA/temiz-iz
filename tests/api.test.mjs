@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createApi} from '../supabase/functions/eco-api/api.mjs';
+
+const USER='00000000-0000-4000-8000-000000000002';
+const ADMIN='00000000-0000-4000-8000-000000000001';
+const REPORT='00000000-0000-4000-8000-000000000010';
+const PARTNER='00000000-0000-4000-8000-000000000020';
+const config={SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-key'};
+const response=(value,status=200)=>new Response(value === null ? null : JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+const request=(path,data,token='user-token')=>new Request(`https://example.supabase.co/functions/v1/eco-api/${path}`,{
+ method:data === undefined ? 'GET' : 'POST',headers:{Authorization:`Bearer ${token}`,...(data === undefined ? {} : {'Content-Type':'application/json'})},
+ body:data === undefined ? undefined : JSON.stringify(data)
+});
+function fake({user=USER,profile=null,partner=null}={}) {
+ const calls=[];
+ return {calls,fetch:async(target,opts={})=>{
+   const u=new URL(target);calls.push({path:u.pathname,method:opts.method||'GET',body:opts.body ? JSON.parse(opts.body):null});
+   if(u.pathname==='/auth/v1/user') return opts.headers.Authorization === 'Bearer user-token' ? response({id:user,email_confirmed_at:'2026-01-01'}) : response({error:'invalid'},401);
+   if(u.pathname==='/rest/v1/eco_profiles') {
+     if(opts.method==='POST'){ profile={...JSON.parse(opts.body),is_admin:false,is_blocked:false};return response(null,204); }
+     if(opts.method==='PATCH')return response(null,204);
+     return response(profile ? [profile] : []);
+   }
+   if(u.pathname==='/rest/v1/eco_partners' && (!opts.method || opts.method==='GET'))return response(partner ? [partner] : []);
+   if(u.pathname.startsWith('/rest/v1/rpc/'))return response(null,204);
+   if(u.pathname==='/rest/v1/eco_offers' && opts.method==='POST')return response([{id:'offer'}],201);
+   return response([],200);
+ }};
+}
+
+test('profile creation takes the user id from verified auth, never the supplied body',async()=>{
+ const mock=fake(),api=createApi(config,mock.fetch);
+ const r=await api(request('profile',{display_name:'Test',city:'Adana',user_id:ADMIN,is_admin:true}));
+ assert.equal(r.status,200);
+ const inserted=mock.calls.find(x=>x.path==='/rest/v1/eco_profiles'&&x.method==='POST').body;
+ assert.deepEqual(inserted,{user_id:USER,display_name:'Test',city:'Adana'});
+});
+
+test('an ordinary user cannot moderate even if claiming administrator in JSON',async()=>{
+ const mock=fake({profile:{user_id:USER,is_admin:false,is_blocked:false}}),api=createApi(config,mock.fetch);
+ const r=await api(request('moderate-report',{report_id:REPORT,verdict:'approved',count:1,is_admin:true,p_actor:ADMIN}));
+ assert.equal(r.status,403);assert.ok(!mock.calls.some(x=>x.path.includes('/rpc/')));
+});
+
+test('moderation passes the verified administrator identity to the transactional RPC',async()=>{
+ const mock=fake({user:ADMIN,profile:{user_id:ADMIN,is_admin:true,is_blocked:false}}),api=createApi(config,mock.fetch);
+ const r=await api(request('moderate-report',{report_id:REPORT,verdict:'approved',count:2,p_actor:USER}));
+ assert.equal(r.status,200);
+ assert.deepEqual(mock.calls.find(x=>x.path.endsWith('/eco_moderate_report')).body,{p_actor:ADMIN,p_report:REPORT,p_verdict:'approved',p_count:2});
+});
+
+test('blocked profiles and unapproved partners cannot use privileged actions',async()=>{
+ const blocked=fake({profile:{user_id:USER,is_admin:false,is_blocked:true}}),a=createApi(config,blocked.fetch);
+ assert.equal((await a(request('vote',{report_id:REPORT,choice:'yes'}))).status,403);
+ const pending=fake({profile:{user_id:USER,is_admin:false,is_blocked:false},partner:{id:PARTNER,status:'pending'}}),b=createApi(config,pending.fetch);
+ assert.equal((await b(request('offer',{title:'voucher',value_kurus:10000,price_halfpoints:2000,available:1,terms:''}))).status,403);
+ assert.ok(!pending.calls.some(x=>x.path==='/rest/v1/eco_offers'));
+});
+
+test('unverified or malformed sessions and oversized JSON are rejected',async()=>{
+ const mock=fake({profile:{user_id:USER,is_admin:false,is_blocked:false}}),api=createApi(config,mock.fetch);
+ assert.equal((await api(request('me',undefined,'invalid'))).status,401);
+ assert.equal((await api(request('partner',{name:'x'.repeat(17000),city:'Adana'}))).status,413);
+});
+
+function formRequest(nonce='00000000-0000-4000-8000-000000000050') {
+ const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');
+ for(const kind of ['before','after','disposal']) form.set(kind,new Blob([new Uint8Array([255,216,255,0,0,0])],{type:'image/jpeg'}),`${kind}.jpg`);
+ return new Request('https://example.supabase.co/functions/v1/eco-api/report',{method:'POST',headers:{Authorization:'Bearer user-token'},body:form});
+}
+const driveConfig={...config,EXPERIMENTAL_REPORTS:'true',GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',GOOGLE_REFRESH_TOKEN:'refresh',GOOGLE_FOLDER_ID:'1234567890abc'};
+
+test('three private photos and the authenticated user are stored for a report',async()=>{
+ const calls=[];let uploads=0;
+ const http=async(target,opts={})=>{
+   const u=new URL(target);let body=null;
+   if(typeof opts.body==='string')body=JSON.parse(opts.body);
+   calls.push({path:u.pathname,method:opts.method||'GET',body});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/eco_reports' && (!opts.method || opts.method==='GET'))return response([]);
+   if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+   if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
+   if(u.pathname==='/rest/v1/eco_reports' && opts.method==='POST')return response([{id:REPORT}],201);
+   if(u.pathname==='/rest/v1/eco_report_photos' && opts.method==='POST')return response(null,204);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
+ const report=calls.find(x=>x.path==='/rest/v1/eco_reports'&&x.method==='POST');assert.equal(report.body.user_id,USER);assert.equal(report.body.ai_status,'unavailable');
+ const photos=calls.find(x=>x.path==='/rest/v1/eco_report_photos'&&x.method==='POST');assert.deepEqual(photos.body.map(x=>x.kind),['before','after','disposal']);
+});
+
+test('upload failure deletes already-uploaded private files and awards no points',async()=>{
+ const calls=[];let uploads=0;
+ const http=async(target,opts={})=>{
+   const u=new URL(target);calls.push({path:u.pathname,method:opts.method||'GET'});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/eco_reports')return response([]);
+   if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+   if(u.pathname==='/upload/drive/v3/files'){uploads++;return uploads===1 ? response({id:'testFileId00001',mimeType:'image/jpeg'}) : response({error:'failed'},503);}
+   if(u.pathname==='/drive/v3/files/testFileId00001'&&opts.method==='DELETE')return response(null,204);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,503);
+ assert.ok(calls.some(x=>x.path==='/drive/v3/files/testFileId00001'&&x.method==='DELETE'));
+ assert.ok(!calls.some(x=>x.path==='/rest/v1/eco_reports'&&x.method==='POST'));
+});
+
+test('a completed retry does not upload or issue a second report',async()=>{
+ const calls=[];
+ const http=async(target,opts={})=>{
+   const u=new URL(target);calls.push({path:u.pathname,method:opts.method||'GET'});
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/eco_reports')return response([{id:REPORT,city:'Adana',claimed_count:2,status:'pending'}]);
+   if(u.pathname==='/rest/v1/eco_report_photos')return response([{kind:'before'},{kind:'after'},{kind:'disposal'}]);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,200);assert.equal((await r.json()).already_submitted,true);
+ assert.ok(!calls.some(x=>x.path.includes('/upload/')));
+});
+
+test('a closed report photograph is not exposed to another participant',async()=>{
+ const calls=[];
+ const http=async(target,opts={})=>{
+   const u=new URL(target);calls.push(u.pathname);
+   if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+   if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+   if(u.pathname==='/rest/v1/eco_reports')return response([{id:REPORT,user_id:ADMIN,status:'approved'}]);
+   throw new Error(`unexpected ${u.pathname}`);
+ };
+ const req=new Request(`https://example.supabase.co/functions/v1/eco-api/photo/${REPORT}?kind=before`,{headers:{Authorization:'Bearer user-token'}});
+ const r=await createApi(driveConfig,http)(req);assert.equal(r.status,404);
+ assert.ok(!calls.some(path=>path.startsWith('/drive/')));
+});
