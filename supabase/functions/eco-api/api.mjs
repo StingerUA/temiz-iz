@@ -122,7 +122,7 @@ export function createApi(config, http = fetch) {
         return new Response(source.body,{headers:{'Content-Type':photo.media_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
       }
       if (req.method === 'POST' && path === '/report') {
-        // Disabled until report/photo creation is atomic and Drive retries are reconciled.
+        // Kept off until Google credentials and end-to-end checks are complete.
         if (config.EXPERIMENTAL_REPORTS !== 'true') fail('feature_not_enabled',503);
         await activeProfile(actor.id);
         const contentType=req.headers.get('content-type') || '';
@@ -145,30 +145,38 @@ export function createApi(config, http = fetch) {
           try { imageType(data); } catch { fail('invalid_photo'); }
           inputs.push({kind,data});
         }
-        const uploaded=[]; let createdId=null, photoInsertAttempted=false;
+        const uploaded=[]; let rpcAttempted=false;
+        const removeUnreferenced=async referenced => {
+          const ids=new Set(referenced.map(p=>p.drive_file_id));
+          await Promise.allSettled(uploaded.filter(p=>!ids.has(p.fileId)).map(p=>deletePrivatePhoto(drive,p.fileId,http)));
+        };
         try {
           for(const item of inputs) uploaded.push({kind:item.kind,...await uploadPrivatePhoto(drive,item.data,http)});
-          const created=await db('eco_reports',{method:'POST',prefer:'return=representation',body:{user_id:actor.id,client_nonce:nonce,city,claimed_count:count,ai_status:'unavailable',ai_suggestions:[]}});
-          createdId=created?.[0]?.id; if(!createdId) throw new Error('report_create_failed');
-          photoInsertAttempted=true;
-          await db('eco_report_photos',{method:'POST',prefer:'return=minimal',body:uploaded.map(p=>({report_id:createdId,kind:p.kind,drive_file_id:p.fileId,media_type:p.mimeType}))});
-          return json({report_id:createdId},201);
+          rpcAttempted=true;
+          const results=await db('rpc/eco_create_report',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType)}});
+          const result=Array.isArray(results) ? results[0] : null;
+          if(!result || !UUID.test(result.report_id || '') || typeof result.created!=='boolean') throw new Error('report_create_failed');
+          if(!result.created) {
+            const referenced=await photos(result.report_id);
+            if(referenced.length!==3) throw new Error('incomplete_existing_report');
+            await removeUnreferenced(referenced);
+          }
+          return json({report_id:result.report_id,already_submitted:!result.created},result.created ? 201 : 200);
         } catch(error) {
-          let mayDelete=!createdId;
-          if(createdId && photoInsertAttempted) {
-            // A lost network response may hide a committed insert. Never delete evidence
-            // until the database confirms that the report was removed.
-            try {
-              if((await photos(createdId)).length===3) return json({report_id:createdId,already_submitted:true});
-              const deleted=await db('eco_reports',{method:'DELETE',params:{id:`eq.${createdId}`,user_id:`eq.${actor.id}`,status:'eq.pending'},prefer:'return=representation'});
-              mayDelete=Array.isArray(deleted) && deleted.length===1;
-            } catch { mayDelete=false; }
-          }
-          if(mayDelete) await Promise.allSettled(uploaded.map(p=>deletePrivatePhoto(drive,p.fileId,http)));
-          if(error instanceof ApiError && error.status===409) {
+          if(!rpcAttempted) await removeUnreferenced([]);
+          else try {
+            // The transaction may have committed despite a lost response. Retain files
+            // unless an existing complete report shows exactly which ones are referenced.
             const duplicate=await existingReport(actor.id,nonce);
-            if(duplicate && duplicate.city===city && duplicate.claimed_count===count && (await photos(duplicate.id)).length===3) return json({report_id:duplicate.id,already_submitted:true});
-          }
+            if(duplicate) {
+              const referenced=await photos(duplicate.id);
+              if(referenced.length===3) {
+                await removeUnreferenced(referenced);
+                if(duplicate.city===city && duplicate.claimed_count===count) return json({report_id:duplicate.id,already_submitted:true});
+                fail('idempotency_conflict',409);
+              }
+            }
+          } catch(recoveryError) { if(recoveryError instanceof ApiError && recoveryError.message==='idempotency_conflict') throw recoveryError; }
           throw error;
         }
       }
