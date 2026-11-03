@@ -5,7 +5,7 @@ Working name for a cleanup and partner-rewards application for Adana, Aydın and
 ## Current state: interactive demonstration only
 
 - The Turkish/Russian/English interface demonstrates three-photo cleanup reports, on-device COCO-SSD object suggestions, community voting, admin moderation, partner applications, and editable voucher offers. The default example is 100 TL for 1,000 points. In this prototype the example reviewer award is one point after a matching moderator decision, and a confirmed piece is 2.5 points.
-- All demonstration actions and photos stay in the current browser page's memory and are reset on refresh. There are no real accounts, shared records, partner registration, issued vouchers or persistent points in the demonstration. The separate partner preview is accessible to anyone given its bearer link.
+- All demonstration actions and photos stay in the current browser page's memory and are reset on refresh. There are no real accounts, shared records, partner registration, issued vouchers or persistent points in the demonstration. A public demo is available for sharing; a separate partner preview remains protected by a bearer link.
 - COCO-SSD recognizes general object classes, not the act of littering or disposal. Its model is downloaded from TensorFlow's hosted location on first use. AI results are advisory and human review is required. If analysis is unavailable, the report still goes to human review with an explicit unavailable status.
 - `lib/storage/google-drive.ts` is an unconnected server-only adapter. Its mock tests do not verify a real account, OAuth grant or upload. It must never be called from browser code or exposed without report-level access checks.
 - The four SQL migrations have been applied to the dedicated `temiz-iz` Supabase project (`uqgeyeqoyoopikhjtgxi`). They cover half-point accounting, service-only transactional functions for voting and moderation, atomic report and photo-reference creation, recoverable one-use vouchers and user balances. All application tables are closed to direct browser access. The database is not connected to the partner demonstration.
@@ -31,6 +31,10 @@ node /root/.codex/plugins/cache/openai-curated-remote/sites/1.1.2/scripts/build-
 ```
 
 ## Shareable partner demonstration
+
+The public demo runs as a standalone, GET-only Cloudflare Worker at `https://temiz-iz.nncdecdgc.workers.dev/`. It uses the same browser-only UI and does not connect to Supabase, Google Drive, the staging app or real accounts. It is not an authorization mechanism for the eventual production application. GitHub stores the source; the Worker is deployed separately, not automatically from a GitHub push.
+
+To build the public Worker, run `node node_modules/vite/bin/vite.js build --config preview/vite.config.ts` followed by `node preview/build-public-worker.mjs`. The generated `preview-dist/public-worker.mjs` is ignored by Git.
 
 `preview/` builds the same browser-only demonstration as a small standalone Cloudflare Worker. It does not connect the UI to Supabase, issue real rewards, or upload photos. It uses an unguessable bearer link to set a short-lived browser cookie; anyone with the link can share it. Never commit the token or full link. The AI model is downloaded to the user's browser on first use; if model loading fails, the interface explicitly marks AI as unavailable.
 
