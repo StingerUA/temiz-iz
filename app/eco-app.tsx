@@ -13,7 +13,7 @@ type View = 'home' | 'cleanup' | 'review' | 'rewards' | 'partner' | 'admin';
 const copy = {
  tr: {
   navHome:'Ana sayfa',navCleanup:'Temizlik',navReview:'İncele',navRewards:'Ödüller',navPartner:'İşletmeler',navAdmin:'Yönetim',
-  demo:'ÖZEL DEMO',demoText:'Bu bir tanıtım sürümüdür. Bilgiler yalnızca bu sayfada tutulur; gerçek puan, kayıt veya kupon oluşturulmaz.',
+  demo:'DEMO',demoText:'Bu bir tanıtım sürümüdür. Bilgiler yalnızca bu sayfada tutulur; gerçek puan, kayıt veya kupon oluşturulmaz.',
   city:'Şehir',welcome:'Merhaba,',welcomeName:'değişimin parçası ol.',heroEyebrow:'DAHA TEMİZ BİR GELECEK İÇİN',heroTitle:'Küçük bir hareket.\nBüyük bir etki.',heroText:'Yaşadığın yeri birlikte güzelleştirelim. Bir temizlik başlat, topluluğa katıl.',heroButton:'Temizlik ekle',
   points:'Puan bakiyen',pointsHint:'Onaylanan katkılardan',impact:'Birlikte daha temiz',impactText:'Adana, Aydın ve İzmir’de küçük adımlar birikir.',step:'NASIL ÇALIŞIR?',step1:'Fotoğrafla',step1d:'Önce, sonra ve atık kutusunda.',step2:'Birlikte inceleyelim',step2d:'Yapay zekâ destekler, insanlar kontrol eder.',step3:'Puan biriktir',step3d:'Onaylanan katkıların değer kazanır.',
   ctaReview:'Topluluğa yardım et',ctaReviewText:'Fotoğrafları inceleyerek projeye destek ol.',ctaRewards:'Ödülleri keşfet',ctaRewardsText:'İşletmelerin sunduğu kuponları görüntüle.',
@@ -29,7 +29,7 @@ const copy = {
  },
  ru: {
   navHome:'Главная',navCleanup:'Уборка',navReview:'Проверка',navRewards:'Награды',navPartner:'Партнёрам',navAdmin:'Управление',
-  demo:'ЛИЧНОЕ ДЕМО',demoText:'Это демонстрационная версия. Данные хранятся только на этой странице; реальные баллы, аккаунты и купоны не создаются.',
+  demo:'ДЕМО',demoText:'Это демонстрационная версия. Данные хранятся только на этой странице; реальные баллы, аккаунты и купоны не создаются.',
   city:'Город',welcome:'Привет,',welcomeName:'давай менять мир вместе.',heroEyebrow:'РАДИ БОЛЕЕ ЧИСТОГО БУДУЩЕГО',heroTitle:'Маленький шаг.\nБольшие перемены.',heroText:'Сделаем наши города чище вместе. Начни уборку и присоединяйся к сообществу.',heroButton:'Добавить уборку',
   points:'Твой баланс',pointsHint:'За подтверждённый вклад',impact:'Вместе чище',impactText:'Маленькие шаги в Адане, Айдыне и Измире складываются в большое дело.',step:'КАК ЭТО РАБОТАЕТ',step1:'Сфотографируй',step1d:'До, после и при выбрасывании.',step2:'Проверим вместе',step2d:'ИИ помогает, люди проверяют.',step3:'Получи баллы',step3d:'Баллы начисляются после подтверждения.',
   ctaReview:'Помочь сообществу',ctaReviewText:'Проверяй фотографии и помогай проекту.',ctaRewards:'Посмотреть награды',ctaRewardsText:'Ваучеры от компаний-партнёров.',
@@ -45,7 +45,7 @@ const copy = {
  },
  en: {
   navHome:'Home',navCleanup:'Clean up',navReview:'Review',navRewards:'Rewards',navPartner:'Partners',navAdmin:'Admin',
-  demo:'PRIVATE DEMO',demoText:'This is a demonstration. Data stays on this page; no real accounts, points or vouchers are created.',
+  demo:'DEMO',demoText:'This is a demonstration. Data stays on this page; no real accounts, points or vouchers are created.',
   city:'City',welcome:'Hello,',welcomeName:'let’s make a difference.',heroEyebrow:'FOR A CLEANER TOMORROW',heroTitle:'Small action.\nBig impact.',heroText:'Let’s make our cities cleaner together. Start a cleanup and join the community.',heroButton:'Add a cleanup',
   points:'Your points',pointsHint:'From approved contributions',impact:'Cleaner together',impactText:'Small steps add up across Adana, Aydın and İzmir.',step:'HOW IT WORKS',step1:'Take photos',step1d:'Before, after, and at the bin.',step2:'Review together',step2d:'AI assists and people check.',step3:'Earn points',step3d:'Points are added after approval.',
   ctaReview:'Help the community',ctaReviewText:'Review photos and support the project.',ctaRewards:'Explore rewards',ctaRewardsText:'See vouchers from partner businesses.',
