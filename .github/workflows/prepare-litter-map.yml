@@ -1,0 +1,23 @@
+name: Prepare litter map migration
+on:
+  push:
+    branches: [work/litter-map-20261105]
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.101.0
+      - run: |
+          supabase migration new litter_spots
+          mkdir -p /tmp/temiz-litter-migration
+          find supabase/migrations -name '*_litter_spots.sql' -exec cp {} /tmp/temiz-litter-migration/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litter-migration-stub
+          path: /tmp/temiz-litter-migration/
+          retention-days: 1
