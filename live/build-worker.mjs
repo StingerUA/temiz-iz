@@ -10,7 +10,7 @@ if(!publicPilot&&!/^[a-f0-9]{64}$/.test(hash||''))throw Error('Set TEMIZ_STAGING
 if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key||''))throw Error('Set TEMIZ_SUPABASE_PUBLISHABLE_KEY.');
 const root=resolve('live-dist'),assets={};
 for(const file of await readdir(resolve(root,'assets'))){
- const type=file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':null;
+ const type=file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':null;
  if(!type)throw Error(`Unexpected asset: ${file}`);
  assets[`/assets/${file}`]={type,body:gzipSync(await readFile(resolve(root,'assets',file))).toString('base64')};
 }
