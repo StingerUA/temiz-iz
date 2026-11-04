@@ -1,0 +1,101 @@
+name: Verify in-app camera
+on:
+  push:
+    branches: [work/live-camera-20261105]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Run application tests
+        run: node --test tests/api.test.mjs tests/atomic-report.test.mjs tests/photo-fingerprint.test.mjs tests/voucher-recovery.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs tests/gateway.test.mjs tests/pilot-builder.test.mjs
+      - name: Build pilot
+        env:
+          TEMIZ_PUBLIC_PILOT: 'true'
+          TEMIZ_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N
+        run: |
+          corepack pnpm exec vite build --config live/vite.config.ts
+          node live/build-worker.mjs
+      - name: Install browser test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/camera-qa" --no-save --no-package-lock playwright@1.56.1
+          if ! command -v google-chrome >/dev/null; then "$RUNNER_TEMP/camera-qa/node_modules/.bin/playwright" install chromium; fi
+      - name: Test camera on desktop and mobile
+        run: |
+          corepack pnpm exec vite --config live/vite.config.ts --host 127.0.0.1 --port 5174 > "$RUNNER_TEMP/camera-vite.log" 2>&1 &
+          server=$!
+          trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/camera-vite.log" || true; fi; kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/live/ >/dev/null && break; sleep 1; done
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');const path=require('node:path');
+          const {chromium}=require(path.join(process.env.RUNNER_TEMP,'camera-qa/node_modules/playwright'));
+          const routes={
+            '/api/app/me':{profile:{user_id:'test-user',display_name:'Test',city:'Adana',is_admin:false},balance_halfpoints:0},
+            '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},
+            '/api/app/offers':{offers:[]},'/api/app/my-partner':{partner:null},
+            '/api/app/my-offers':{offers:[]},'/api/app/my-vouchers':{vouchers:[]}
+          };
+          async function init(page){
+            await page.route('**/api/app/**',route=>{
+              const p=new URL(route.request().url()).pathname;
+              return route.fulfill({status:p in routes?200:404,contentType:'application/json',body:JSON.stringify(routes[p]||{})});
+            });
+            await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
+            await page.locator('.app-shell').waitFor();
+            await page.getByRole('button',{name:'Temizlik',exact:true}).first().click();
+          }
+          (async()=>{
+            const executablePath=fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined;
+            const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+            for(const viewport of [{width:1280,height:800},{width:390,height:780}]){
+              const context=await browser.newContext({viewport,permissions:['camera']});
+              await context.addInitScript(()=>{
+                const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+                window.__testStreams=[];
+                navigator.mediaDevices.getUserMedia=async constraints=>{
+                  const stream=await original(constraints);window.__testStreams.push(stream);return stream;
+                };
+              });
+              const page=await context.newPage();await init(page);
+              assert.equal(await page.locator('input[type=file]').count(),0);
+              assert.equal(await page.getByRole('button',{name:'İncelemeye gönder'}).isDisabled(),true);
+              for(const label of ['Önce','Sonra','Atığı bırakırken']){
+                await page.getByRole('button',{name:label+': Fotoğraf çek'}).click();
+                const dialog=page.locator('.capture-dialog');await dialog.waitFor({state:'visible'});
+                const capture=dialog.getByRole('button',{name:'Fotoğraf çek'});
+                await capture.waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('.capture-button').disabled);
+                await capture.click();await dialog.waitFor({state:'hidden'});
+              }
+              assert.equal(await page.locator('.upload-preview').count(),3);
+              assert.equal(await page.evaluate(()=>window.__testStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),true);
+              await page.locator('.check-line input').check();
+              assert.equal(await page.getByRole('button',{name:'İncelemeye gönder'}).isEnabled(),true);
+              await page.getByRole('button',{name:'Önce: Yeniden çek'}).click();
+              await page.locator('.capture-dialog').getByRole('button',{name:'Kapat'}).click();
+              await page.locator('.capture-dialog').waitFor({state:'hidden'});
+              assert.equal(await page.locator('.upload-preview').count(),3);
+              console.log('Camera flow passed for '+viewport.width+'x'+viewport.height);
+              await context.close();
+            }
+            const denied=await browser.newContext({viewport:{width:390,height:780}});
+            await denied.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError');};});
+            const page=await denied.newPage();await init(page);
+            await page.getByRole('button',{name:'Önce: Fotoğraf çek'}).click();
+            await page.getByText('Kamera izni verilmedi.',{exact:false}).waitFor();
+            assert.equal(await page.locator('.capture-button').isDisabled(),true);
+            await denied.close();await browser.close();
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camera-pilot
+          path: live-dist/
+          retention-days: 1
