@@ -2,3 +2,22 @@
 .live-auth .demo-bar{margin-bottom:20px}.live-mobile-logout{display:none;border:1px solid #dfe9dc;border-radius:7px;background:#fff;color:#365242;width:38px;height:38px;align-items:center;justify-content:center}
 .google-auth{margin-top:16px}.google-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;border:1px solid #d5e2d6;border-radius:7px;background:#fff;color:#263c2e;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.google-button:hover:not(:disabled){background:#f4f8f1}.google-button:focus-visible{outline:3px solid #8ab97b;outline-offset:2px}.google-button:disabled{opacity:.58;cursor:not-allowed}.google-mark{font:700 18px Arial,sans-serif;color:#4285f4}.google-unavailable{margin:7px 0 0;color:#617466;font-size:12px;line-height:1.4}
 @media(max-width:790px){.live-mobile-logout{display:flex}}
+
+/* Keep the entire selected photo visible, including tall phone photos. */
+.upload-card.has-preview{justify-content:flex-start;gap:8px;padding:0 0 12px;background:#fff;color:#304b37}
+.upload-card .upload-preview{position:static;inset:auto;width:100%;height:165px;object-fit:contain;background:#edf3ed}
+.upload-card.has-preview strong,.upload-card.has-preview small,.upload-change{max-width:100%;padding:0 8px;overflow-wrap:anywhere}
+.upload-change{font-size:10px;font-weight:700;color:#28744c}
+.upload-card:focus-within{outline:3px solid #addf91;outline-offset:3px}
+.photo-open{position:relative;display:block;width:100%;padding:0;border:0;border-radius:6px;background:transparent;text-align:inherit}
+.evidence .photo-open img{object-fit:contain}
+.evidence .photo-expand{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;margin:0;padding:7px;color:#fff;background:#142a20cc;border-radius:6px}
+.photo-dialog{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#101a16f7;color:#fff}
+.photo-dialog[open]{display:flex;flex-direction:column;gap:12px}
+.photo-dialog::backdrop{background:#000d}
+.photo-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.photo-dialog-header button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #ffffff55;border-radius:8px;background:#ffffff14;color:#fff}
+.photo-dialog-header button:hover{background:#ffffff2c}
+.photo-dialog-image{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.photo-dialog-image img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:490px){.upload-card .upload-preview{height:120px}.upload-card.has-preview{padding-bottom:10px}.photo-dialog{gap:8px}}
