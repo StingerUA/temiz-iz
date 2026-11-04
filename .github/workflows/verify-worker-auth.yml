@@ -36,7 +36,7 @@ jobs:
           TOML
           corepack pnpm exec wrangler dev --local --config verify-wrangler.toml --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
           task_pid=$!
-          trap 'kill "$task_pid" 2>/dev/null || true' EXIT
+          trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/wrangler.log" || true; fi; kill "$task_pid" 2>/dev/null || true' EXIT
           python - <<'PY'
           import json,time,urllib.request,urllib.error
           base='http://127.0.0.1:8787'
