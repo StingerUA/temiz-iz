@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createGateway} from '../live/gateway.mjs';
 
 const config={SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test'};
@@ -39,6 +40,69 @@ test('signup reports unavailable email delivery and rate limits without exposing
   const r=await gateway(post('/api/auth/signup',{email:'test@example.com',password:'very-long-password'}));
   assert.equal(r.status,expectedStatus);assert.deepEqual(await r.json(),{error:expectedCode});
  }
+});
+
+test('Google availability reflects Supabase provider configuration without exposing its settings',async()=>{
+ for(const enabled of [true,false]){
+  const gateway=createGateway(config,async(url,opts)=>{
+   assert.equal(url,'https://example.supabase.co/auth/v1/settings');assert.equal(opts.headers.apikey,config.SUPABASE_PUBLISHABLE_KEY);
+   return result({external:{google:enabled},unrelated:'not returned'});
+  });
+  const response=await gateway(new Request('https://app.example/api/auth/providers'));
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{google:enabled});
+  assert.match(response.headers.get('cache-control'),/no-store/);
+ }
+});
+
+test('Google sign-in uses PKCE, an HttpOnly verifier and the fixed Supabase authorize endpoint',async()=>{
+ const calls=[];
+ const gateway=createGateway(config,async(url,opts)=>{
+  calls.push({url,opts});
+  if(url.endsWith('/settings'))return result({external:{google:true}});
+  if(url.includes('/token?grant_type=pkce'))return result(session);
+  throw Error('unexpected endpoint');
+ });
+ const response=await gateway(post('/api/auth/google'));
+ assert.equal(response.status,200);
+ const payload=await response.json(),destination=new URL(payload.url);
+ assert.equal(destination.origin,'https://example.supabase.co');
+ assert.equal(destination.pathname,'/auth/v1/authorize');
+ assert.equal(destination.searchParams.get('provider'),'google');
+ assert.equal(destination.searchParams.get('redirect_to'),'https://app.example/auth/callback');
+ assert.equal(destination.searchParams.get('flow_type'),'pkce');
+ assert.equal(destination.searchParams.get('code_challenge_method'),'s256');
+ const set=response.headers.get('set-cookie');
+ const verifier=set.match(/__Host-ti_pkce=([^;]+)/)?.[1];assert.ok(verifier);
+ assert.match(set,/Secure/);assert.match(set,/HttpOnly/);assert.match(set,/SameSite=Lax/);
+ assert.equal(destination.searchParams.get('code_challenge'),createHash('sha256').update(verifier).digest('base64url'));
+ assert.ok(!JSON.stringify(payload).includes(verifier));
+ const callback=await gateway(new Request('https://app.example/auth/callback?code=auth-code',{headers:{Cookie:'__Host-ti_pkce='+verifier}}));
+ assert.equal(callback.status,303);assert.equal(callback.headers.get('Location'),'/');
+ assert.deepEqual(JSON.parse(calls[1].opts.body),{auth_code:'auth-code',code_verifier:verifier});
+ const sessionCookies=callback.headers.get('set-cookie');
+ assert.match(sessionCookies,/__Host-ti_access=/);assert.match(sessionCookies,/__Host-ti_refresh=/);assert.match(sessionCookies,/__Host-ti_pkce=;.*Max-Age=0/);
+});
+
+test('Google sign-in fails closed when disabled, settings fail or request is cross-origin',async()=>{
+ let calls=0;
+ const disabled=createGateway(config,async()=>{calls++;return result({external:{google:false}});});
+ const denied=await disabled(post('/api/auth/google',{}, {Origin:'https://other.example'}));
+ assert.equal(denied.status,403);assert.equal(calls,0);
+ const unavailable=await disabled(post('/api/auth/google'));
+ assert.equal(unavailable.status,503);assert.deepEqual(await unavailable.json(),{error:'google_unavailable'});
+ assert.equal(unavailable.headers.get('set-cookie'),null);
+ const failing=createGateway(config,async()=>result({},500));
+ const unknown=await failing(new Request('https://app.example/api/auth/providers'));
+ assert.equal(unknown.status,503);
+});
+
+test('failed or incomplete callbacks clear the verifier and return to the sign-in screen',async()=>{
+ let calls=0;
+ const gateway=createGateway(config,async()=>{calls++;return result({error:'invalid'},400);});
+ const missing=await gateway(new Request('https://app.example/auth/callback?code=abc'));
+ assert.equal(missing.status,303);assert.equal(missing.headers.get('location'),'/?auth_error=1#');assert.equal(calls,0);
+ const failed=await gateway(new Request('https://app.example/auth/callback?code=abc',{headers:{Cookie:'__Host-ti_pkce=verifier'}}));
+ assert.equal(failed.status,303);assert.equal(failed.headers.get('location'),'/?auth_error=1#');assert.match(failed.headers.get('set-cookie'),/Max-Age=0/);
 });
 
 test('API proxy forwards only the session cookie as bearer, not a forged identity header',async()=>{
