@@ -32,7 +32,7 @@ jobs:
           cat > verify-wrangler.toml <<'TOML'
           name = "temiz-auth-verification"
           main = "verify-worker.mjs"
-          compatibility_date = "2026-11-02"
+          compatibility_date = "2026-05-22"
           TOML
           corepack pnpm exec wrangler dev --local --config verify-wrangler.toml --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
           task_pid=$!
