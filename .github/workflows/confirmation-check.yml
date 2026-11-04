@@ -1,0 +1,32 @@
+name: Verify confirmation redirect
+on:
+  push:
+    branches:
+      - work/pilot-verification-20261104
+permissions:
+  contents: read
+jobs:
+  confirmation-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request one test confirmation
+        shell: bash
+        env:
+          PUBLIC_KEY: 'sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N'
+        run: |
+          python - <<'PY'
+          import os, json, secrets, hashlib, base64, urllib.parse, urllib.request, urllib.error
+          verifier = secrets.token_urlsafe(32)
+          challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+          query = urllib.parse.urlencode({'redirect_to':'https://temiz-iz-app.nncdecdgc.workers.dev/auth/callback'})
+          req = urllib.request.Request('https://uqgeyeqoyoopikhjtgxi.supabase.co/auth/v1/signup?'+query, method='POST', headers={'apikey':os.environ['PUBLIC_KEY'],'Content-Type':'application/json'}, data=json.dumps({'email':'nncdecdgc+temiz-pilot-callback-20261104@gmail.com','password':secrets.token_urlsafe(32),'code_challenge':challenge,'code_challenge_method':'s256'}).encode())
+          try:
+              with urllib.request.urlopen(req, timeout=25) as res:
+                  data = json.load(res)
+                  print(json.dumps({'status':res.status,'created':bool(data.get('user') or data.get('id'))}))
+          except urllib.error.HTTPError as exc:
+              try: detail=json.load(exc)
+              except Exception: detail={}
+              print(json.dumps({'status':exc.code,'error_code':detail.get('error_code')}))
+              raise SystemExit(1)
+          PY
