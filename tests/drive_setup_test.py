@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
 import urllib.error
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "drive-setup" / "setup.py"
@@ -49,6 +49,66 @@ class FakeOpener:
 
 
 class DriveSetupTest(unittest.TestCase):
+    def test_windows_token_dialog_pastes_and_masks_without_printing(self):
+        fake_token = "sbp_fc_" + "x" * 40
+        root = MagicMock()
+        root.clipboard_get.return_value = fake_token
+        entry = MagicMock()
+        entry.get.return_value = fake_token
+        buttons = {}
+
+        def create_button(parent, *, text, width, command):
+            buttons[text] = command
+            return MagicMock()
+
+        def simulate_user():
+            root.clipboard_get.assert_not_called()
+            buttons["Paste"]()
+            buttons["Continue"]()
+
+        root.mainloop.side_effect = simulate_user
+        fake_tk = types.SimpleNamespace(
+            Tk=Mock(return_value=root), Label=Mock(return_value=MagicMock()),
+            Entry=Mock(return_value=entry), Frame=Mock(return_value=MagicMock()),
+            Button=Mock(side_effect=create_button), END="end", TclError=RuntimeError,
+        )
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            result = setup.supabase_token_dialog(fake_tk)
+        self.assertEqual(result, fake_token)
+        self.assertNotIn(fake_token, captured.getvalue())
+        fake_tk.Entry.assert_called_once_with(root, show="*", width=58)
+        root.clipboard_get.assert_called_once_with()
+        entry.insert.assert_called_once_with(0, fake_token)
+        root.destroy.assert_called_once_with()
+
+    def test_windows_token_dialog_rejects_incomplete_input_and_allows_cancel(self):
+        root = MagicMock()
+        root.clipboard_get.return_value = "invalid.token"
+        entry = MagicMock()
+        entry.get.return_value = "invalid.token"
+        buttons = {}
+
+        def create_button(parent, *, text, width, command):
+            buttons[text] = command
+            return MagicMock()
+
+        def simulate_user():
+            buttons["Paste"]()
+            buttons["Continue"]()
+            root.quit.assert_not_called()
+            buttons["Cancel"]()
+
+        root.mainloop.side_effect = simulate_user
+        fake_tk = types.SimpleNamespace(
+            Tk=Mock(return_value=root), Label=Mock(return_value=MagicMock()),
+            Entry=Mock(return_value=entry), Frame=Mock(return_value=MagicMock()),
+            Button=Mock(side_effect=create_button), END="end", TclError=RuntimeError,
+        )
+        with self.assertRaisesRegex(ValueError, "supabase_token_cancelled"):
+            setup.supabase_token_dialog(fake_tk)
+        root.destroy.assert_called_once_with()
+
     def test_empty_or_unrecognized_token_stops_before_network_request(self):
         for token, code in [("", "empty_supabase_token"), ("invalid.token", "invalid_supabase_token")]:
             opener = FakeOpener()
@@ -76,7 +136,7 @@ class DriveSetupTest(unittest.TestCase):
         fake_opener = FakeOpener()
         with patch.object(setup.sys, "argv", ["setup.py", "--client", "client.json", "--account", "owner@example.com"]), \
              patch.object(setup, "load_client", return_value=CLIENT), \
-             patch.object(setup.getpass, "getpass", return_value=""), \
+             patch.object(setup, "read_supabase_token", return_value=""), \
              patch.object(setup.urllib.request, "build_opener", return_value=fake_opener), \
              contextlib.redirect_stderr(captured):
             self.assertEqual(setup.main(), 1)
