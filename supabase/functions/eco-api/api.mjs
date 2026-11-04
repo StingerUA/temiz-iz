@@ -9,7 +9,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
-const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
 
 class ApiError extends Error {
   constructor(code, status) { super(code); this.status = status; }
@@ -21,6 +21,7 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), {
 const requireUuid = value => { if (typeof value !== 'string' || !UUID.test(value)) fail('invalid_input'); return value; };
 const str = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) fail('invalid_input'); return value.trim(); };
 const int = (value, min, max) => { if (!Number.isSafeInteger(value) || value < min || value > max) fail('invalid_input'); return value; };
+const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
 
 async function boundedBody(req, limit) {
   if (!req.body) fail('invalid_input');
@@ -91,6 +92,18 @@ export function createApi(config, http = fetch) {
   async function photos(reportId) {
     const rows=await db('eco_report_photos',{params:{select:'kind,drive_file_id,media_type',report_id:`eq.${reportId}`}});
     return Array.isArray(rows) ? rows : [];
+  }
+
+  // Older submissions predate fingerprinting. Index them before accepting new
+  // photos so an existing image cannot be used again. Bytes stay on the server.
+  async function indexLegacyPhotos() {
+    const rows=await db('eco_report_photos',{params:{select:'id,drive_file_id',sha256:'is.null',limit:'51'}});
+    if (!Array.isArray(rows) || rows.length>50) fail('photo_verification_unavailable',503);
+    for (const row of rows) {
+      const source=await readPrivatePhoto(drive,row.drive_file_id,http);
+      const data=await boundedBody(source,MAX_PHOTO);
+      await rpc('eco_backfill_photo_fingerprint',{p_photo:row.id,p_hash:await sha256(data)});
+    }
   }
 
   return async function handle(req) {
@@ -184,8 +197,13 @@ export function createApi(config, http = fetch) {
           if (!(file instanceof File) || !file.size || file.size > MAX_PHOTO) fail('invalid_photo');
           const data=new Uint8Array(await file.arrayBuffer());
           try { imageType(data); } catch { fail('invalid_photo'); }
-          inputs.push({kind,data});
+          inputs.push({kind,data,hash:await sha256(data)});
         }
+        if(new Set(inputs.map(x=>x.hash)).size!==inputs.length) fail('duplicate_photo',409);
+        await indexLegacyPhotos();
+        const matches=await db('eco_photo_fingerprints',{params:{select:'sha256',sha256:`in.(${inputs.map(x=>x.hash).join(',')})`,limit:'1'}});
+        if(!Array.isArray(matches)) fail('photo_verification_unavailable',503);
+        if(matches.length) fail('duplicate_photo',409);
         const uploaded=[]; let rpcAttempted=false;
         const removeUnreferenced=async referenced => {
           const ids=new Set(referenced.map(p=>p.drive_file_id));
@@ -194,7 +212,7 @@ export function createApi(config, http = fetch) {
         try {
           for(const item of inputs) uploaded.push({kind:item.kind,...await uploadPrivatePhoto(drive,item.data,http)});
           rpcAttempted=true;
-          const results=await db('rpc/eco_create_report',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType)}});
+          const results=await db('rpc/eco_create_report_with_hashes',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType),p_hashes:inputs.map(p=>p.hash)}});
           const result=Array.isArray(results) ? results[0] : null;
           if(!result || !UUID.test(result.report_id || '') || typeof result.created!=='boolean') throw new Error('report_create_failed');
           if(!result.created) {
@@ -209,7 +227,9 @@ export function createApi(config, http = fetch) {
           }
           return json({report_id:result.report_id,already_submitted:!result.created},result.created ? 201 : 200);
         } catch(error) {
-          if(!rpcAttempted) await removeUnreferenced([]);
+          // A duplicate rejection is a rolled-back transaction, so these newly
+          // uploaded files are known not to belong to any saved report.
+          if(!rpcAttempted || (error instanceof ApiError && error.message==='duplicate_photo')) await removeUnreferenced([]);
           else try {
             // The transaction may have committed despite a lost response. Retain files
             // unless an existing complete report shows exactly which ones are referenced.

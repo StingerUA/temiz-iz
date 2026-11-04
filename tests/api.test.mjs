@@ -92,13 +92,79 @@ test('balance is obtained server-side for the verified user',async()=>{
  assert.deepEqual(calls.find(x=>x.path.endsWith('eco_user_balance')).body,{p_actor:USER});
 });
 
-function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null) {
+function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null,duplicate=false) {
  const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');
  if(ai){form.set('ai_status','complete');form.set('ai_suggestions',JSON.stringify(ai));}
- for(const kind of ['before','after','disposal']) form.set(kind,new Blob([new Uint8Array([255,216,255,0,0,0])],{type:'image/jpeg'}),`${kind}.jpg`);
+ ['before','after','disposal'].forEach((kind,i)=>form.set(kind,new Blob([new Uint8Array([255,216,255,duplicate?0:i,0,0])],{type:'image/jpeg'}),`${kind}.jpg`));
  return new Request('https://example.supabase.co/functions/v1/eco-api/report',{method:'POST',headers:{Authorization:'Bearer user-token'},body:form});
 }
 const driveConfig={...config,EXPERIMENTAL_REPORTS:'true',GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',GOOGLE_REFRESH_TOKEN:'refresh',GOOGLE_FOLDER_ID:'1234567890abc'};
+
+test('the same exact file cannot be used twice in one report',async()=>{
+ const calls=[];const http=async(target,opts={})=>{
+  const u=new URL(target);calls.push(u.pathname);
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+  if(u.pathname==='/rest/v1/eco_reports')return response([]);
+  throw new Error('unexpected request');
+ };
+ const r=await createApi(driveConfig,http)(formRequest(undefined,null,true));
+ assert.equal(r.status,409);assert.equal((await r.json()).error,'duplicate_photo');
+ assert.ok(!calls.some(x=>x.includes('/upload/')));
+});
+
+test('a previously indexed photo is rejected before any Drive upload',async()=>{
+ const calls=[];const http=async(target,opts={})=>{
+  const u=new URL(target);calls.push(u.pathname);
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+  if(u.pathname==='/rest/v1/eco_reports'||u.pathname==='/rest/v1/eco_report_photos')return response([]);
+  if(u.pathname==='/rest/v1/eco_photo_fingerprints')return response([{sha256:'a'.repeat(64)}]);
+  throw new Error('unexpected request');
+ };
+ const r=await createApi(driveConfig,http)(formRequest());
+ assert.equal(r.status,409);assert.equal((await r.json()).error,'duplicate_photo');
+ assert.ok(!calls.some(x=>x.includes('/upload/')));
+});
+
+test('a racing duplicate rejection deletes the uncommitted uploads',async()=>{
+ let uploads=0;const deleted=[];const http=async(target,opts={})=>{
+  const u=new URL(target);
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+  if(['/rest/v1/eco_reports','/rest/v1/eco_report_photos','/rest/v1/eco_photo_fingerprints'].includes(u.pathname))return response([]);
+  if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+  if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
+  if(u.pathname==='/rest/v1/rpc/eco_create_report_with_hashes')return response({message:'duplicate_photo'},400);
+  if(u.pathname.startsWith('/drive/v3/files/')&&opts.method==='DELETE'){deleted.push(u.pathname);return response(null,204);}
+  throw new Error('unexpected request');
+ };
+ const r=await createApi(driveConfig,http)(formRequest());
+ assert.equal(r.status,409);assert.equal((await r.json()).error,'duplicate_photo');assert.equal(deleted.length,3);
+});
+
+test('older private photos are hashed on the server before new uploads',async()=>{
+ const calls=[];let uploads=0;const legacy='00000000-0000-4000-8000-000000000060';
+ const http=async(target,opts={})=>{
+  const u=new URL(target);let body=null;if(typeof opts.body==='string')body=JSON.parse(opts.body);
+  calls.push({path:u.pathname,method:opts.method||'GET',body});
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
+  if(u.pathname==='/rest/v1/eco_reports')return response([]);
+  if(u.pathname==='/rest/v1/eco_report_photos')return response([{id:legacy,drive_file_id:'legacyFileId00001'}]);
+  if(u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
+  if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+  if(u.pathname==='/drive/v3/files/legacyFileId00001')return new Response(new Uint8Array([255,216,255,9,0,0]));
+  if(u.pathname==='/rest/v1/rpc/eco_backfill_photo_fingerprint')return response(null,204);
+  if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
+  if(u.pathname==='/rest/v1/rpc/eco_create_report_with_hashes')return response([{report_id:REPORT,created:true}]);
+  throw new Error('unexpected request');
+ };
+ const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,201);
+ const backfill=calls.find(x=>x.path.endsWith('eco_backfill_photo_fingerprint'));
+ assert.equal(backfill.body.p_photo,legacy);assert.match(backfill.body.p_hash,/^[a-f0-9]{64}$/);
+ assert.ok(calls.indexOf(backfill)<calls.findIndex(x=>x.path==='/upload/drive/v3/files'));
+});
 
 test('three private photos and the authenticated user are stored for a report',async()=>{
  const calls=[];let uploads=0;
@@ -109,14 +175,16 @@ test('three private photos and the authenticated user are stored for a report',a
    if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
    if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
    if(u.pathname==='/rest/v1/eco_reports' && (!opts.method || opts.method==='GET'))return response([]);
+   if(u.pathname==='/rest/v1/eco_report_photos'||u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-   if(u.pathname==='/rest/v1/rpc/eco_create_report' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
+   if(u.pathname==='/rest/v1/rpc/eco_create_report_with_hashes' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
    if(u.pathname==='/rest/v1/eco_reports' && opts.method==='PATCH')return response(null,204);
    throw new Error(`unexpected ${u.pathname}`);
  };
  const r=await createApi(driveConfig,http)(formRequest(undefined,[{name:'bottle',score:0.89},{name:'fake instruction',score:0.99}]));assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
- const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
+ const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report_with_hashes');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
+ assert.equal(new Set(report.body.p_hashes).size,3);assert.ok(report.body.p_hashes.every(h=>/^[a-f0-9]{64}$/.test(h)));
  const ai=calls.find(x=>x.path==='/rest/v1/eco_reports'&&x.method==='PATCH');assert.deepEqual(ai.body,{ai_status:'complete',ai_suggestions:[{name:'bottle',score:0.89}]});
 });
 
@@ -127,6 +195,7 @@ test('upload failure deletes already-uploaded private files and awards no points
    if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
    if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
    if(u.pathname==='/rest/v1/eco_reports')return response([]);
+   if(u.pathname==='/rest/v1/eco_report_photos'||u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return uploads===1 ? response({id:'testFileId00001',mimeType:'image/jpeg'}) : response({error:'failed'},503);}
    if(u.pathname==='/drive/v3/files/testFileId00001'&&opts.method==='DELETE')return response(null,204);
@@ -134,7 +203,7 @@ test('upload failure deletes already-uploaded private files and awards no points
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,503);
  assert.ok(calls.some(x=>x.path==='/drive/v3/files/testFileId00001'&&x.method==='DELETE'));
- assert.ok(!calls.some(x=>x.path==='/rest/v1/rpc/eco_create_report'));
+ assert.ok(!calls.some(x=>x.path==='/rest/v1/rpc/eco_create_report_with_hashes'));
 });
 
 test('a completed retry does not upload or issue a second report',async()=>{
@@ -158,10 +227,11 @@ test('a lost response after commit preserves the referenced photos and returns t
    if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
    if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_admin:false,is_blocked:false}]);
    if(u.pathname==='/rest/v1/eco_reports')return response(committed?[{id:REPORT,city:'Adana',claimed_count:2,status:'pending'}]:[]);
+   if(u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-   if(u.pathname==='/rest/v1/rpc/eco_create_report'){committed=true;throw new Error('connection_lost_after_commit');}
-   if(u.pathname==='/rest/v1/eco_report_photos')return response(['before','after','disposal'].map((kind,i)=>({kind,drive_file_id:`testFileId0000${i+1}`,media_type:'image/jpeg'})));
+   if(u.pathname==='/rest/v1/rpc/eco_create_report_with_hashes'){committed=true;throw new Error('connection_lost_after_commit');}
+   if(u.pathname==='/rest/v1/eco_report_photos')return response(committed?['before','after','disposal'].map((kind,i)=>({kind,drive_file_id:`testFileId0000${i+1}`,media_type:'image/jpeg'})):[]);
    throw new Error(`unexpected ${u.pathname}`);
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,200);assert.equal((await r.json()).already_submitted,true);
