@@ -44,7 +44,7 @@ function UploadPhoto({file,label,change,onChange}:{file:File|null;label:string;c
   return()=>URL.revokeObjectURL(url);
  },[file]);
  return <label className={'upload-card'+(preview?' has-preview':'')}>
-  <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required onChange={e=>onChange(e.target.files?.[0]||null)}/>
+  <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required={!file} onChange={e=>onChange(e.target.files?.[0]||null)}/>
   {preview?<img className="upload-preview" src={preview} alt=""/>:<span className="upload-icon"><Camera size={20}/></span>}
   <strong>{label}</strong><small>{file?.name||'JPEG · PNG · WebP'}</small>{preview&&<span className="upload-change">{change}</span>}
  </label>;
