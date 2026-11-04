@@ -33,3 +33,6 @@
 .capture-hint{font-size:12px;line-height:1.5;color:#d3dfd4}
 .capture-button{align-self:center;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;min-width:180px;padding:0 20px;border:0;border-radius:8px;background:#d1e994;color:#173d29;font-weight:800}
 @media(max-width:600px){.capture-dialog{width:100%;height:100vh;height:100dvh;border-radius:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}}
+
+/* Brand art supplied by Temiz İz. */
+.live-brand{display:flex;align-items:center}.live-brand img{display:block;width:130px;height:130px;object-fit:contain}.live-auth .live-brand img{width:105px;height:105px}.sidebar .sidebar-label{margin-top:20px}.top-logo{background:#fff;overflow:hidden}.top-logo img{width:100%;height:100%;object-fit:contain}

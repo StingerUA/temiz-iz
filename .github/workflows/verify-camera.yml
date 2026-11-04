@@ -23,6 +23,24 @@ jobs:
         run: |
           corepack pnpm exec vite build --config live/vite.config.ts
           node live/build-worker.mjs
+      - name: Verify bundled brand images
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readdir} from 'node:fs/promises';
+          import worker from './live-dist/worker.mjs';
+          const html=await (await worker.fetch(new Request('https://test.example/'))).text();
+          const assets=await readdir('live-dist/assets');
+          for(const extension of ['png','webp']){
+            const name=assets.find(x=>x.endsWith('.'+extension));
+            assert.ok(name,'missing brand image '+extension);
+            const response=await worker.fetch(new Request('https://test.example/assets/'+name));
+            assert.equal(response.status,200);
+            assert.equal(response.headers.get('content-type'),extension==='png'?'image/png':'image/webp');
+            assert.ok((await response.arrayBuffer()).byteLength>100);
+            if(extension==='png')assert.ok(html.includes('/assets/'+name),'favicon missing from HTML');
+          }
+          JS
       - name: Install browser test
         run: |
           npm install --prefix "$RUNNER_TEMP/camera-qa" --no-save --no-package-lock playwright@1.56.1
@@ -65,6 +83,12 @@ jobs:
                 };
               });
               const page=await context.newPage();await init(page);
+              const selector=viewport.width<790?'.top-logo img':'.sidebar .live-brand img';
+              await page.waitForFunction(sel=>{const img=document.querySelector(sel);return img&&img.complete&&img.naturalWidth>0;},selector);
+              const favicon=await page.locator('link[rel="icon"]').getAttribute('href');
+              assert.ok(favicon);
+              assert.equal((await page.request.get(new URL(favicon,page.url()).toString())).status(),200);
+              await page.screenshot({path:'live-dist/camera-qa-'+viewport.width+'.png'});
               assert.equal(await page.locator('input[type=file]').count(),0);
               assert.equal(await page.getByRole('button',{name:'İncelemeye gönder'}).isDisabled(),true);
               for(const label of ['Önce','Sonra','Atığı bırakırken']){
