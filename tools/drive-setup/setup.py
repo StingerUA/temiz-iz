@@ -23,6 +23,7 @@ GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 SAFE_VALUE = re.compile(r"^[A-Za-z0-9._~/-]{1,4096}$")
 FOLDER_ID = re.compile(r"^[A-Za-z0-9_-]{10,200}$")
+SUPABASE_TOKEN = re.compile(r"[A-Za-z0-9_-]{20,512}")
 PROJECT_REF = "uqgeyeqoyoopikhjtgxi"
 SUPABASE_SECRETS = f"https://api.supabase.com/v1/projects/{PROJECT_REF}/secrets"
 SECRET_NAMES = {"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "GOOGLE_FOLDER_ID"}
@@ -37,7 +38,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def check_supabase_access(token: str, opener) -> None:
     if not token:
         raise ValueError("empty_supabase_token")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,512}", token):
+    if not SUPABASE_TOKEN.fullmatch(token):
         raise ValueError("invalid_supabase_token")
     request = urllib.request.Request(SUPABASE_SECRETS, headers={"Authorization": "Bearer " + token}, method="GET")
     with opener.open(request, timeout=20) as response:
@@ -104,12 +105,77 @@ def create_config(session, credentials, client: dict, expected_email: str) -> di
     }
 
 
+def supabase_token_dialog(tk) -> str:
+    """Read a masked token with an explicit clipboard action; never print it."""
+    root = tk.Tk()
+    root.title("Temiz Iz - Supabase token")
+    root.resizable(False, False)
+    root.attributes("-topmost", True)
+    tk.Label(root, text="Paste the Supabase personal access token below.").pack(padx=15, pady=(15, 4))
+    entry = tk.Entry(root, show="*", width=58)
+    entry.pack(padx=15, pady=4)
+    status = tk.Label(root, text="The token stays hidden.")
+    status.pack(padx=15, pady=4)
+    actions = tk.Frame(root)
+    actions.pack(padx=15, pady=(4, 15))
+    result = {}
+
+    def paste() -> None:
+        try:
+            clipboard = root.clipboard_get()
+        except tk.TclError:
+            status.configure(text="Could not read the clipboard. Copy the token and try again.")
+            return
+        entry.delete(0, tk.END)
+        entry.insert(0, clipboard)
+        entry.focus_set()
+        status.configure(text="Token pasted. Press Continue.")
+
+    def submit(event=None) -> None:
+        token = entry.get().strip()
+        if not SUPABASE_TOKEN.fullmatch(token):
+            status.configure(text="Token is empty or incomplete. Copy the full personal access token.")
+            return
+        result["token"] = token
+        root.quit()
+
+    def cancel() -> None:
+        root.quit()
+
+    tk.Button(actions, text="Paste", width=14, command=paste).pack(side="left", padx=4)
+    tk.Button(actions, text="Continue", width=14, command=submit).pack(side="left", padx=4)
+    tk.Button(actions, text="Cancel", width=14, command=cancel).pack(side="left", padx=4)
+    root.protocol("WM_DELETE_WINDOW", cancel)
+    root.bind("<Return>", submit)
+    entry.focus_set()
+    try:
+        root.mainloop()
+    finally:
+        entry.delete(0, tk.END)
+        root.destroy()
+    if "token" not in result:
+        raise ValueError("supabase_token_cancelled")
+    return result["token"]
+
+
+def read_supabase_token() -> str:
+    if sys.platform == "win32":
+        try:
+            import tkinter as tk
+            return supabase_token_dialog(tk)
+        except ImportError:
+            print("Could not open the token window; use the hidden console input.", file=sys.stderr)
+        except tk.TclError:
+            print("Could not open the token window; use the hidden console input.", file=sys.stderr)
+    return getpass.getpass("Short-lived Supabase project token (input hidden): ").strip()
+
+
 KNOWN_ERRORS = {
     "client_file_too_large", "desktop_client_required", "unexpected_oauth_endpoints",
     "invalid_client_file", "invalid_client_id", "empty_supabase_token",
     "invalid_supabase_token", "supabase_access_unavailable", "invalid_secret_values",
     "supabase_secret_save_failed", "missing_refresh_token", "oauth_client_mismatch",
-    "wrong_google_account", "private_owned_folder_not_confirmed",
+    "wrong_google_account", "private_owned_folder_not_confirmed", "supabase_token_cancelled",
 }
 
 
@@ -122,6 +188,8 @@ def report_error(stage: str, exc: Exception) -> None:
     print(f"Setup did not complete. Stage: {stage}. Error: {code}.", file=sys.stderr)
     if code == "empty_supabase_token":
         print("No Supabase personal access token was entered. Input is hidden when you paste it.", file=sys.stderr)
+    elif code == "supabase_token_cancelled":
+        print("The token window was closed; setup was cancelled.", file=sys.stderr)
     elif code == "invalid_supabase_token":
         print("The entered token format was not recognized. Use the complete Supabase personal access token, not a project API key.", file=sys.stderr)
     elif stage == "supabase_access" and code in {"http_401", "http_403"}:
@@ -143,7 +211,7 @@ def main() -> int:
         client = load_client(args.client)
         opener = urllib.request.build_opener(NoRedirect())
         stage = "supabase_token_input"
-        token = getpass.getpass("Short-lived Supabase project token (input hidden): ").strip()
+        token = read_supabase_token()
         stage = "supabase_access"
         check_supabase_access(token, opener)
         stage = "google_auth_preparation"
