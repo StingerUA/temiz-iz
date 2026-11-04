@@ -1,0 +1,33 @@
+name: Verify Windows AI launcher
+on:
+  push:
+    branches:
+      - work/photo-preview-viewer-20261104
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Verify the Windows launcher
+        shell: pwsh
+        run: |
+          python -m py_compile tools/pc-ai/local_ai_demo.py
+          @'
+          import tkinter
+          import onnxruntime
+          import numpy
+          from PIL import Image, ImageTk
+          print("WINDOWS_DEPENDENCIES_OK")
+          '@ | Set-Content -Encoding utf8 tools/pc-ai/local_ai_demo.py
+          Push-Location tools/pc-ai
+          cmd /c "echo.| start-photo-test.bat"
+          if ($LASTEXITCODE -ne 0) { throw "Launcher failed" }
+          git checkout -- local_ai_demo.py
+          .venv/Scripts/python.exe -m unittest discover -s ../../tests -p "pc_ai_*_test.py"
+          if ($LASTEXITCODE -ne 0) { throw "AI tests failed" }
+          Pop-Location
