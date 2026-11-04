@@ -1,9 +1,13 @@
 import importlib.util
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
+import urllib.error
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "drive-setup" / "setup.py"
 spec = importlib.util.spec_from_file_location("temiz_drive_setup", SCRIPT)
@@ -45,6 +49,41 @@ class FakeOpener:
 
 
 class DriveSetupTest(unittest.TestCase):
+    def test_empty_or_unrecognized_token_stops_before_network_request(self):
+        for token, code in [("", "empty_supabase_token"), ("invalid.token", "invalid_supabase_token")]:
+            opener = FakeOpener()
+            with self.assertRaisesRegex(ValueError, code):
+                setup.check_supabase_access(token, opener)
+            self.assertEqual(opener.requests, [])
+
+    def test_error_reporting_never_includes_secrets_or_response_details(self):
+        secret = "example-secret-must-not-be-printed"
+        errors = [
+            ("supabase_access", ValueError(secret), "unexpected_error"),
+            ("supabase_access", ValueError("empty_supabase_token"), "empty_supabase_token"),
+            ("supabase_access", urllib.error.HTTPError("https://example.invalid/" + secret, 403, secret, {}, None), "http_403"),
+        ]
+        for stage, error, expected_code in errors:
+            captured = io.StringIO()
+            with contextlib.redirect_stderr(captured):
+                setup.report_error(stage, error)
+            self.assertIn(expected_code, captured.getvalue())
+            self.assertIn(stage, captured.getvalue())
+            self.assertNotIn(secret, captured.getvalue())
+
+    def test_main_identifies_empty_token_at_supabase_access_stage(self):
+        captured = io.StringIO()
+        fake_opener = FakeOpener()
+        with patch.object(setup.sys, "argv", ["setup.py", "--client", "client.json", "--account", "owner@example.com"]), \
+             patch.object(setup, "load_client", return_value=CLIENT), \
+             patch.object(setup.getpass, "getpass", return_value=""), \
+             patch.object(setup.urllib.request, "build_opener", return_value=fake_opener), \
+             contextlib.redirect_stderr(captured):
+            self.assertEqual(setup.main(), 1)
+        self.assertIn("Stage: supabase_access", captured.getvalue())
+        self.assertIn("empty_supabase_token", captured.getvalue())
+        self.assertEqual(fake_opener.requests, [])
+
     def test_rejects_other_account_before_creating_any_folder(self):
         session = Session("other@example.com")
         with self.assertRaisesRegex(ValueError, "wrong_google_account"):
