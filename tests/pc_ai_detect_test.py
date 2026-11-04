@@ -52,6 +52,11 @@ class DetectTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect.prepare_image(b"x" * (detect.MAX_IMAGE_BYTES + 1))
 
+    def test_accepts_common_twelve_megapixel_phone_photo(self):
+        photo = io.BytesIO()
+        Image.new('RGB', (4032, 3024), 'white').save(photo, format='JPEG')
+        self.assertEqual(detect.prepare_image(photo.getvalue()).shape, (1, 300, 300, 3))
+
     def test_fails_closed_if_model_output_is_incomplete(self):
         class Incomplete(FakeSession):
             def get_outputs(self):
