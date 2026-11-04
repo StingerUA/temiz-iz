@@ -1,4 +1,4 @@
-name: Inspect litter detector candidate
+name: Evaluate browser litter model
 on:
   push:
     branches: [work/litter-model-eval-20261105]
@@ -10,60 +10,47 @@ jobs:
     steps:
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: python -m pip install 'onnxruntime==1.24.4' 'numpy>=1.26,<3' 'Pillow>=11.3,<14'
-      - name: Inspect model and run small photo sample
+          python-version: '3.11'
+      - run: python -m pip install 'tflite-runtime==2.14.0' 'numpy==1.26.4' 'Pillow>=11.3,<14'
+      - name: Test public litter detector on reference images
         run: |
           python - <<'PY'
-          import ast,hashlib,io,json,os,tempfile,urllib.request,urllib.error
-          import numpy as np, onnxruntime as ort
-          from PIL import Image,ImageOps
-          def get(url,limit=150*1024*1024):
-              req=urllib.request.Request(url,headers={'User-Agent':'TemizIz-model-evaluation/1.0'})
-              with urllib.request.urlopen(req,timeout=60) as r:
+          import hashlib, io, json, os, random, tempfile, urllib.request, urllib.error
+          import numpy as np
+          import tflite_runtime.interpreter as tflite
+          from PIL import Image, ImageOps
+          def get(url,limit=20*1024*1024):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TemizIz-model-evaluation/1.0'}),timeout=30) as r:
                   data=r.read(limit+1)
               if len(data)>limit: raise ValueError('too_large')
               return data
-          try:
-              info=json.loads(get('https://huggingface.co/api/models/Jeremy341/MIRA-AI',2*1024*1024))
-              rev=info.get('sha');files=[x.get('rfilename') for x in info.get('siblings',[])]
-              print(json.dumps({'revision':rev,'onnx_files':[x for x in files if x.endswith('.onnx')]}))
-              file='mira_exp019.onnx'
-              if not rev or file not in files: raise ValueError('model_missing')
-              data=get('https://huggingface.co/Jeremy341/MIRA-AI/resolve/'+rev+'/'+file)
-              with tempfile.TemporaryDirectory() as d:
-                  path=os.path.join(d,'model.onnx');open(path,'wb').write(data)
-                  ort.disable_telemetry_events()
-                  session=ort.InferenceSession(path,providers=['CPUExecutionProvider'])
-                  inp=session.get_inputs()[0];outputs=session.get_outputs();meta=session.get_modelmeta().custom_metadata_map
-                  names=ast.literal_eval(meta.get('names','{}'))
-                  print(json.dumps({'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'input':{'name':inp.name,'shape':inp.shape,'type':inp.type},'outputs':[{'name':o.name,'shape':o.shape,'type':o.type} for o in outputs],'names':names}))
-                  def run(pic):
-                      im=ImageOps.exif_transpose(pic).convert('RGB');im.thumbnail((640,640))
-                      canvas=Image.new('RGB',(640,640),(114,114,114));canvas.paste(im,((640-im.width)//2,(640-im.height)//2))
-                      x=np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.
-                      y=np.asarray(session.run(None,{inp.name:x})[0])
-                      if y.ndim!=3 or y.shape[0]!=1: raise ValueError('unexpected_output')
-                      out=y[0]
-                      if out.shape[0]>out.shape[1]:out=out.T
-                      if out.shape[0]!=4+len(names):raise ValueError('unexpected_classes')
-                      scores=out[4:].max(axis=0);return bool((scores>=0.35).any())
-                  print(json.dumps({'uniform_image_detected_as_waste':run(Image.new('RGB',(640,640),'gray'))}))
-                  ann=json.loads(get('https://raw.githubusercontent.com/pedropro/TACO/master/data/annotations.json',20*1024*1024))
-                  cats={c['id'] for c in ann['categories'] if 'bottle' in c['name'].lower() and 'cap' not in c['name'].lower()}
-                  ids={a['image_id'] for a in ann['annotations'] if a['category_id'] in cats}
-                  examined=0;found=0
-                  for item in [i for i in ann['images'] if i['id'] in ids][:25]:
-                      if examined>=5:break
-                      url=item.get('flickr_url') or item.get('coco_url')
-                      if not url:continue
-                      try:
-                          with Image.open(io.BytesIO(get(url,12*1024*1024))) as img: detected=run(img)
-                          examined+=1;found+=detected
-                      except urllib.error.HTTPError as e:
-                          if e.code in (403,429):break
-                      except (OSError,ValueError):pass
-                  print(json.dumps({'samples_examined':examined,'samples_with_any_detection':found,'note':'Tiny convenience sample; not an accuracy estimate'}))
-          except Exception as exc:
-              print(json.dumps({'status':'unavailable','error_type':type(exc).__name__}))
+          revision='bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361'
+          url='https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/'+revision+'/Static%20Detection/model/waste.tflite'
+          data=get(url)
+          with tempfile.TemporaryDirectory() as d:
+              path=os.path.join(d,'waste.tflite');open(path,'wb').write(data)
+              interpreter=tflite.Interpreter(model_path=path,num_threads=2)
+              interpreter.allocate_tensors()
+              inp=interpreter.get_input_details()[0]; out=interpreter.get_output_details()
+              print(json.dumps({'model_bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'input':str(inp),'outputs':[str(x) for x in out]}))
+              def run(pic):
+                  img=ImageOps.exif_transpose(pic).convert('RGB').resize((448,448))
+                  x=np.asarray(img).astype(inp['dtype'])[None,...]
+                  interpreter.set_tensor(inp['index'],x);interpreter.invoke()
+                  results=[interpreter.get_tensor(o['index']) for o in out]
+                  return [np.asarray(q).flatten()[:10].tolist() for q in results]
+              print(json.dumps({'uniform_image':run(Image.new('RGB',(448,448),'gray'))}))
+              ann=json.loads(get('https://raw.githubusercontent.com/pedropro/TACO/master/data/annotations.json'))
+              selected=ann['images'][:];random.Random(0).shuffle(selected)
+              examined=0;scores=[];errors=0
+              for item in selected:
+                  if examined>=20 or errors>=30: break
+                  photo=item.get('flickr_url') or item.get('coco_url')
+                  if not photo: continue
+                  try:
+                      with Image.open(io.BytesIO(get(photo,12*1024*1024))) as img: output=run(img)
+                      examined+=1;scores.append(max(output[2]) if output[2] else 0)
+                  except Exception as e:
+                      errors+=1
+              print(json.dumps({'taco_photos_examined':examined,'any_score_above_0_20':sum(x>=0.20 for x in scores),'any_score_above_0_35':sum(x>=0.35 for x in scores),'any_score_above_0_40':sum(x>=0.40 for x in scores),'scores':scores,'download_errors':errors,'note':'Small convenience sample. Training overlap unknown; not a production accuracy estimate.'}))
           PY
