@@ -2,19 +2,19 @@
 
 Working name for a cleanup and partner-rewards application for Adana, Aydın and İzmir. This repository is independent of City Guide. `reference/city-guide` contains a source snapshot of `StingerUA/city-guide-istanbul` at `1a1048a649f043f5228d9102e56cf3a70ec2670c`; its Git metadata, Site identity, deployment workflow, environment example and Wrangler deployment configuration were deliberately excluded. The snapshot is reference code, not the running application.
 
-## Current state: pilot deployed, final email setup pending
+## Current state: pilot deployed, account testing pending
 
 - The pilot is available at https://temiz-iz-app.nncdecdgc.workers.dev/. The browser-only demonstration remains separate at https://temiz-iz.nncdecdgc.workers.dev/.
 - The pilot frontend and the JWT-protected Supabase Edge Function are deployed. The function supports verified accounts, three-photo reports, community review, moderator decisions, partner applications and vouchers. Direct browser access to the application tables is revoked.
 - Points are recorded server-side after an administrator approves a report: 2.5 points per approved piece, and one point for an eligible review that matches the moderator's decision. The first profile created by the verified owner account `idrisalbayrak10@gmail.com` is made a moderator; client-supplied administrator flags are ignored.
 - The owner's private Google Drive folder was connected. A synthetic image was uploaded, read back and deleted through the deployed app's Drive adapter. A rolled-back live-database test verified report creation, voting restrictions, approval and points. These checks do not replace an end-to-end pilot with real accounts.
-- The signup flow requires email confirmation. An email was delivered to a project-team test address. The Supabase default Site URL was observed as `http://localhost:3000` in a test without an explicit redirect; confirm the production Site URL and callback allowlist before inviting people. The callback requested by the app is `https://temiz-iz-app.nncdecdgc.workers.dev/auth/callback`.
-- Google sign-in is implemented using a same-origin, server-mediated PKCE flow. The sign-in button remains disabled until Google is enabled in Supabase Auth. The Google web client is separate from the desktop client used for Google Drive; while the Google consent screen is in Testing, only listed test users can sign in.\n- On 2026-11-04 a test email request reached SMTP2GO but failed with authentication error 535; the SMTP username and password need correction before email signup can be verified. The configured mailer has not been verified for outside users. Supabase's default sender is restricted to project-team addresses and a low sending rate; configure a custom SMTP provider for wider registration. A subsequent test hit the email sending rate limit.
+- The signup flow requires email confirmation. Supabase was configured with the pilot Site URL and callback `https://temiz-iz-app.nncdecdgc.workers.dev/auth/callback`. A test email was delivered via SMTP2GO to a project-team test address on 2026-11-04; a complete registration and confirmation with independent accounts remains to be tested.
+- Google sign-in uses a same-origin, server-mediated PKCE flow. The Google provider is enabled in Supabase Auth; the complete browser sign-in still needs testing. The Google web client is separate from the desktop client used for Google Drive; while the Google consent screen is in Testing, only listed test users can sign in.
 - Browser-side COCO-SSD suggestions are advisory. They cannot prove disposal, approve reports or award points. The owner's PC inference server is not connected.
 
 ## Before expanding the pilot
 
-1. In Supabase Auth, set the production Site URL and allow `https://temiz-iz-app.nncdecdgc.workers.dev/auth/callback` as a redirect URL. Configure custom SMTP and verify a confirmation sent to an email outside the project team.
+1. Test a complete email registration and confirmation sent to an email outside the project team. Test Google sign-in with an allowed test user and verify the redirect returns to the pilot.
 2. Complete an end-to-end test with independent user and moderator accounts: register, confirm email, create profiles, upload three photos, review, approve and verify balances; then exercise partner offers and one-time redemption.
 3. Monitor the Google Drive authorization. The Google OAuth app is in Testing and its refresh token may expire after seven days; plan reauthorization or complete Google's applicable production requirements.
 4. Review photo retention and deletion, privacy, abuse limits and launch requirements. Validate object-model licenses and test with real cleanup photos; AI suggestions are never proof of disposal.
