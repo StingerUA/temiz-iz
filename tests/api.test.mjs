@@ -14,11 +14,11 @@ const request=(path,data,token='user-token')=>new Request(`https://example.supab
  method:data === undefined ? 'GET' : 'POST',headers:{Authorization:`Bearer ${token}`,...(data === undefined ? {} : {'Content-Type':'application/json'})},
  body:data === undefined ? undefined : JSON.stringify(data)
 });
-function fake({user=USER,profile=null,partner=null}={}) {
+function fake({user=USER,email='person@example.invalid',confirmed=true,profile=null,partner=null}={}) {
  const calls=[];
  return {calls,fetch:async(target,opts={})=>{
    const u=new URL(target);calls.push({path:u.pathname,method:opts.method||'GET',body:opts.body ? JSON.parse(opts.body):null});
-   if(u.pathname==='/auth/v1/user') return opts.headers.Authorization === 'Bearer user-token' ? response({id:user,email_confirmed_at:'2026-01-01'}) : response({error:'invalid'},401);
+   if(u.pathname==='/auth/v1/user') return opts.headers.Authorization === 'Bearer user-token' ? response({id:user,email,email_confirmed_at:confirmed?'2026-01-01':null}) : response({error:'invalid'},401);
    if(u.pathname==='/rest/v1/eco_profiles') {
      if(opts.method==='POST'){ profile={...JSON.parse(opts.body),is_admin:false,is_blocked:false};return response(null,204); }
      if(opts.method==='PATCH')return response(null,204);
@@ -37,6 +37,19 @@ test('profile creation takes the user id from verified auth, never the supplied 
  assert.equal(r.status,200);
  const inserted=mock.calls.find(x=>x.path==='/rest/v1/eco_profiles'&&x.method==='POST').body;
  assert.deepEqual(inserted,{user_id:USER,display_name:'Test',city:'Adana'});
+});
+
+test('only the configured verified project owner can bootstrap a moderator profile',async()=>{
+ const cfg={...config,INITIAL_ADMIN_EMAIL:'owner@example.invalid'};
+ const owner=fake({email:'OWNER@example.invalid'}),a=createApi(cfg,owner.fetch);
+ assert.equal((await a(request('profile',{display_name:'Owner',city:'Adana',is_admin:false}))).status,200);
+ assert.equal(owner.calls.find(x=>x.path==='/rest/v1/eco_profiles'&&x.method==='POST').body.is_admin,true);
+ const other=fake({email:'other@example.invalid'}),b=createApi(cfg,other.fetch);
+ assert.equal((await b(request('profile',{display_name:'Other',city:'Adana',email:'owner@example.invalid',is_admin:true}))).status,200);
+ assert.equal(other.calls.find(x=>x.path==='/rest/v1/eco_profiles'&&x.method==='POST').body.is_admin,undefined);
+ const unverified=fake({email:'owner@example.invalid',confirmed:false}),c=createApi(cfg,unverified.fetch);
+ assert.equal((await c(request('profile',{display_name:'Owner',city:'Adana'}))).status,401);
+ assert.ok(!unverified.calls.some(x=>x.path==='/rest/v1/eco_profiles'&&x.method==='POST'));
 });
 
 test('an ordinary user cannot moderate even if claiming administrator in JSON',async()=>{

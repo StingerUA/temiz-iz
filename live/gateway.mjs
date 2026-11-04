@@ -76,7 +76,12 @@ export function createGateway(config,http=fetch) {
     const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
     const redirectTo=new URL('/auth/callback',target.origin).toString();
     const r=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password:data.password,code_challenge:challenge,code_challenge_method:'s256'});
-    if(!r.ok)return json({error:'registration_unavailable'},r.status===429?429:400);
+    if(!r.ok){
+     let code='';try{const detail=await r.json();code=typeof detail?.error_code==='string'?detail.error_code:'';}catch{}
+     if(code==='email_address_not_authorized')return json({error:'signup_email_unavailable'},503);
+     if(r.status===429||code==='over_email_send_rate_limit')return json({error:'signup_rate_limited'},429);
+     return json({error:'registration_unavailable'},400);
+    }
     const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
     headers.append('Set-Cookie',cookie('__Host-ti_pkce',verifier,600));
     return new Response(JSON.stringify({confirmation_required:true}),{headers});

@@ -28,7 +28,7 @@ jobs:
       - name: Install locked dependencies
         run: corepack pnpm install --frozen-lockfile
       - name: Run backend and ledger tests
-        run: node --test tests/api.test.mjs tests/atomic-report.test.mjs tests/voucher-recovery.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs tests/gateway.test.mjs
+        run: node --test tests/api.test.mjs tests/atomic-report.test.mjs tests/voucher-recovery.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs tests/gateway.test.mjs tests/pilot-builder.test.mjs
       - name: Run Drive setup tests
         run: python -m unittest discover -s tests -p 'drive_setup_test.py'
       - name: Build pilot interface
@@ -38,3 +38,27 @@ jobs:
           name: temiz-pilot-build
           path: live-dist/
           retention-days: 1
+  registration-probe:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_KEY: 'sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N'
+    steps:
+      - name: Check registration using a disposable non-deliverable test address
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, secrets, urllib.error, urllib.request, uuid
+          email = "temiz-ci-" + uuid.uuid4().hex + "@example.com"
+          body = json.dumps({"email":email,"password":secrets.token_urlsafe(24)}).encode()
+          req = urllib.request.Request("https://uqgeyeqoyoopikhjtgxi.supabase.co/auth/v1/signup",data=body,headers={"apikey":os.environ["PUBLIC_KEY"],"Content-Type":"application/json"},method="POST")
+          try:
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  status = response.status
+                  detail = json.load(response)
+          except urllib.error.HTTPError as error:
+              status = error.code
+              try: detail = json.load(error)
+              except Exception: detail = {}
+          code = detail.get("error_code") if isinstance(detail,dict) else None
+          print(json.dumps({"test_email":email,"status":status,"error_code":code}))
+          PY

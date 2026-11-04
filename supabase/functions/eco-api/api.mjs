@@ -47,6 +47,7 @@ async function readJson(req) {
 export function createApi(config, http = fetch) {
   const url = config.SUPABASE_URL, serviceKey = config.SUPABASE_SERVICE_ROLE_KEY;
   const drive={clientId:config.GOOGLE_CLIENT_ID,clientSecret:config.GOOGLE_CLIENT_SECRET,refreshToken:config.GOOGLE_REFRESH_TOKEN,folderId:config.GOOGLE_FOLDER_ID};
+  const initialAdminEmail=typeof config.INITIAL_ADMIN_EMAIL==='string' ? config.INITIAL_ADMIN_EMAIL.trim().toLowerCase() : '';
   if (!url || !serviceKey || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) throw new Error('server_not_configured');
 
   async function userFor(req) {
@@ -56,7 +57,7 @@ export function createApi(config, http = fetch) {
     if (!r.ok) fail('not_signed_in', 401);
     const data = await r.json();
     if (typeof data.id !== 'string' || !UUID.test(data.id) || !data.email_confirmed_at) fail('not_signed_in', 401);
-    return {id:data.id};
+    return {id:data.id,email:typeof data.email==='string'?data.email.trim().toLowerCase():''};
   }
   async function db(path, {method='GET',params,body,prefer} = {}) {
     const target = new URL(`${url}/rest/v1/${path}`);
@@ -230,7 +231,13 @@ export function createApi(config, http = fetch) {
         if (!CITIES.has(data.city)) fail('invalid_city');
         const existing=await profile(actor.id);
         if (existing?.is_blocked) fail('forbidden',403);
-        if (!existing) await db('eco_profiles',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:{user_id:actor.id,display_name:name,city:data.city}});
+        if (!existing) {
+          const body={user_id:actor.id,display_name:name,city:data.city};
+          // The initial moderator is chosen by server configuration and verified
+          // Supabase Auth data, never by profile fields supplied by a client.
+          if(initialAdminEmail && actor.email===initialAdminEmail) body.is_admin=true;
+          await db('eco_profiles',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body});
+        }
         else await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',body:{display_name:name,city:data.city}});
         return json({profile:await profile(actor.id)});
       }

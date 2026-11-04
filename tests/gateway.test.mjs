@@ -30,6 +30,17 @@ test('signup uses a PKCE verifier and does not put it in the response body',asyn
  assert.match(sent.url,/redirect_to=https%3A%2F%2Fapp.example%2Fauth%2Fcallback/);
 });
 
+test('signup reports unavailable email delivery and rate limits without exposing provider details',async()=>{
+ for(const [code,status,expectedStatus,expectedCode] of [
+  ['email_address_not_authorized',403,503,'signup_email_unavailable'],
+  ['over_email_send_rate_limit',429,429,'signup_rate_limited']
+ ]){
+  const gateway=createGateway(config,async()=>result({error_code:code,msg:'provider detail should not escape'},status));
+  const r=await gateway(post('/api/auth/signup',{email:'test@example.com',password:'very-long-password'}));
+  assert.equal(r.status,expectedStatus);assert.deepEqual(await r.json(),{error:expectedCode});
+ }
+});
+
 test('API proxy forwards only the session cookie as bearer, not a forged identity header',async()=>{
  let captured;const gateway=createGateway(config,async(url,opts)=>{captured={url:String(url),opts};return result({ok:true});});
  const req=new Request('https://app.example/api/app/vote',{method:'POST',headers:{Origin:'https://app.example',Cookie:'__Host-ti_access=ey.example.token',Authorization:'Bearer attacker','X-User-Id':'forged','Content-Type':'application/json'},body:'{}'});
