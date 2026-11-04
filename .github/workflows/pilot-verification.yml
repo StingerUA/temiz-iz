@@ -43,12 +43,12 @@ jobs:
     env:
       PUBLIC_KEY: 'sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N'
     steps:
-      - name: Check registration using a disposable non-deliverable test address
+      - name: Check registration using a disposable owner alias
         shell: bash
         run: |
           python - <<'PY'
           import json, os, secrets, urllib.error, urllib.request, uuid
-          email = "temiz-ci-" + uuid.uuid4().hex + "@example.com"
+          email = "nncdecdgc+temizci" + uuid.uuid4().hex + "@gmail.com"
           body = json.dumps({"email":email,"password":secrets.token_urlsafe(24)}).encode()
           req = urllib.request.Request("https://uqgeyeqoyoopikhjtgxi.supabase.co/auth/v1/signup",data=body,headers={"apikey":os.environ["PUBLIC_KEY"],"Content-Type":"application/json"},method="POST")
           try:
