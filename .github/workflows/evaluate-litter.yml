@@ -1,0 +1,69 @@
+name: Inspect litter detector candidate
+on:
+  push:
+    branches: [work/litter-model-eval-20261105]
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'onnxruntime==1.24.4' 'numpy>=1.26,<3' 'Pillow>=11.3,<14'
+      - name: Inspect model and run small photo sample
+        run: |
+          python - <<'PY'
+          import ast,hashlib,io,json,os,tempfile,urllib.request,urllib.error
+          import numpy as np, onnxruntime as ort
+          from PIL import Image,ImageOps
+          def get(url,limit=150*1024*1024):
+              req=urllib.request.Request(url,headers={'User-Agent':'TemizIz-model-evaluation/1.0'})
+              with urllib.request.urlopen(req,timeout=60) as r:
+                  data=r.read(limit+1)
+              if len(data)>limit: raise ValueError('too_large')
+              return data
+          try:
+              info=json.loads(get('https://huggingface.co/api/models/Jeremy341/MIRA-AI',2*1024*1024))
+              rev=info.get('sha');files=[x.get('rfilename') for x in info.get('siblings',[])]
+              print(json.dumps({'revision':rev,'onnx_files':[x for x in files if x.endswith('.onnx')]}))
+              file='mira_exp019.onnx'
+              if not rev or file not in files: raise ValueError('model_missing')
+              data=get('https://huggingface.co/Jeremy341/MIRA-AI/resolve/'+rev+'/'+file)
+              with tempfile.TemporaryDirectory() as d:
+                  path=os.path.join(d,'model.onnx');open(path,'wb').write(data)
+                  ort.disable_telemetry_events()
+                  session=ort.InferenceSession(path,providers=['CPUExecutionProvider'])
+                  inp=session.get_inputs()[0];outputs=session.get_outputs();meta=session.get_modelmeta().custom_metadata_map
+                  names=ast.literal_eval(meta.get('names','{}'))
+                  print(json.dumps({'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'input':{'name':inp.name,'shape':inp.shape,'type':inp.type},'outputs':[{'name':o.name,'shape':o.shape,'type':o.type} for o in outputs],'names':names}))
+                  def run(pic):
+                      im=ImageOps.exif_transpose(pic).convert('RGB');im.thumbnail((640,640))
+                      canvas=Image.new('RGB',(640,640),(114,114,114));canvas.paste(im,((640-im.width)//2,(640-im.height)//2))
+                      x=np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.
+                      y=np.asarray(session.run(None,{inp.name:x})[0])
+                      if y.ndim!=3 or y.shape[0]!=1: raise ValueError('unexpected_output')
+                      out=y[0]
+                      if out.shape[0]>out.shape[1]:out=out.T
+                      if out.shape[0]!=4+len(names):raise ValueError('unexpected_classes')
+                      scores=out[4:].max(axis=0);return bool((scores>=0.35).any())
+                  print(json.dumps({'uniform_image_detected_as_waste':run(Image.new('RGB',(640,640),'gray'))}))
+                  ann=json.loads(get('https://raw.githubusercontent.com/pedropro/TACO/master/data/annotations.json',20*1024*1024))
+                  cats={c['id'] for c in ann['categories'] if 'bottle' in c['name'].lower() and 'cap' not in c['name'].lower()}
+                  ids={a['image_id'] for a in ann['annotations'] if a['category_id'] in cats}
+                  examined=0;found=0
+                  for item in [i for i in ann['images'] if i['id'] in ids][:25]:
+                      if examined>=5:break
+                      url=item.get('flickr_url') or item.get('coco_url')
+                      if not url:continue
+                      try:
+                          with Image.open(io.BytesIO(get(url,12*1024*1024))) as img: detected=run(img)
+                          examined+=1;found+=detected
+                      except urllib.error.HTTPError as e:
+                          if e.code in (403,429):break
+                      except (OSError,ValueError):pass
+                  print(json.dumps({'samples_examined':examined,'samples_with_any_detection':found,'note':'Tiny convenience sample; not an accuracy estimate'}))
+          except Exception as exc:
+              print(json.dumps({'status':'unavailable','error_type':type(exc).__name__}))
+          PY
