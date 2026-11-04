@@ -16,7 +16,7 @@ const SQL='select * from public.eco_create_report_with_hashes($1,$2,$3,$4,$5,$6,
 async function database(){
  const db=new PGlite();
  await db.exec('create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);');
- for(const filename of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104222912_photo_fingerprints.sql'])
+ for(const filename of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104223757_photo_fingerprints.sql'])
   await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
  await db.query('insert into auth.users values ($1),($2)',[A,B]);
  await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'A','Adana'),($2,'B','Adana')",[A,B]);
