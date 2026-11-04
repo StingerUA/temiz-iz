@@ -24,6 +24,11 @@ const pilotCopy:Record<Lang,{title:string;text:string;emailUnavailable:string;ra
  ru:{title:'ПИЛОТ',text:'Заявки на уборку проверяют люди. Баллы появятся на вашем счёте после одобрения.',emailUnavailable:'Сейчас не удаётся отправить письмо для регистрации. Попробуйте позже.',rateLimited:'Слишком много попыток регистрации. Попробуйте позже.'},
  en:{title:'PILOT',text:'Cleanup reports are reviewed by people. Points are added after approval.',emailUnavailable:'We cannot send a registration email right now. Please try again later.',rateLimited:'Too many registration attempts. Please try again later.'}
 };
+const googleCopy:Record<Lang,{signIn:string;unavailable:string;error:string}>={
+ tr:{signIn:'Google ile devam et',unavailable:'Google ile giriş şu anda kullanılamıyor.',error:'Giriş tamamlanamadı. Lütfen tekrar dene.'},
+ ru:{signIn:'Войти через Google',unavailable:'Вход через Google пока недоступен.',error:'Не удалось завершить вход. Попробуйте ещё раз.'},
+ en:{signIn:'Continue with Google',unavailable:'Google sign-in is not available right now.',error:'Sign-in could not be completed. Please try again.'}
+};
 
 async function refreshSession(){return (await fetch('/api/auth/refresh',{method:'POST',credentials:'same-origin'})).ok;}
 async function appRequest(path:string,options:RequestInit={}) {
@@ -51,7 +56,10 @@ function App(){
  const [files,setFiles]=useState<(File|null)[]>([null,null,null]),[count,setCount]=useState(1),[consent,setConsent]=useState(false);
  const [business,setBusiness]=useState(''),[offerTitle,setOfferTitle]=useState('100 TL alışveriş kuponu'),[value,setValue]=useState(100),[price,setPrice]=useState(1000),[quantity,setQuantity]=useState(10),[terms,setTerms]=useState('');
  const [voucherCode,setVoucherCode]=useState(''),[displayedCodes,setDisplayedCodes]=useState<Record<string,string>>({}),[approvedCounts,setApprovedCounts]=useState<Record<string,number>>({});
- const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);const mounted=useRef(true);
+ const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [googleAvailable,setGoogleAvailable]=useState<boolean|null>(null);
+ const [authError,setAuthError]=useState(()=>new URLSearchParams(window.location.search).get('auth_error')==='1');
+ const mounted=useRef(true);
  const load=useCallback(async()=>{
   const me=await appRequest('/me');const p=me.profile as Profile|null;
   if(!p){setProfile(null);setStage('profile');return;}
@@ -64,16 +72,37 @@ function App(){
   setStage('ready');
  },[]);
  useEffect(()=>{mounted.current=true;load().catch(()=>{if(mounted.current)setStage('auth');});return()=>{mounted.current=false;};},[load]);
+ useEffect(()=>{
+  if(stage!=='auth')return;
+  let current=true;
+  const check=async()=>{
+   try {const r=await fetch('/api/auth/providers',{credentials:'same-origin',cache:'no-store'});const data=await r.json() as {google?:boolean};if(current)setGoogleAvailable(r.ok&&data.google===true);}
+   catch {if(current)setGoogleAvailable(false);}
+  };
+  void check();window.addEventListener('focus',check);
+  return()=>{current=false;window.removeEventListener('focus',check);};
+ },[stage]);
+ useEffect(()=>{if(authError)window.history.replaceState(null,'',window.location.pathname);},[authError]);
  async function act(task:()=>Promise<void>){setBusy(true);setMessage('');try{await task();setMessage(t.done);}catch{setMessage(t.error);}finally{setBusy(false);}}
- async function authenticate(e:FormEvent){e.preventDefault();setBusy(true);setMessage('');try{
+ async function authenticate(e:FormEvent){e.preventDefault();setBusy(true);setMessage('');setAuthError(false);try{
   const r=await fetch('/api/auth/'+(signup?'signup':'login'),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const d=await r.json() as {confirmation_required?:boolean;error?:string};if(!r.ok)throw new Error(d.error||'auth');setPassword('');if(d.confirmation_required)setMessage(t.confirm);else await load();
  }catch(error){setMessage(error instanceof Error&&error.message==='signup_email_unavailable'?pilotCopy[lang].emailUnavailable:error instanceof Error&&error.message==='signup_rate_limited'?pilotCopy[lang].rateLimited:t.error);}finally{setBusy(false);}}
+ async function googleSignIn(){
+  setBusy(true);setMessage('');setAuthError(false);
+  try{
+   const response=await fetch('/api/auth/google',{method:'POST',credentials:'same-origin'});
+   if(!response.ok)throw new Error('google_unavailable');
+   const data=await response.json() as {url?:string};const destination=new URL(data.url||'');
+   if(destination.origin!=='https://uqgeyeqoyoopikhjtgxi.supabase.co'||destination.pathname!=='/auth/v1/authorize'||destination.searchParams.get('provider')!=='google')throw new Error('invalid_destination');
+   window.location.assign(destination.toString());
+  }catch{setBusy(false);setAuthError(true);}
+ }
  async function logout(){await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});setProfile(null);setStage('auth');setPassword('');}
  const language=<label className="language"><span className="sr-only">Language</span><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="tr">TR</option><option value="ru">RU</option><option value="en">EN</option></select></label>;
  const cityInput=<select value={city} onChange={e=>setCity(e.target.value)}>{cities.map(c=><option key={c}>{c}</option>)}</select>;
  if(stage==='loading')return <main className="live-center">{t.processing}</main>;
- if(stage==='auth')return <main className="live-center"><div className="live-auth"><div className="live-auth-head"><div className="live-brand"><Leaf/> temiz<span>iz</span></div>{language}</div><div className="demo-bar"><span>{pilotCopy[lang].title}</span><p>{pilotCopy[lang].text}</p></div><h1>{signup?t.signup:t.login}</h1><p className="field-hint">{t.authHelp}</p><form onSubmit={authenticate}><label className="field"><span>{t.email}</span><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field"><span>{t.password}</span><input type="password" autoComplete={signup?'new-password':'current-password'} minLength={signup?12:1} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy}>{busy?t.processing:signup?t.signup:t.login}</button></form><button className="example-button" onClick={()=>{setSignup(!signup);setMessage('');}}>{signup?t.login:t.signup}</button>{message&&<p className="live-message" role="status">{message}</p>}</div></main>;
+ if(stage==='auth')return <main className="live-center"><div className="live-auth"><div className="live-auth-head"><div className="live-brand"><Leaf/> temiz<span>iz</span></div>{language}</div><div className="demo-bar"><span>{pilotCopy[lang].title}</span><p>{pilotCopy[lang].text}</p></div><h1>{signup?t.signup:t.login}</h1><p className="field-hint">{t.authHelp}</p><form onSubmit={authenticate}><label className="field"><span>{t.email}</span><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field"><span>{t.password}</span><input type="password" autoComplete={signup?'new-password':'current-password'} minLength={signup?12:1} required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary-button" disabled={busy}>{busy?t.processing:signup?t.signup:t.login}</button></form><div className="google-auth"><button type="button" className="google-button" disabled={busy||googleAvailable!==true} onClick={()=>void googleSignIn()}><span className="google-mark" aria-hidden="true">G</span>{googleCopy[lang].signIn}</button>{googleAvailable===false&&<p className="google-unavailable">{googleCopy[lang].unavailable}</p>}</div><button className="example-button" onClick={()=>{setSignup(!signup);setMessage('');setAuthError(false);}}>{signup?t.login:t.signup}</button>{(message||authError)&&<p className="live-message" role="status">{message||googleCopy[lang].error}</p>}</div></main>;
  if(stage==='profile')return <main className="live-center"><div className="live-auth"><div className="live-auth-head"><div className="live-brand"><Leaf/> temiz<span>iz</span></div>{language}</div><h1>{t.needProfile}</h1><form onSubmit={e=>{e.preventDefault();void act(async()=>{await post('/profile',{display_name:name,city});await load();});}}><label className="field"><span>{t.name}</span><input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="field"><span>{t.city}</span>{cityInput}</label><button className="primary-button" disabled={busy}>{t.save}</button></form>{message&&<p className="live-message" role="status">{message}</p>}<button className="example-button" onClick={()=>void logout()}>{t.logout}</button></div></main>;
  if(!profile)return null;
  const tabs:{id:View;label:string;Icon:typeof Home}[]=[{id:'home',label:t.home,Icon:Home},{id:'cleanup',label:t.cleanup,Icon:Camera},{id:'review',label:t.review,Icon:ScanLine},{id:'rewards',label:t.rewards,Icon:Gift},{id:'partner',label:t.partner,Icon:Store},...(profile.is_admin?[{id:'admin' as const,label:t.admin,Icon:ShieldCheck}]:[])];

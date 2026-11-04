@@ -10,6 +10,12 @@ const clearCookie=name=>`${name}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-A
 const cookie=(name,value,age)=>`${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`;
 const validToken=v=>typeof v==='string'&&v.length>0&&v.length<8192&&/^[A-Za-z0-9._-]+$/.test(v);
 
+async function newPkce() {
+ const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
+ const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+ return {verifier,challenge};
+}
+
 async function bodyJson(req) {
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')||!req.body)throw new Error('invalid_input');
  const reader=req.body.getReader(),parts=[];let size=0;
@@ -27,6 +33,11 @@ function sessionResponse(tokens,redirect=false) {
  if(redirect){headers.set('Location','/');return new Response(null,{status:303,headers});}
  return new Response(JSON.stringify({authenticated:true}),{status:200,headers});
 }
+function authFailureRedirect() {
+ const headers=new Headers({...NO_STORE,Location:'/?auth_error=1#'});
+ headers.append('Set-Cookie',clearCookie('__Host-ti_pkce'));
+ return new Response(null,{status:303,headers});
+}
 
 export function createGateway(config,http=fetch) {
  const base=config.SUPABASE_URL,key=config.SUPABASE_PUBLISHABLE_KEY;
@@ -34,16 +45,22 @@ export function createGateway(config,http=fetch) {
  async function auth(path,body) {
   return await http(`${base}/auth/v1/${path}`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(10000)});
  }
+ async function googleEnabled() {
+  const r=await http(`${base}/auth/v1/settings`,{headers:{apikey:key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw new Error('provider_settings_unavailable');
+  const settings=await r.json();return settings?.external?.google===true;
+ }
  return async function handle(req) {
   const target=new URL(req.url),path=target.pathname,jar=cookies(req);
   try {
    if(path==='/auth/callback'&&req.method==='GET'){
     const code=target.searchParams.get('code'),verifier=jar['__Host-ti_pkce'];
-    if(!code||!validToken(code)||!validToken(verifier))return json({error:'confirmation_requires_original_browser'},400);
+    if(!code||!validToken(code)||!validToken(verifier))return authFailureRedirect();
     const r=await auth('token?grant_type=pkce',{auth_code:code,code_verifier:verifier});
-    if(!r.ok)return json({error:'confirmation_failed'},400);
+    if(!r.ok)return authFailureRedirect();
     return sessionResponse(await r.json(),true);
    }
+   if(path==='/api/auth/providers'&&req.method==='GET')return json({google:await googleEnabled()});
    if(path==='/api/auth/session'&&req.method==='GET'){
     const token=jar['__Host-ti_access'];if(!validToken(token))return json({authenticated:false},401);
     const r=await http(`${base}/auth/v1/user`,{headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});
@@ -53,6 +70,18 @@ export function createGateway(config,http=fetch) {
    }
    if(path.startsWith('/api/auth/')&&req.method==='POST'){
     if(!sameOrigin(req))return json({error:'origin_denied'},403);
+    if(path==='/api/auth/google'){
+     if(!await googleEnabled())return json({error:'google_unavailable'},503);
+     const {verifier,challenge}=await newPkce(),authorize=new URL(`${base}/auth/v1/authorize`);
+     authorize.searchParams.set('provider','google');
+     authorize.searchParams.set('redirect_to',new URL('/auth/callback',target.origin).toString());
+     authorize.searchParams.set('flow_type','pkce');
+     authorize.searchParams.set('code_challenge',challenge);
+     authorize.searchParams.set('code_challenge_method','s256');
+     const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
+     headers.append('Set-Cookie',cookie('__Host-ti_pkce',verifier,600));
+     return new Response(JSON.stringify({url:authorize.toString()}),{headers});
+    }
     if(path==='/api/auth/logout'){
      const token=jar['__Host-ti_access'];if(validToken(token))try{await http(`${base}/auth/v1/logout?scope=local`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});}catch{}
      const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
@@ -72,8 +101,7 @@ export function createGateway(config,http=fetch) {
      const r=await auth('token?grant_type=password',{email,password:data.password});if(!r.ok)return json({error:'login_failed'},r.status===429?429:401);
      return sessionResponse(await r.json());
     }
-    const raw=crypto.getRandomValues(new Uint8Array(32)),verifier=b64url(raw);
-    const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    const {verifier,challenge}=await newPkce();
     const redirectTo=new URL('/auth/callback',target.origin).toString();
     const r=await auth(`signup?redirect_to=${encodeURIComponent(redirectTo)}`,{email,password:data.password,code_challenge:challenge,code_challenge_method:'s256'});
     if(!r.ok){
