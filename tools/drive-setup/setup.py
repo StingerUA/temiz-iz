@@ -35,6 +35,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def check_supabase_access(token: str, opener) -> None:
+    if not token:
+        raise ValueError("empty_supabase_token")
     if not re.fullmatch(r"[A-Za-z0-9_-]{20,512}", token):
         raise ValueError("invalid_supabase_token")
     request = urllib.request.Request(SUPABASE_SECRETS, headers={"Authorization": "Bearer " + token}, method="GET")
@@ -102,6 +104,32 @@ def create_config(session, credentials, client: dict, expected_email: str) -> di
     }
 
 
+KNOWN_ERRORS = {
+    "client_file_too_large", "desktop_client_required", "unexpected_oauth_endpoints",
+    "invalid_client_file", "invalid_client_id", "empty_supabase_token",
+    "invalid_supabase_token", "supabase_access_unavailable", "invalid_secret_values",
+    "supabase_secret_save_failed", "missing_refresh_token", "oauth_client_mismatch",
+    "wrong_google_account", "private_owned_folder_not_confirmed",
+}
+
+
+def report_error(stage: str, exc: Exception) -> None:
+    """Report only known codes and HTTP status; never echo provider responses or secrets."""
+    code = str(exc) if isinstance(exc, ValueError) and str(exc) in KNOWN_ERRORS else "unexpected_error"
+    if isinstance(exc, urllib.error.HTTPError) and stage in {"supabase_access", "supabase_save"}:
+        if isinstance(exc.code, int) and 100 <= exc.code <= 599:
+            code = f"http_{exc.code}"
+    print(f"Setup did not complete. Stage: {stage}. Error: {code}.", file=sys.stderr)
+    if code == "empty_supabase_token":
+        print("No Supabase personal access token was entered. Input is hidden when you paste it.", file=sys.stderr)
+    elif code == "invalid_supabase_token":
+        print("The entered token format was not recognized. Use the complete Supabase personal access token, not a project API key.", file=sys.stderr)
+    elif stage == "supabase_access" and code in {"http_401", "http_403"}:
+        print("Supabase rejected the token. Check its expiry, project scope and Edge Function Secrets permissions.", file=sys.stderr)
+    if stage in {"google_account_and_folder", "supabase_save"}:
+        print("A folder may have been created. Check Drive and Supabase before retrying.", file=sys.stderr)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Connect the photo owner's Google Drive to the Temiz Iz project.")
     parser.add_argument("--client", type=Path, required=True, help="Downloaded Google Cloud Desktop OAuth client JSON; keep it private.")
@@ -110,21 +138,28 @@ def main() -> int:
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", args.account) or len(args.account) > 254:
         print("Invalid account email.", file=sys.stderr)
         return 1
+    stage = "google_client_file"
     try:
         client = load_client(args.client)
         opener = urllib.request.build_opener(NoRedirect())
+        stage = "supabase_token_input"
         token = getpass.getpass("Short-lived Supabase project token (input hidden): ").strip()
+        stage = "supabase_access"
         check_supabase_access(token, opener)
+        stage = "google_auth_preparation"
         logging.getLogger("google_auth_oauthlib").setLevel(logging.WARNING)
         logging.getLogger("requests_oauthlib").setLevel(logging.WARNING)
         from google_auth_oauthlib.flow import InstalledAppFlow
         flow = InstalledAppFlow.from_client_config({"installed": client}, scopes=SCOPES, autogenerate_code_verifier=True)
+        stage = "google_authorization"
         credentials = flow.run_local_server(
             host="127.0.0.1", port=0, timeout_seconds=300, prompt="consent", login_hint=args.account,
             authorization_prompt_message="Open this Google authorization link if a browser did not open: {url}",
             success_message="Google authorization completed. Return to the setup window.",
         )
+        stage = "google_account_and_folder"
         config = create_config(flow.authorized_session(), credentials, client, args.account)
+        stage = "supabase_save"
         install_config(token, config, opener)
         print("Google account verified; a private Temiz Iz photo folder was created.")
         print("Google settings were sent directly to the Temiz Iz Supabase project. The application remains disabled.")
@@ -132,7 +167,7 @@ def main() -> int:
         return 0
     except Exception as exc:
         # Do not echo Google's errors or URLs: they may include credentials or codes.
-        print(f"Setup did not complete ({type(exc).__name__}). Check Supabase secrets and Drive for a folder before retrying.", file=sys.stderr)
+        report_error(stage, exc)
         return 1
 
 
