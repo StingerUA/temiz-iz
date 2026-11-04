@@ -1,0 +1,32 @@
+name: Verify photo fingerprints
+on:
+  push:
+    branches: [work/photo-safety-and-map-20261105]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Verify API, transactions, permissions and existing flows
+        run: node --test tests/api.test.mjs tests/atomic-report.test.mjs tests/photo-fingerprint.test.mjs tests/voucher-recovery.test.mjs tests/domain.test.mjs tests/database.test.mjs tests/drive.test.mjs tests/gateway.test.mjs tests/pilot-builder.test.mjs
+      - name: Verify Drive setup
+        run: python -m unittest discover -s tests -p 'drive_setup_test.py'
+      - name: Build pilot
+        env:
+          TEMIZ_PUBLIC_PILOT: 'true'
+          TEMIZ_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N
+        run: |
+          corepack pnpm exec vite build --config live/vite.config.ts
+          node live/build-worker.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fingerprint-pilot
+          path: live-dist/
+          retention-days: 1
