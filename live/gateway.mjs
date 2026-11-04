@@ -42,11 +42,13 @@ function authFailureRedirect() {
 export function createGateway(config,http=fetch) {
  const base=config.SUPABASE_URL,key=config.SUPABASE_PUBLISHABLE_KEY;
  if(!base||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base)||!key?.startsWith('sb_publishable_'))throw new Error('server_not_configured');
+ // Workers supports manual redirect handling, not the Fetch "error" mode.
+ // Never follow redirects carrying an API key, session token or password.
  async function auth(path,body) {
-  return await http(`${base}/auth/v1/${path}`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(10000)});
+  return await http(`${base}/auth/v1/${path}`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(10000)});
  }
  async function googleEnabled() {
-  const r=await http(`${base}/auth/v1/settings`,{headers:{apikey:key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const r=await http(`${base}/auth/v1/settings`,{headers:{apikey:key},cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw new Error('provider_settings_unavailable');
   const settings=await r.json();return settings?.external?.google===true;
  }
@@ -63,7 +65,7 @@ export function createGateway(config,http=fetch) {
    if(path==='/api/auth/providers'&&req.method==='GET')return json({google:await googleEnabled()});
    if(path==='/api/auth/session'&&req.method==='GET'){
     const token=jar['__Host-ti_access'];if(!validToken(token))return json({authenticated:false},401);
-    const r=await http(`${base}/auth/v1/user`,{headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});
+    const r=await http(`${base}/auth/v1/user`,{headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'manual',signal:AbortSignal.timeout(10000)});
     if(!r.ok)return json({authenticated:false},401);
     const u=await r.json();if(!u.id||!u.email_confirmed_at)return json({authenticated:false},401);
     return json({authenticated:true,user:{id:u.id,email:u.email}});
@@ -83,7 +85,7 @@ export function createGateway(config,http=fetch) {
      return new Response(JSON.stringify({url:authorize.toString()}),{headers});
     }
     if(path==='/api/auth/logout'){
-     const token=jar['__Host-ti_access'];if(validToken(token))try{await http(`${base}/auth/v1/logout?scope=local`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(10000)});}catch{}
+     const token=jar['__Host-ti_access'];if(validToken(token))try{await http(`${base}/auth/v1/logout?scope=local`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${token}`},redirect:'manual',signal:AbortSignal.timeout(10000)});}catch{}
      const headers=new Headers({...NO_STORE,'Content-Type':'application/json; charset=utf-8'});
      for(const n of ['__Host-ti_access','__Host-ti_refresh','__Host-ti_pkce'])headers.append('Set-Cookie',clearCookie(n));
      return new Response(JSON.stringify({authenticated:false}),{headers});
@@ -124,7 +126,8 @@ export function createGateway(config,http=fetch) {
     if(suffix.startsWith('/photo/') && target.searchParams.has('kind')) destination.searchParams.set('kind',target.searchParams.get('kind'));
     const headers=new Headers({apikey:key,Authorization:`Bearer ${token}`});
     const type=req.headers.get('Content-Type');if(type)headers.set('Content-Type',type);
-    const result=await http(destination,{method:req.method,headers,body:req.method==='POST'?req.body:undefined,redirect:'error',signal:AbortSignal.timeout(60000)});
+    const result=await http(destination,{method:req.method,headers,body:req.method==='POST'?req.body:undefined,redirect:'manual',signal:AbortSignal.timeout(60000)});
+    if(result.status>=300&&result.status<400)return json({error:'upstream_redirect'},502);
     const out=new Headers();for(const name of ['Content-Type','Content-Security-Policy','X-Content-Type-Options']){const v=result.headers.get(name);if(v)out.set(name,v);}
     out.set('Cache-Control','private, no-store');return new Response(result.body,{status:result.status,headers:out});
    }
