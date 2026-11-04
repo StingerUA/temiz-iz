@@ -21,7 +21,7 @@ import probe
 # IDs from the COCO label map. These objects may or may not be litter.
 LABELS = {44: "bottle", 46: "wine glass", 47: "cup", 48: "fork", 49: "knife", 50: "spoon", 51: "bowl"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-MAX_IMAGE_PIXELS = 12_000_000
+MAX_IMAGE_PIXELS = 24_000_000
 MAX_DETECTIONS = 30
 THRESHOLD = 0.35
 
