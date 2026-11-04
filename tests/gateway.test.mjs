@@ -105,6 +105,35 @@ test('failed or incomplete callbacks clear the verifier and return to the sign-i
  assert.equal(failed.status,303);assert.equal(failed.headers.get('location'),'/?auth_error=1#');assert.match(failed.headers.get('set-cookie'),/Max-Age=0/);
 });
 
+test('Cloudflare subrequests use manual redirect handling and never follow an unexpected redirect',async()=>{
+ const calls=[];
+ const gateway=createGateway(config,async(url,opts)=>{
+  // The Workers runtime rejects the Fetch standard's "error" redirect mode.
+  if(opts.redirect!=='manual')throw new TypeError('unsupported redirect mode');
+  calls.push({url:String(url),method:opts.method||'GET'});
+  return new Response(null,{status:302,headers:{Location:'https://untrusted.example/collect'}});
+ });
+ const withSession={Cookie:'__Host-ti_access=ey.example.token; __Host-ti_refresh=refresh-secret'};
+ const cases=[
+  [new Request('https://app.example/api/auth/providers'),503],
+  [post('/api/auth/google'),503],
+  [new Request('https://app.example/api/auth/session',{headers:withSession}),401],
+  [post('/api/auth/login',{email:'test@example.com',password:'very-long-password'}),401],
+  [post('/api/auth/signup',{email:'test@example.com',password:'very-long-password'}),400],
+  [post('/api/auth/refresh',{},withSession),401],
+  [post('/api/auth/logout',{},withSession),200],
+  [new Request('https://app.example/api/app/me',{headers:withSession}),502],
+ ];
+ for(const [request,status] of cases){
+  const response=await gateway(request);
+  assert.equal(response.status,status,new URL(request.url).pathname);
+  assert.equal(response.headers.get('location'),null);
+  if(request.url.endsWith('/api/app/me'))assert.deepEqual(await response.json(),{error:'upstream_redirect'});
+ }
+ assert.equal(calls.length,cases.length);
+ assert.ok(calls.every(c=>new URL(c.url).origin==='https://example.supabase.co'));
+});
+
 test('API proxy forwards only the session cookie as bearer, not a forged identity header',async()=>{
  let captured;const gateway=createGateway(config,async(url,opts)=>{captured={url:String(url),opts};return result({ok:true});});
  const req=new Request('https://app.example/api/app/vote',{method:'POST',headers:{Origin:'https://app.example',Cookie:'__Host-ti_access=ey.example.token',Authorization:'Bearer attacker','X-User-Id':'forged','Content-Type':'application/json'},body:'{}'});
