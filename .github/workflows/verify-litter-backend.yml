@@ -1,0 +1,17 @@
+name: Verify litter map backend
+on:
+  push:
+    branches: [work/litter-map-20261105]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: node --test tests/litter-spots.test.mjs tests/litter-spots-api.test.mjs tests/api.test.mjs tests/photo-fingerprint.test.mjs
