@@ -19,11 +19,12 @@ self.onmessage=async(event)=>{
   context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
   const input=tf.tidy(()=>tf.cast(tf.expandDims(tf.image.resizeBilinear(tf.browser.fromPixels(canvas),[448,448])),'int32'));
   const output=await model.predict(input);input.dispose();
-  const scoreTensor=output['StatefulPartitionedCall:33'];if(!scoreTensor)throw Error('invalid_output');
-  const scores=Array.from(await scoreTensor.data());
+  const scoreTensor=output['StatefulPartitionedCall:33'],classTensor=output['StatefulPartitionedCall:32'];if(!scoreTensor||!classTensor)throw Error('invalid_output');
+  const scores=Array.from(await scoreTensor.data()),classes=Array.from(await classTensor.data());
   for(const tensor of Object.values(output))tensor.dispose();
-  if(scores.length!==25||scores.some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('invalid_output');
-  // A low-confidence detection is a prompt to a human, not proof of litter.
-  self.postMessage({ok:true,possibleLitter:scores.some(v=>v>=0.20)});
+  if(scores.length!==25||classes.length!==25||scores.some(v=>!Number.isFinite(v)||v<0||v>1)||classes.some(v=>!Number.isInteger(v)||v<0||v>4))throw Error('invalid_output');
+  // Overflowing-bin predictions are not evidence of litter on the ground.
+  // This remains a noisy prompt to a human, not proof of litter.
+  self.postMessage({ok:true,possibleLitter:scores.some((v,i)=>v>=0.20&&classes[i]!==1)});
  }catch{self.postMessage({ok:false});}
 };

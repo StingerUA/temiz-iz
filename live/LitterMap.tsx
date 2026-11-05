@@ -64,7 +64,9 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   const form=new FormData();form.set('nonce',nonce);form.set('city',city);form.set('latitude',String(latitude));form.set('longitude',String(longitude));form.set('waste_type',wasteType);form.set('count',String(count));form.set('consent','true');form.set('photo',photo);
   try{
    await request('/spot',{method:'POST',body:form});localStorage.removeItem(key);
-   setPhoto(null);setCheck('idle');setConsent(false);setMessage(t.sent);await load();
+   setPhoto(null);setCheck('idle');setConsent(false);setMessage(t.sent);
+   // A refresh failure must not make a committed submission look like failure.
+   try{await load();}catch{}
   }catch(error){setMessage(error instanceof Error&&error.message==='duplicate_photo'?t.duplicate:t.error);}
   finally{setBusy(false);}
  }
