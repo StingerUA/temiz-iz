@@ -7,7 +7,7 @@ const U=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 async function setup(){
  const db=new PGlite();
  await db.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);");
- for(const p of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104223757_photo_fingerprints.sql','20261105013308_litter_spots.sql','20261105222500_81_provinces_profiles.sql']){
+ for(const p of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104223757_photo_fingerprints.sql','20261105013308_litter_spots.sql','20261105192447_81_provinces_profiles.sql']){
   await db.exec(await readFile(new URL('../supabase/migrations/'+p,import.meta.url),'utf8'));
  }
  return db;
