@@ -107,7 +107,7 @@ function App(){
  useEffect(()=>{if(stage==='ready'&&pendingGroup&&!group)setView('groups');},[stage,pendingGroup,group]);
  useEffect(()=>{
   if(stage!=='ready')return;let alive=true,checking=false;
-  const check=async()=>{if(checking)return;checking=true;try{const result=await appRequest('/notifications');if(!alive)return;const items=result.notifications as Earned[];setNotifications(items);if(items.length){const [me,team]=await Promise.all([appRequest('/me'),appRequest('/group')]);if(alive){setBalance(Number(me.balance_halfpoints||0)/2);setGroup(team.group as Group|null);}}}catch{}finally{checking=false;}};
+  const check=async()=>{if(checking)return;checking=true;try{const [result,me,team]=await Promise.all([appRequest('/notifications'),appRequest('/me'),appRequest('/group')]);if(alive){setNotifications(result.notifications as Earned[]);setBalance(Number(me.balance_halfpoints||0)/2);setGroup(team.group as Group|null);}}catch{}finally{checking=false;}};
   void check();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void check();},45000);window.addEventListener('focus',check);
   return()=>{alive=false;window.clearInterval(timer);window.removeEventListener('focus',check);};
  },[stage]);

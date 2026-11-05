@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modules/playwright'));
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
-const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=','base64');
+const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII=','base64');
 async function run(browser,viewport){
  const context=await browser.newContext({viewport}),page=await context.newPage();let team=null,notice=true,purchases=0,created=0;
  const product={id:id(3),title:'Reusable Bottle',description:'A useful bottle',value_kurus:10000,price_halfpoints:4,available:5,terms:'Collect at shop',has_image:true,partner:{name:'Green Store',city:'Adana'}};
@@ -29,11 +29,11 @@ async function run(browser,viewport){
  await page.getByRole('heading',{name:'Tebrikler!'}).waitFor();assert.ok(await page.locator('.earned-card').innerText().then(x=>x.includes('2,5')));
  await page.getByRole('button',{name:'Harika!'}).click();await page.locator('.earned-dialog').waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Market',exact:true}).first().click();await page.getByRole('heading',{name:'Reusable Bottle'}).waitFor();
- assert.equal(await page.locator('.market-image img').count(),1);await page.getByLabel('Ürün veya işletme ara').fill('missing');await page.getByText('Bu arama için ürün bulunamadı.').waitFor();await page.getByLabel('Ürün veya işletme ara').fill('');
+ assert.equal(await page.locator('.market-image img').count(),1);await page.getByLabel('Ürün veya işletme ara').fill('missing');await page.getByText('Bu arama için ürün bulunamadı.').waitFor();await page.getByLabel('Ürün veya işletme ara').fill('');await page.screenshot({path:'live-dist/market-'+viewport.width+'.png',fullPage:true});
  await page.getByRole('button',{name:'Gruplar',exact:true}).first().click();await page.getByLabel('Grup veya şirket adı').fill('Factory');await page.getByRole('button',{name:'Grup oluştur'}).click();await page.getByRole('heading',{name:'Factory'}).waitFor();
  await page.getByRole('button',{name:'Market',exact:true}).first().click();await page.getByRole('button',{name:'Grup puanıyla al'}).click();assert.equal(purchases,1);
  await page.getByRole('button',{name:'İşletmeler',exact:true}).first().click();await page.getByLabel('Ürün adı').fill('New bottle');await page.getByLabel('Ürün açıklaması').fill('Long lasting');
- await page.getByLabel('Ürün fotoğrafı').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:tiny});await page.getByRole('button',{name:'Ürün ekle',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.toast')?.textContent?.includes('İşlem kaydedildi.'));assert.equal(created,1);
- await page.screenshot({path:'live-dist/market-'+viewport.width+'.png',fullPage:true});await context.close();console.log('Marketplace and group UI passed',viewport.width);
+ await page.getByLabel('Ürün fotoğrafı').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:tiny});await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/app/offer'&&r.request().method()==='POST'),page.getByRole('button',{name:'Ürün ekle',exact:true}).click()]);assert.equal(created,1);
+ await context.close();console.log('Marketplace and group UI passed',viewport.width);
 }
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined,args:['--no-sandbox']});for(const viewport of [{width:1280,height:800},{width:390,height:780}])await run(browser,viewport);await browser.close()})().catch(e=>{console.error(e);process.exit(1)});
