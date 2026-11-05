@@ -45,6 +45,7 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   current.on('click',(e:L.LeafletMouseEvent)=>{choose.current({latitude:e.latlng.lat,longitude:e.latlng.lng},photoFixRef.current?[photoFixRef.current]:[]);setSelected(null);});
   return()=>{current.remove();map.current=null;layer.current=null;};
  },[]);
+ useEffect(()=>{map.current?.setView(centers[city]||centers.Adana,13);},[city]);
  useEffect(()=>{
   if(!layer.current)return;layer.current.clearLayers();
   for(const spot of spots){
