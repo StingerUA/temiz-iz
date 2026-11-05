@@ -34,10 +34,10 @@ async function run(browser,viewport){
  assert.equal(await page.locator('input[type=password]').count(),1);
  await page.getByRole('button',{name:'Hesap oluşturmadan gez'}).click();
  await page.getByRole('button',{name:'Ayarlar',exact:true}).first().click();
- await page.getByRole('heading',{name:'Ayarlar'}).waitFor();
+ await page.getByRole('heading',{name:'Ayarlar',level:1}).waitFor();
  const boxes=page.locator('.settings-card');
  await boxes.first().locator('select').first().selectOption('ru');
- await page.getByRole('heading',{name:'Настройки'}).waitFor();
+ await page.getByRole('heading',{name:'Настройки',level:1}).waitFor();
  await boxes.nth(1).locator('input[type=checkbox]').first().uncheck();
  await page.reload({waitUntil:'domcontentloaded'});
  await page.getByRole('heading',{name:'Сделаем мир чище вместе'}).waitFor();
