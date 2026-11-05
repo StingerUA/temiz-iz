@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+const U=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const owner=U(1),member=U(2),friend=U(3),partner=U(4),partnerId=U(10),offer=U(11);
+async function setup(){
+ const db=new PGlite();
+ await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);
+ create schema extensions;
+ create function extensions.gen_random_bytes(n integer) returns bytea language sql immutable as $$select decode(repeat('ab',n),'hex')$$;
+ create function extensions.hmac(data bytea,key bytea,algorithm text) returns bytea language sql immutable as $$select sha256(data||key)$$;
+ create function extensions.digest(data text,algorithm text) returns bytea language sql immutable as $$select sha256(convert_to(data,'utf8'))$$;`);
+ for(const f of ['supabase/migrations/20261102153647_eco_foundation.sql','supabase/migrations/20261102163619_voucher_code_recovery.sql','supabase/migrations/20261102163830_user_balance.sql','market-migration-draft.sql'])await db.exec(await readFile(new URL('../'+f,import.meta.url),'utf8'));
+ for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
+ for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
+ await db.query("insert into public.eco_partners(id,owner_id,name,city,status) values($1,$2,'Shop','Adana','approved')",[partnerId,partner]);
+ await db.query("insert into public.eco_offers(id,partner_id,title,available,active,price_halfpoints) values($1,$2,'Bottle',2,true,5)",[offer,partnerId]);
+ return db;
+}
+
+test('group credits, referrals, redemption, retries and privacy are transactional',async()=>{
+ const db=await setup();try{
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'adjustment',$2,20)",[member,U(100)]);
+  const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
+  const code=(await db.query('select invite_code from public.eco_groups where id=$1',[team])).rows[0].invite_code;
+  await db.query('select public.eco_join_group($1,$2)',[member,code]);
+  await assert.rejects(()=>db.query('select public.eco_join_group($1,$2)',[member,code]),/already_in_group/);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,5)",[member,U(101)]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),20);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),5);
+  assert.deepEqual((await db.query('select kind,halfpoints from public.eco_notifications where user_id=$1',[member])).rows.map(x=>[x.kind,Number(x.halfpoints)]),[['group_cleanup',5]]);
+  const ref=(await db.query('select public.eco_invite_code($1) as code',[owner])).rows[0].code;
+  await db.query("select public.eco_register_invited_profile($1,'Friend','Adana',false,$2)",[friend,ref]);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,10),($1,'cleanup',$3,5)",[friend,U(102),U(103)]);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),6);
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_group_ledger where event_type='referral'")).rows[0].n),1);
+  assert.equal((await db.query('select kind from public.eco_notifications where user_id=$1',[owner])).rows[0].kind,'group_referral');
+  await assert.rejects(()=>db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[member,team,offer,U(104)]),/forbidden/);
+  const issued=(await db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[owner,team,offer,U(104)])).rows[0];
+  assert.deepEqual((await db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[owner,team,offer,U(104)])).rows[0],issued);
+  assert.equal((await db.query('select public.eco_get_voucher_code($1,$2) as code',[owner,issued.voucher_id])).rows[0].code,issued.code);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),1);
+  await assert.rejects(()=>db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[owner,team,offer,U(105)]),/insufficient_points/);
+  assert.equal((await db.query('select available from public.eco_offers where id=$1',[offer])).rows[0].available,1);
+  await assert.rejects(()=>db.query('select public.eco_leave_group($1)',[owner]),/owner_cannot_leave/);
+  await db.query('select public.eco_leave_group($1)',[member]);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'review',$2,2)",[member,U(106)]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),22);
+  const rights=(await db.query("select has_table_privilege('authenticated','public.eco_group_ledger','select') as can_read,has_function_privilege('authenticated','public.eco_issue_group_voucher(uuid,uuid,uuid,uuid)','execute') as can_spend")).rows[0];
+  assert.deepEqual(rights,{can_read:false,can_spend:false});
+ }finally{await db.close();}
+});
+
+test('an existing profile cannot claim a referral and an invite cannot refer its owner',async()=>{
+ const db=await setup();try{
+  const code=(await db.query('select public.eco_invite_code($1) as code',[owner])).rows[0].code;
+  assert.equal((await db.query("select public.eco_register_invited_profile($1,'X','Adana',false,$2) as created",[member,code])).rows[0].created,false);
+  assert.equal((await db.query("select public.eco_register_invited_profile($1,'X','Adana',false,$2) as created",[owner,code])).rows[0].created,false);
+  assert.equal(Number((await db.query('select count(*) as n from public.eco_referrals')).rows[0].n),0);
+ }finally{await db.close();}
+});
