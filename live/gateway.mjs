@@ -116,6 +116,20 @@ export function createGateway(config,http=fetch) {
     headers.append('Set-Cookie',cookie('__Host-ti_pkce',verifier,600));
     return new Response(JSON.stringify({confirmation_required:true}),{headers});
    }
+   // Public discovery returns only a curated, read-only list. Never use
+   // service-role credentials or relax the authenticated application routes.
+   if(path==='/api/public/offers'||path==='/api/public/spots'){
+    if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
+    const rpcName=path==='/api/public/offers'?'eco_public_catalog':'eco_public_spots';
+    const source=await http(`${base}/rest/v1/rpc/${rpcName}`,{
+     method:'GET',headers:{apikey:key,Accept:'application/json'},
+     redirect:'manual',signal:AbortSignal.timeout(12000)
+    });
+    if(!source.ok)return json({error:'public_catalog_unavailable'},503);
+    const value=await source.json();
+    if(!Array.isArray(value)||value.length>500)return json({error:'invalid_public_result'},503);
+    return json(path==='/api/public/offers'?{offers:value}:{spots:value});
+   }
    if(path.startsWith('/api/app/')){
     if(!['GET','HEAD','POST'].includes(req.method))return json({error:'method_not_allowed'},405);
     if(req.method==='POST'&&!sameOrigin(req))return json({error:'origin_denied'},403);
