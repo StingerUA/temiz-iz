@@ -4,10 +4,16 @@ on:
     branches: [work/litter-map-20261105]
 permissions:
   contents: read
+  actions: write
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
+      - name: Stop obsolete test run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST /repos/${{ github.repository }}/actions/runs/41948279482/cancel || true
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -33,6 +39,9 @@ jobs:
           trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/map-vite.log" || true; fi; kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/live/ >/dev/null && break; sleep 1; done
           node tests/map-ui-smoke.cjs
+          curl -fLsS 'https://raw.githubusercontent.com/tensorflow/tfjs-models/master/face-detection/test_data/portrait.jpg' -o "$RUNNER_TEMP/portrait.jpg"
+          curl -fLsS 'https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361/Static%20Detection/test%20images/test01.jpg' -o "$RUNNER_TEMP/litter.jpg"
+          node tests/map-ai-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: map-pilot

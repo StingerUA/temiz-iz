@@ -53,4 +53,4 @@ async function take(page,label){
   await run.context.close();console.log('Map UI passed',viewport.width);
  }
  await browser.close();
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().catch(e=>{console.error(e);process.exit(1);});
