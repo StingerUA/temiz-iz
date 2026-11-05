@@ -27,7 +27,7 @@ test('all 81 provinces are valid across profiles, reports, partners and location
   const p=await db.query('select city,bio from public.eco_profiles where user_id=$1',[account]);
   assert.deepEqual(p.rows[0],{city:'İstanbul',bio:'Less waste'});
   await db.query("insert into public.eco_partners(id,owner_id,name,city) values($1,$2,'Store','Mersin')",[partner,account]);
-  await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count) values($1,$2,$3,'Düzce',1)",[report,account,U(4)]);
+  await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,$3,'Düzce',1,'unavailable')",[report,account,U(4)]);
   await db.query("insert into public.eco_litter_spots(user_id,client_nonce,city,latitude,longitude,waste_type,approx_count,drive_file_id,media_type,sha256) values($1,$2,'Van',38.48,43.4,'mixed',2,'photo_0000000001','image/jpeg',$3)",[account,U(5),'a'.repeat(64)]);
   assert.equal((await db.query("select public.eco_is_province('Şanlıurfa') as valid")).rows[0].valid,true);
   assert.equal((await db.query("select public.eco_is_province('NotAProvince') as valid")).rows[0].valid,false);
