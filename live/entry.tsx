@@ -20,6 +20,12 @@ type Offer=MarketOffer;
 type Partner={id:string;name:string;city:string;status:string};
 type Voucher=MarketVoucher;
 const cities=['Adana','Aydın','İzmir'];
+type AwardEvent={id:string;event_type:'cleanup'|'review'|'referral';halfpoints:number;group_id?:string|null;created_at:string};
+const awardCopy={
+ tr:{personal:'Tebrikler! Puan kazandın!',group:'Tebrikler! Grubun puan kazandı!',referral:'Davet ettiğin arkadaş sana puan kazandırdı!'},
+ ru:{personal:'Поздравляем! Вы заработали баллы!',group:'Поздравляем! Ваша группа заработала баллы!',referral:'Поздравляем! Вы получили бонус за друга!'},
+ en:{personal:'Congratulations! You earned points!',group:'Congratulations! Your group earned points!',referral:'Congratulations! You earned a referral bonus!'}
+} as const;
 const copy={
  tr:{login:'Giriş yap',signup:'Hesap oluştur',email:'E-posta',password:'Şifre',name:'Adın',city:'Şehir',save:'Kaydet',logout:'Çıkış',confirm:'Onay bağlantısı için e-postanı kontrol et.',authHelp:'Kayıt için en az 12 karakterli bir şifre kullan.',home:'Ana sayfa',cleanup:'Temizlik',review:'İncele',rewards:'Pazar Yeri',partner:'İşletmeler',admin:'Yönetim',welcome:'Birlikte daha temiz',balance:'Puan bakiyen',myReports:'Kayıtların',none:'Henüz kayıt yok.',before:'Önce',after:'Sonra',disposal:'Atığı bırakırken',count:'Parça sayısı',consent:'Fotoğrafların inceleyen kişilerce görüleceğini anlıyorum; yüzleri ve plakaları çekmemeye çalıştım.',submit:'İncelemeye gönder',aiNote:'Yapay zekâ cihazındaki nesneleri önerir. Bu öneriler değiştirilebilir; temizliği kanıtlamaz ve insanlar tarafından kontrol edilir.',aiUnavailable:'Yapay zekâ kullanılamadı; insan kontrolü gerekli.',aiResult:'Cihazdan gelen doğrulanmamış yapay zekâ önerisi',reviewTitle:'Topluluk incelemesi',yes:'Evet',no:'Hayır',unsure:'Emin değilim',pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi',offer:'Ödül',points:'puan',remaining:'adet kaldı',get:'Puanla al',myVouchers:'Kuponların',showCode:'Kodu göster',businessName:'İşletme adı',registerPartner:'İşletmeyi kaydet',partnerPending:'İşletme başvurun inceleniyor.',offerName:'Kupon adı',value:'Değer (₺)',cost:'Gerekli puan',quantity:'Adet',terms:'Koşullar',addOffer:'Ödül ekle',myOffers:'İşletmenin ödülleri',redeem:'Kuponu kullan',code:'Kupon kodu',approve:'Onayla',reject:'Reddet',reports:'Temizlik kayıtları',partners:'İşletme başvuruları',processing:'İşleniyor…',error:'İşlem tamamlanamadı. Lütfen tekrar dene.',done:'İşlem kaydedildi.',needProfile:'Profilini tamamla',pilot:'PİLOT HAZIRLIĞI',pilotText:'Hesap, fotoğraf ve ödül özellikleri kullanıma alınmadan önce son bağlantılar ve testler tamamlanmalıdır.'},
  ru:{login:'Войти',signup:'Создать аккаунт',email:'Электронная почта',password:'Пароль',name:'Ваше имя',city:'Город',save:'Сохранить',logout:'Выйти',confirm:'Проверьте почту и подтвердите регистрацию.',authHelp:'Для регистрации используйте пароль не короче 12 символов.',home:'Главная',cleanup:'Уборка',review:'Проверка',rewards:'Маркетплейс',partner:'Партнёрам',admin:'Управление',welcome:'Вместе чище',balance:'Ваш баланс',myReports:'Ваши заявки',none:'Пока нет записей.',before:'До уборки',after:'После уборки',disposal:'При выбрасывании',count:'Количество предметов',consent:'Я понимаю, что фотографии увидят проверяющие; я постарался не снимать лица и номера машин.',submit:'Отправить на проверку',aiNote:'ИИ на устройстве предлагает найденные объекты. Эти данные можно изменить; они не доказывают уборку и требуют проверки человеком.',aiUnavailable:'ИИ недоступен; нужна проверка человеком.',aiResult:'Непроверенные подсказки ИИ с устройства',reviewTitle:'Проверка сообществом',yes:'Да',no:'Нет',unsure:'Не уверен',pending:'Ожидает',approved:'Одобрено',rejected:'Отклонено',offer:'Награда',points:'баллов',remaining:'осталось',get:'Обменять',myVouchers:'Ваши ваучеры',showCode:'Показать код',businessName:'Название компании',registerPartner:'Зарегистрировать компанию',partnerPending:'Заявка компании рассматривается.',offerName:'Название ваучера',value:'Номинал (₺)',cost:'Необходимо баллов',quantity:'Количество',terms:'Условия',addOffer:'Добавить награду',myOffers:'Награды компании',redeem:'Погасить ваучер',code:'Код ваучера',approve:'Одобрить',reject:'Отклонить',reports:'Заявки на уборку',partners:'Заявки партнёров',processing:'Обработка…',error:'Не удалось выполнить действие. Попробуйте ещё раз.',done:'Действие сохранено.',needProfile:'Заполните профиль',pilot:'ПОДГОТОВКА ПИЛОТА',pilotText:'Перед использованием аккаунтов, фотографий и наград необходимо завершить подключение и проверку.'},
@@ -77,7 +83,7 @@ function App(){
  const [cleanupOpened,setCleanupOpened]=useState(false);
  const [business,setBusiness]=useState(''),[offerTitle,setOfferTitle]=useState('100 TL alışveriş kuponu'),[value,setValue]=useState(100),[price,setPrice]=useState(1000),[quantity,setQuantity]=useState(10),[terms,setTerms]=useState(''),[description,setDescription]=useState(''),[imageUrl,setImageUrl]=useState(''),[productType,setProductType]=useState<'product'|'voucher'>('voucher');
  const [voucherCode,setVoucherCode]=useState(''),[displayedCodes,setDisplayedCodes]=useState<Record<string,string>>({}),[approvedCounts,setApprovedCounts]=useState<Record<string,number>>({});
- const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[awardAlerts,setAwardAlerts]=useState<AwardEvent[]>([]);
  const [googleAvailable,setGoogleAvailable]=useState<boolean|null>(null);
  const [authError,setAuthError]=useState(()=>new URLSearchParams(window.location.search).get('auth_error')==='1');
  const [openPhoto,setOpenPhoto]=useState<{src:string;label:string}|null>(null);
@@ -96,6 +102,31 @@ function App(){
  },[]);
  useEffect(()=>{mounted.current=true;load().catch(()=>{if(mounted.current)setStage('auth');});return()=>{mounted.current=false;};},[load]);
  useEffect(()=>{if(view==='cleanup'&&stage==='ready')setCleanupOpened(true);},[view,stage]);
+ useEffect(()=>{
+  if(stage!=='ready'||!profile)return;
+  let active=true;
+  const check=async()=>{
+   try{
+    const data=await appRequest('/awards');if(!active)return;
+    const awards=(Array.isArray(data.awards)?data.awards:[]) as AwardEvent[];
+    const key='temiz-awards-seen-'+profile.user_id;
+    let stored:string[]=[];
+    try{const parsed=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(parsed))stored=parsed.filter(x=>typeof x==='string');}catch{}
+    const known=new Set(stored);
+    const fresh=awards.filter(a=>!known.has(a.id)&&(stored.length>0||Date.now()-new Date(a.created_at).getTime()<300000));
+    localStorage.setItem(key,JSON.stringify([...new Set([...awards.map(a=>a.id),...stored])].slice(0,100)));
+    if(fresh.length){
+     setAwardAlerts(old=>[...fresh.slice(0,4).reverse(),...old].slice(0,4));
+     const me=await appRequest('/me');if(active)setBalance(Number(me.balance_halfpoints||0)/2);
+    }
+   }catch{/* New endpoints may be unavailable until the migration is deployed. */}
+  };
+  void check();
+  const timer=window.setInterval(()=>void check(),20000);
+  window.addEventListener('focus',check);
+  return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',check);};
+ },[stage,profile?.user_id]);
+
  useEffect(()=>{
   if(stage!=='auth')return;
   let current=true;
@@ -143,6 +174,7 @@ function App(){
  })}</div>;
  const decide=(report:Report,verdict:'approved'|'rejected')=>act(async()=>{await post('/moderate-report',{report_id:report.id,verdict,count:verdict==='rejected'?0:(approvedCounts[report.id]??report.claimed_count)});await load();});
  return <div className="app-shell"><aside className="sidebar"><Brand/><div className="sidebar-label">TEMİZ İZ</div><nav className="side-nav">{tabs.map(({id,label,Icon})=><button className={'nav-item '+(view===id?'active':'')} key={id} onClick={()=>setView(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><button className="nav-item live-logout" onClick={()=>void logout()}><LogOut size={18}/>{t.logout}</button></aside><div className="page-area"><header className="topbar"><div className="top-title"><span className="top-logo"><img src={brandIcon} alt="Temiz İz"/></span><span>{tabs.find(x=>x.id===view)?.label}</span></div><div className="top-actions">{language}<button className="live-mobile-logout" aria-label={t.logout} title={t.logout} onClick={()=>void logout()}><LogOut size={18}/></button><span className="avatar">{profile.display_name.slice(0,1).toUpperCase()}</span></div></header><main className="page-content"><div className="demo-bar"><span>{pilotCopy[lang].title}</span><p>{pilotCopy[lang].text}</p></div>{message&&<div className="toast" role="status"><span>{message}</span><button onClick={()=>setMessage('')}>×</button></div>}
+ {awardAlerts.length>0&&<div className="award-notifications" aria-live="polite">{awardAlerts.map(a=><div className="award-toast" key={a.id}><span className="award-emoji">🎉</span><div><strong>{awardCopy[lang][a.event_type==='referral'?'referral':a.group_id?'group':'personal']}</strong><p>+{new Intl.NumberFormat(lang==='tr'?'tr-TR':lang==='ru'?'ru-RU':'en-US',{maximumFractionDigits:1}).format(a.halfpoints/2)} TEMİZ</p></div><button type="button" aria-label="Close" onClick={()=>setAwardAlerts(old=>old.filter(x=>x.id!==a.id))}>×</button></div>)}</div>
  {view==='home'&&<><div className="greeting"><div><p>{profile.display_name}</p><h1>{t.welcome}</h1></div></div><div className="dashboard-grid"><div className="main-column"><section className="hero"><div className="hero-copy"><h2>{t.welcome}</h2><button className="hero-button" onClick={()=>setView('cleanup')}>{t.cleanup} →</button></div><div className="hero-art"><div className="art-earth"/></div></section><h2 className="subheading">{t.myReports}</h2>{reports.length?reports.map(r=><div className="history-row" key={r.id}><div><strong>{r.city} · {r.claimed_count}</strong><small>{status(r.status)}</small></div></div>):<div className="empty-history">{t.none}</div>}</div><aside><div className="balance-card"><div className="balance-head">{t.balance}</div><strong>{balance}</strong><p>{t.points}</p></div></aside></div></>}
  {cleanupOpened&&<div hidden={view!=='cleanup'}><CleanupForm lang={lang} text={t} photoText={photoCopy[lang]} cameraText={cameraCopy[lang]} defaultCity={profile.city} userId={profile.user_id} request={appRequest} onDone={()=>{setCleanupOpened(false);setView('home');setMessage(t.done);void load().catch(()=>{});}}/></div>}
  {view==='map'&&<LitterMap lang={lang} defaultCity={profile.city} userId={profile.user_id} request={appRequest} cameraText={cameraCopy[lang]} onOpenPhoto={(src,label)=>setOpenPhoto({src,label})}/>}
