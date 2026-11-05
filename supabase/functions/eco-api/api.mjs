@@ -1,9 +1,9 @@
 import {uploadPrivatePhoto, readPrivatePhoto, deletePrivatePhoto, imageType} from './drive.mjs';
 import {validEvidence} from './geo.mjs';
+import {CITIES} from './provinces.mjs';
 
 // Server-side API. Never expose SUPABASE_SERVICE_ROLE_KEY to a client.
 // All identities below come from Supabase Auth's verified /user response.
-const CITIES = new Set(['Adana', 'Aydın', 'İzmir']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_JSON = 16 * 1024;
 const MAX_PHOTO = 5 * 1024 * 1024;
