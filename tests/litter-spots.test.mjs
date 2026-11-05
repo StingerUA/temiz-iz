@@ -10,7 +10,7 @@ const args=(actor,nonce,hash)=>[actor,nonce,'Adana',37.0101234,35.3201234,'plast
 async function database(){
  const db=new PGlite();
  await db.exec('create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key);');
- for(const file of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104223757_photo_fingerprints.sql','20261104225850_litter_spots.sql'])
+ for(const file of ['20261102153647_eco_foundation.sql','20261102163242_atomic_report_submission.sql','20261104223757_photo_fingerprints.sql','20261105013308_litter_spots.sql'])
   await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
  await db.query('insert into auth.users values ($1),($2)',[A,B]);
  await db.query("insert into public.eco_profiles(user_id,display_name,city,is_admin) values ($1,'A','Adana',false),($2,'B','Adana',true)",[A,B]);
