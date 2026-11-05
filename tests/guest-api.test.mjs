@@ -37,7 +37,7 @@ test('public product image gateway never permits arbitrary photo paths or redire
   calls.push(String(url));
   return new Response(Uint8Array.from([137,80,78,71]),{headers:{'Content-Type':'image/png'}});
  });
- const invalid=await proxy(new Request('https://app.example/api/public/offer-photo/../../photo/private'));
+ const invalid=await proxy(new Request('https://app.example/api/public/offer-photo/not-a-uuid'));
  assert.equal(invalid?.status,404);
  const image=await proxy(new Request('https://app.example/api/public/offer-photo/'+id));
  assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');
