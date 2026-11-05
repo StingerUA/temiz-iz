@@ -10,7 +10,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
-const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','invalid_location','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','invalid_location','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable','already_in_group','group_not_found','owner_cannot_leave']);
 const WASTE_TYPES = new Set(['plastic','glass','metal','paper','mixed','other']);
 
 class ApiError extends Error {
@@ -76,7 +76,7 @@ export function createApi(config, http = fetch) {
     if (!r.ok) fail('not_signed_in', 401);
     const data = await r.json();
     if (typeof data.id !== 'string' || !UUID.test(data.id) || !data.email_confirmed_at) fail('not_signed_in', 401);
-    return {id:data.id,email:typeof data.email==='string'?data.email.trim().toLowerCase():''};
+    return {id:data.id,email:typeof data.email==='string'?data.email.trim().toLowerCase():'',createdAt:typeof data.created_at==='string'?data.created_at:''};
   }
   async function db(path, {method='GET',params,body,prefer} = {}) {
     const target = new URL(`${url}/rest/v1/${path}`);
@@ -172,8 +172,52 @@ export function createApi(config, http = fetch) {
         const partners=await db('eco_partners',{params:{select:'id',owner_id:`eq.${actor.id}`,limit:'1'}});
         const partner=Array.isArray(partners) ? partners[0] : null;
         if(!partner) return json({offers:[]});
-        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
-        return json({offers:rows || []});
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,description,image_drive_file_id,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
+        return json({offers:(rows || []).map(({image_drive_file_id,...offer})=>({...offer,has_image:!!image_drive_file_id}))});
+      }
+      if (req.method === 'GET' && path === '/invite') {
+        await activeProfile(actor.id);
+        const code=await rpc('eco_invite_code',{p_actor:actor.id});
+        if(typeof code!=='string'||!UUID.test(code))fail('request_failed',503);
+        const rows=await db('eco_referrals',{params:{select:'rewarded_at',inviter_user_id:`eq.${actor.id}`,limit:'1000'}});
+        return json({code,invited:(rows||[]).length,rewarded:(rows||[]).filter(x=>x.rewarded_at).length});
+      }
+      if (req.method === 'GET' && path === '/notifications') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_notifications',{params:{select:'id,kind,halfpoints,created_at',user_id:`eq.${actor.id}`,seen_at:'is.null',order:'created_at.asc',limit:'20'}});
+        return json({notifications:rows||[]});
+      }
+      if (req.method === 'POST' && path === '/notification-read') {
+        await activeProfile(actor.id); const data=await readJson(req), id=requireUuid(data.id);
+        await db('eco_notifications',{method:'PATCH',params:{id:`eq.${id}`,user_id:`eq.${actor.id}`,seen_at:'is.null'},prefer:'return=minimal',body:{seen_at:new Date().toISOString()}});
+        return json({ok:true});
+      }
+      if (req.method === 'GET' && path === '/group') {
+        await activeProfile(actor.id);
+        const membership=await db('eco_group_members',{params:{select:'group_id,joined_at',user_id:`eq.${actor.id}`,limit:'1'}});
+        if(!Array.isArray(membership)||!membership[0])return json({group:null});
+        const id=membership[0].group_id;
+        const [groups,members,balance,activity]=await Promise.all([
+          db('eco_groups',{params:{select:'id,name,owner_id,invite_code',id:`eq.${id}`,limit:'1'}}),
+          db('eco_group_members',{params:{select:'user_id,joined_at,profile:eco_profiles(display_name,city)',group_id:`eq.${id}`,order:'joined_at.asc',limit:'100'}}),
+          rpc('eco_group_balance',{p_actor:actor.id,p_group:id}),
+          db('eco_group_ledger',{params:{select:'id,event_type,halfpoints,created_at,profile:eco_profiles(display_name)',group_id:`eq.${id}`,order:'created_at.desc',limit:'30'}})
+        ]);
+        const group=Array.isArray(groups)?groups[0]:null;
+        if(!group||!Number.isSafeInteger(balance))fail('request_failed',503);
+        const owner=group.owner_id===actor.id;
+        return json({group:{id:group.id,name:group.name,is_owner:owner,invite_code:owner?group.invite_code:null,balance_halfpoints:balance,members:(members||[]).map(m=>({name:m.profile?.display_name||'',city:m.profile?.city||'',is_owner:m.user_id===group.owner_id})),activity:(activity||[]).map(a=>({id:a.id,kind:a.event_type,halfpoints:a.halfpoints,created_at:a.created_at,name:a.profile?.display_name||''}))}});
+      }
+      if (req.method === 'POST' && path === '/group-create') {
+        await activeProfile(actor.id); const data=await readJson(req),name=str(data.name,100);
+        const id=await rpc('eco_create_group',{p_actor:actor.id,p_name:name});return json({group_id:id},201);
+      }
+      if (req.method === 'POST' && path === '/group-join') {
+        await activeProfile(actor.id); const data=await readJson(req),code=requireUuid(data.code);
+        const id=await rpc('eco_join_group',{p_actor:actor.id,p_code:code});return json({group_id:id});
+      }
+      if (req.method === 'POST' && path === '/group-leave') {
+        await activeProfile(actor.id);await rpc('eco_leave_group',{p_actor:actor.id});return json({ok:true});
       }
       if (req.method === 'GET' && path === '/admin/partners') {
         await admin(actor.id);
@@ -361,19 +405,30 @@ export function createApi(config, http = fetch) {
           // The initial moderator is chosen by server configuration and verified
           // Supabase Auth data, never by profile fields supplied by a client.
           if(initialAdminEmail && actor.email===initialAdminEmail) body.is_admin=true;
-          await db('eco_profiles',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body});
+          const age=Date.now()-Date.parse(actor.createdAt);
+          if(typeof data.referral_code==='string' && UUID.test(data.referral_code) && Number.isFinite(age) && age>=-60000 && age<7*86400000) {
+            await rpc('eco_register_invited_profile',{p_actor:actor.id,p_name:name,p_city:data.city,p_admin:body.is_admin===true,p_invite:data.referral_code});
+          } else await db('eco_profiles',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body});
         }
         else await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',body:{display_name:name,city:data.city}});
         return json({profile:await profile(actor.id)});
       }
       if (req.method === 'GET' && path === '/offers') {
         await activeProfile(actor.id);
-        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
-        return json({offers:rows || []});
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,description,image_drive_file_id,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
+        return json({offers:(rows || []).map(({image_drive_file_id,...offer})=>({...offer,has_image:!!image_drive_file_id}))});
+      }
+      if (req.method === 'GET' && path.startsWith('/offer-photo/')) {
+        const p=await activeProfile(actor.id),id=requireUuid(path.slice('/offer-photo/'.length));
+        const rows=await db('eco_offers',{params:{select:'image_drive_file_id,image_media_type,active,partner:eco_partners!inner(owner_id,status)',id:`eq.${id}`,limit:'1'}});
+        const offer=Array.isArray(rows)?rows[0]:null;
+        if(!offer?.image_drive_file_id || !(p.is_admin||offer.partner?.owner_id===actor.id||(offer.active&&offer.partner?.status==='approved')))fail('not_found',404);
+        const source=await readPrivatePhoto(drive,offer.image_drive_file_id,http);
+        return new Response(source.body,{headers:{'Content-Type':offer.image_media_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
       }
       if (req.method === 'GET' && path === '/my-vouchers') {
         await activeProfile(actor.id);
-        const rows=await db('eco_vouchers',{params:{select:'id,offer_id,status,created_at,redeemed_at,offer:eco_offers(title,value_kurus,partner:eco_partners(name,city))',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
+        const rows=await db('eco_vouchers',{params:{select:'id,offer_id,status,created_at,redeemed_at,funding_group_id,offer:eco_offers(title,value_kurus,partner:eco_partners(name,city))',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
         return json({vouchers:rows || []});
       }
       if (req.method === 'GET' && path.startsWith('/voucher-code/')) {
@@ -385,6 +440,13 @@ export function createApi(config, http = fetch) {
       if (req.method === 'POST' && path === '/issue-voucher') {
         await activeProfile(actor.id);const data=await readJson(req),offer=requireUuid(data.offer_id),requestId=requireUuid(data.request_id);
         const rows=await rpc('eco_issue_voucher_managed',{p_actor:actor.id,p_offer:offer,p_request:requestId});
+        const issued=Array.isArray(rows)?rows[0]:null;
+        if(!issued||!UUID.test(issued.voucher_id||'')||!/^[0-9a-f]{32}$/.test(issued.code||''))fail('request_failed',503);
+        return json({voucher_id:issued.voucher_id,code:issued.code});
+      }
+      if (req.method === 'POST' && path === '/issue-group-voucher') {
+        await activeProfile(actor.id);const data=await readJson(req),group=requireUuid(data.group_id),offer=requireUuid(data.offer_id),requestId=requireUuid(data.request_id);
+        const rows=await rpc('eco_issue_group_voucher',{p_actor:actor.id,p_group:group,p_offer:offer,p_request:requestId});
         const issued=Array.isArray(rows)?rows[0]:null;
         if(!issued||!UUID.test(issued.voucher_id||'')||!/^[0-9a-f]{32}$/.test(issued.code||''))fail('request_failed',503);
         return json({voucher_id:issued.voucher_id,code:issued.code});
@@ -424,15 +486,35 @@ export function createApi(config, http = fetch) {
         if (!Array.isArray(rows) || rows.length !== 1) fail('not_found',404);
         return json({ok:true});
       }
-      if (req.method === 'POST' && path === '/offer') {
-        await activeProfile(actor.id); const data=await readJson(req);
+      if (req.method === 'POST' && (path === '/offer'||path === '/offer-update')) {
+        await activeProfile(actor.id);
         const partners=await db('eco_partners',{params:{select:'id,status',owner_id:`eq.${actor.id}`,limit:'1'}});
         const partner=Array.isArray(partners) ? partners[0] : null;
         if (!partner || partner.status !== 'approved') fail('forbidden',403);
+        let data,photo=null;
+        const contentType=req.headers.get('content-type')||'';
+        if(/^multipart\/form-data\s*;/i.test(contentType)) {
+          const bytes=await boundedBody(req,MAX_PHOTO+128*1024);
+          let form;try{form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData();}catch{fail('invalid_input');}
+          data={title:form.get('title'),value_kurus:Number(form.get('value_kurus')),price_halfpoints:Number(form.get('price_halfpoints')),available:Number(form.get('available')),terms:form.get('terms'),description:form.get('description'),offer_id:form.get('offer_id')};
+          const file=form.get('photo');
+          if(file instanceof File && file.size){if(file.size>MAX_PHOTO)fail('invalid_photo');photo=new Uint8Array(await file.arrayBuffer());try{imageType(photo);}catch{fail('invalid_photo');}}
+        } else data=await readJson(req);
         const title=str(data.title,150), value=int(data.value_kurus,1,10_000_000), price=int(data.price_halfpoints,1,1_000_000), available=int(data.available,1,100_000);
         const terms=typeof data.terms === 'string' && data.terms.length <= 4000 ? data.terms : fail('invalid_input');
-        const rows=await db('eco_offers',{method:'POST',prefer:'return=representation',body:{partner_id:partner.id,title,value_kurus:value,price_halfpoints:price,available,terms,active:true}});
-        return json({offer:Array.isArray(rows) ? rows[0] : null},201);
+        const description=typeof data.description==='string'&&data.description.length<=4000?data.description.trim():data.description===undefined?'':fail('invalid_input');
+        const id=path==='/offer-update'?requireUuid(data.offer_id):null;
+        let existing=null;
+        if(id){const found=await db('eco_offers',{params:{select:'id,image_drive_file_id',id:`eq.${id}`,partner_id:`eq.${partner.id}`,limit:'1'}});existing=Array.isArray(found)?found[0]:null;if(!existing)fail('not_found',404);}
+        const uploaded=photo?await uploadPrivatePhoto(drive,photo,http):null;
+        const body={title,value_kurus:value,price_halfpoints:price,available,terms,description};
+        if(uploaded){body.image_drive_file_id=uploaded.fileId;body.image_media_type=uploaded.mimeType;}
+        if(!id){body.partner_id=partner.id;body.active=true;}
+        const rows=await db('eco_offers',{method:id?'PATCH':'POST',params:id?{id:`eq.${id}`,partner_id:`eq.${partner.id}`}:{},prefer:'return=representation',body});
+        if(!Array.isArray(rows)||!rows[0])fail('request_failed',503);
+        if(uploaded&&existing?.image_drive_file_id)await deletePrivatePhoto(drive,existing.image_drive_file_id,http).catch(()=>{});
+        const {image_drive_file_id,image_media_type,...safe}=rows[0];
+        return json({offer:{...safe,has_image:!!image_drive_file_id}},id?200:201);
       }
       fail('not_found',404);
     } catch (error) {
