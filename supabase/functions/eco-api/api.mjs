@@ -95,7 +95,7 @@ export function createApi(config, http = fetch) {
     const text = await response.text(); return text ? JSON.parse(text) : null;
   }
   async function profile(id) {
-    const records=await db('eco_profiles',{params:{select:'user_id,display_name,city,is_admin,is_blocked',user_id:`eq.${id}`,limit:'1'}});
+    const records=await db('eco_profiles',{params:{select:'user_id,display_name,city,is_admin,is_blocked,bio,avatar_drive_file_id,avatar_media_type,avatar_updated_at',user_id:`eq.${id}`,limit:'1'}});
     return Array.isArray(records) ? records[0] || null : null;
   }
   async function activeProfile(id) {
@@ -137,7 +137,49 @@ export function createApi(config, http = fetch) {
         if (p?.is_blocked) fail('forbidden',403);
         const balance=p ? await rpc('eco_user_balance',{p_actor:actor.id}) : null;
         if(p && !Number.isSafeInteger(balance)) fail('request_failed',503);
-        return json({profile:p,balance_halfpoints:balance});
+        const safe=p?{user_id:p.user_id,display_name:p.display_name,city:p.city,is_admin:p.is_admin,bio:p.bio||'',has_avatar:!!p.avatar_drive_file_id,avatar_updated_at:p.avatar_updated_at,created_at:actor.createdAt}:null;
+        return json({profile:safe,balance_halfpoints:balance,email:actor.email});
+      }
+      if (req.method === 'POST' && path === '/profile-update') {
+        await activeProfile(actor.id);const data=await readJson(req);
+        const display_name=str(data.display_name,100);
+        if(!CITIES.has(data.city)||typeof data.bio!=='string'||data.bio.trim().length>500)fail('invalid_input');
+        await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',body:{display_name,city:data.city,bio:data.bio.trim()}});
+        return json({ok:true});
+      }
+      if (req.method === 'GET' && path === '/avatar') {
+        const p=await activeProfile(actor.id);
+        if(!p.avatar_drive_file_id||!p.avatar_media_type)fail('not_found',404);
+        const source=await readPrivatePhoto(drive,p.avatar_drive_file_id,http);
+        const bytes=await boundedBody(source,MAX_PHOTO);
+        return new Response(bytes,{headers:{'Content-Type':p.avatar_media_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
+      }
+      if (req.method === 'POST' && path === '/avatar') {
+        const p=await activeProfile(actor.id);
+        const contentType=req.headers.get('content-type')||'';
+        if(!/^multipart\/form-data\s*;/i.test(contentType))fail('invalid_content_type',415);
+        const bytes=await boundedBody(req,MAX_PHOTO+256*1024);
+        let form;try{form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData();}catch{fail('invalid_input');}
+        const file=form.get('photo');
+        if(!(file instanceof File)||!file.size||file.size>MAX_PHOTO)fail('invalid_photo');
+        const data=new Uint8Array(await file.arrayBuffer());
+        let mime;try{mime=imageType(data);}catch{fail('invalid_photo');}
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||mime!==file.type)fail('invalid_photo');
+        const uploaded=await uploadPrivatePhoto(drive,data,http);
+        try {
+          await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',
+            body:{avatar_drive_file_id:uploaded.fileId,avatar_media_type:uploaded.mimeType,avatar_updated_at:new Date().toISOString()}});
+        }catch(error){await deletePrivatePhoto(drive,uploaded.fileId,http).catch(()=>{});throw error;}
+        if(p.avatar_drive_file_id&&p.avatar_drive_file_id!==uploaded.fileId)
+          await deletePrivatePhoto(drive,p.avatar_drive_file_id,http).catch(()=>{});
+        return json({ok:true,has_avatar:true});
+      }
+      if (req.method === 'POST' && path === '/avatar-remove') {
+        const p=await activeProfile(actor.id);
+        await db('eco_profiles',{method:'PATCH',params:{user_id:`eq.${actor.id}`},prefer:'return=minimal',
+          body:{avatar_drive_file_id:null,avatar_media_type:null,avatar_updated_at:new Date().toISOString()}});
+        if(p.avatar_drive_file_id)await deletePrivatePhoto(drive,p.avatar_drive_file_id,http).catch(()=>{});
+        return json({ok:true,has_avatar:false});
       }
       if (req.method === 'GET' && path === '/my-reports') {
         await activeProfile(actor.id);
