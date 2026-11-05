@@ -13,7 +13,7 @@ async function run(browser,viewport){
  });
  await page.route('**/api/app/**',async r=>{
   const p=new URL(r.request().url()).pathname,method=r.request().method();
-  if(p==='/api/app/avatar'){return r.fulfill({status:200,contentType:'image/png',body:bytes});}
+  if(p==='/api/app/avatar'&&method==='GET'){return r.fulfill({status:200,contentType:'image/png',body:bytes});}
   if(p==='/api/app/profile-update'&&method==='POST'){profileUpdates++;const d=JSON.parse(r.request().postData());assert.equal(d.city,'Düzce');assert.equal(d.bio,'I clean beaches');profile={...profile,display_name:d.display_name,city:d.city,bio:d.bio};return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});}
   if(p==='/api/app/avatar'&&method==='POST'){photoUploads++;profile={...profile,has_avatar:true,avatar_updated_at:new Date().toISOString()};return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});}
   if(p==='/api/app/avatar-remove'&&method==='POST'){profile={...profile,has_avatar:false};return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});}
@@ -42,7 +42,7 @@ async function run(browser,viewport){
  const sample=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=96;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#44aa55';ctx.fillRect(0,0,96,96);return c.toDataURL('image/png').split(',')[1];});
  await page.locator('.profile-photo-wrap input[type=file]').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
  await page.getByText('Profil fotoğrafın güncellendi.').waitFor();assert.equal(photoUploads,1);
- await page.getByRole('button',{name:'Ayarlar',exact:true}).first().click().catch(async()=>{await page.getByRole('button',{name:'Uygulama ayarları'}).click();});
+ await page.locator('.profile-settings-link').click();
  await page.getByRole('heading',{name:'Ayarlar',level:1}).waitFor();
  await page.screenshot({path:'live-dist/profile-'+viewport.width+'.png',fullPage:true});
  await context.close();console.log('Profile and 81 provinces UI passed',viewport.width);
