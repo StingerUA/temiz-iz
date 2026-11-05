@@ -24,7 +24,7 @@ test('private spot is idempotent, earns no points, and prevents reuse across rep
   assert.equal(retry.rows[0].created,false);assert.equal(retry.rows[0].spot_id,first.rows[0].spot_id);
   await assert.rejects(()=>db.query(create,args(A,N,H('b'))),/idempotency_conflict/);
   await assert.rejects(()=>db.query(create,args(B,M,H('a'))),/duplicate_photo/);
-  await assert.rejects(()=>db.query('select * from public.eco_create_report_with_hashes($1,$2,$3,$4,$5,$6,$7)',[B,M,'Adana',1,['one','two','three'],['image/jpeg','image/jpeg','image/jpeg'],[H('a'),H('b'),H('c')]]),/duplicate_photo/);
+  await assert.rejects(()=>db.query('select * from public.eco_create_report_with_hashes($1,$2,$3,$4,$5,$6,$7)',[B,M,'Adana',1,['file_id_0000001','file_id_0000002','file_id_0000003'],['image/jpeg','image/jpeg','image/jpeg'],[H('a'),H('b'),H('c')]]),/duplicate_photo/);
   assert.equal(Number((await db.query('select count(*) as n from public.eco_litter_spots')).rows[0].n),1);
   assert.equal(Number((await db.query('select count(*) as n from public.eco_ledger')).rows[0].n),0);
   const permission=await db.query("select has_table_privilege('authenticated','public.eco_litter_spots','select') as read_table,has_function_privilege('authenticated','public.eco_create_litter_spot(uuid,uuid,text,numeric,numeric,text,integer,text,text,text)','execute') as create_spot");

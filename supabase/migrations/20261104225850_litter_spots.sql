@@ -10,7 +10,7 @@ create table public.eco_litter_spots (
   waste_type text not null check (waste_type in ('plastic','glass','metal','paper','mixed','other')),
   approx_count integer not null check (approx_count between 1 and 10000),
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
-  drive_file_id text not null check (length(drive_file_id) between 1 and 256),
+  drive_file_id text not null check (drive_file_id ~ '^[A-Za-z0-9_-]{10,200}$'),
   media_type text not null check (media_type in ('image/jpeg','image/png','image/webp')),
   sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now(),
@@ -32,7 +32,7 @@ begin
  if p_actor is null or p_nonce is null or p_city is null or p_city not in ('Adana','Aydın','İzmir') or p_lat is null or p_lng is null
   or p_lat not between -90 and 90 or p_lng not between -180 and 180
   or p_waste_type is null or p_waste_type not in ('plastic','glass','metal','paper','mixed','other')
-  or p_count is null or p_count not between 1 and 10000 or p_file_id is null or length(p_file_id) not between 1 and 256
+  or p_count is null or p_count not between 1 and 10000 or p_file_id is null or p_file_id !~ '^[A-Za-z0-9_-]{10,200}$'
   or p_media_type is null or p_media_type not in ('image/jpeg','image/png','image/webp') or p_hash is null or p_hash !~ '^[0-9a-f]{64}$'
  then raise exception 'invalid_spot'; end if;
  perform 1 from public.eco_profiles where user_id=p_actor and not is_blocked for update;
