@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Face detection test</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-detection@1.0.3/dist/face-detection.min.js"></script>
+<img id="portrait" src="/portrait.jpg">
+<script>
+window.runTest=async()=>{
+ if(!window.tf||!window.faceDetection)throw Error('runtime unavailable');
+ await tf.setBackend('cpu');await tf.ready();
+ const detector=await faceDetection.createDetector(faceDetection.SupportedModels.MediaPipeFaceDetector,{runtime:'tfjs',modelType:'full',maxFaces:5});
+ const img=document.getElementById('portrait');await img.decode();
+ const faces=await detector.estimateFaces(img);
+ const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
+ const noFaces=await detector.estimateFaces(canvas);
+ detector.dispose();
+ return {portrait:faces.length,empty:noFaces.length};
+};
+</script>

@@ -1,0 +1,21 @@
+name: Test browser AI runtimes
+on:
+  push:
+    branches: [work/litter-browser-eval-20261105]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/browser-ai" --no-save --no-package-lock playwright@1.56.1
+          curl -fLsS 'https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361/Static%20Detection/model/waste.tflite' -o browser-lab/model.tflite
+          curl -fLsS 'https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361/Static%20Detection/test%20images/test01.jpg' -o browser-lab/sample.jpg
+          curl -fLsS 'https://raw.githubusercontent.com/tensorflow/tfjs-models/master/face-detection/test_data/portrait.jpg' -o browser-lab/portrait.jpg
+          echo 'f3cfdcef96154b77eccfe3a71181f77f2599dd34d91bbda83702b55d1ee81869  browser-lab/model.tflite' | sha256sum -c
+      - run: node browser-lab/run.cjs

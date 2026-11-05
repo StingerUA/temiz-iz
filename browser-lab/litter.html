@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Litter detection test</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.9/dist/tf-tflite.min.js"></script>
+<img id="sample" src="/sample.jpg">
+<script>
+window.runTest=async()=>{
+ if(!window.tf||!window.tflite)throw Error('runtime unavailable');
+ await tf.setBackend('cpu');await tf.ready();
+ tflite.setWasmPath('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.9/dist/');
+ const net=await tflite.loadTFLiteModel('/model.tflite',{numThreads:1});
+ const img=document.getElementById('sample');await img.decode();
+ const tensor=tf.tidy(()=>tf.cast(tf.expandDims(tf.image.resizeBilinear(tf.browser.fromPixels(img),[448,448])),'int32'));
+ const output=await net.predict(tensor);tensor.dispose();
+ const keys=Object.keys(output);const parts=[];
+ for(const k of keys){parts.push({name:k,shape:output[k].shape,values:Array.from(await output[k].data()).slice(0,10)});output[k].dispose();}
+ return parts;
+};
+</script>
