@@ -1,0 +1,27 @@
+name: Verify TEMIZ community marketplace
+on:
+  push:
+    branches: [work/community-marketplace-20261105]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Test groups, referral rewards, checkout and existing safeguards
+        run: node --test tests/community-db.test.mjs tests/geo-db.test.mjs tests/geo.test.mjs tests/api.test.mjs tests/litter-spots-api.test.mjs tests/photo-fingerprint.test.mjs tests/voucher-recovery.test.mjs tests/database.test.mjs
+      - name: Build responsive marketplace pilot
+        env:
+          TEMIZ_PUBLIC_PILOT: 'true'
+          TEMIZ_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N
+        run: |
+          corepack pnpm exec vite build --config live/vite.config.ts
+          node live/build-worker.mjs
