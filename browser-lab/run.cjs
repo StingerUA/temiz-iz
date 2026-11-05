@@ -15,10 +15,10 @@ const server=http.createServer((req,res)=>{
  page.on('console',msg=>console.log('BROWSER',msg.type(),msg.text().slice(0,200)));
  for(const name of ['litter','face']){
   await page.goto('http://127.0.0.1:8787/'+name+'.html',{waitUntil:'load',timeout:90000});
-  const result=await page.evaluate(()=>window.runTest());
+  const result=await Promise.race([page.evaluate(()=>window.runTest()),new Promise((_,reject)=>setTimeout(()=>reject(Error(name+' timeout')),60000))]);
   console.log(name,JSON.stringify(result));
   if(name==='face' && !(result.portrait>0&&result.empty===0))throw Error('face detection smoke test failed');
   if(name==='litter' && result.length!==4)throw Error('litter output mismatch');
  }
  await browser.close();server.close();
-})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
+})().catch(e=>{console.error(e);server.close();process.exit(1);});
