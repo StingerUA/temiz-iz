@@ -26,7 +26,7 @@ test('cleanup stores location and type atomically, with safe retries and private
   assert.equal(row.waste_type,'plastic');assert.equal(Number(row.latitude),37);assert.equal(row.geo_evidence.photos.length,3);
   const again=(await db.query(q,args)).rows[0];assert.equal(again.created,false);assert.equal(again.report_id,one.report_id);
   const changed=[...args];changed[7]='glass';await assert.rejects(()=>db.query(q,changed),/idempotency_conflict/);
-  const other=[...args];other[0]=B;other[1]=M;await assert.rejects(()=>db.query(q,other),/duplicate_photo/);
+  const other=[...args];other[0]=B;other[1]=M;other[4]=['other_file_001','other_file_002','other_file_003'];await assert.rejects(()=>db.query(q,other),/duplicate_photo/);
   assert.equal(Number((await db.query('select count(*) as n from public.eco_reports')).rows[0].n),1);
   const perm=(await db.query("select has_table_privilege('authenticated','public.eco_reports','select') as read_table,has_function_privilege('authenticated','public.eco_create_report_geo(uuid,uuid,text,integer,text[],text[],text[],text,numeric,numeric,jsonb)','execute') as run_rpc")).rows[0];
   assert.deepEqual(perm,{read_table:false,run_rpc:false});
