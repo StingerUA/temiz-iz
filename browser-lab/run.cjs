@@ -5,7 +5,7 @@ const server=http.createServer((req,res)=>{
  const name=path.basename(new URL(req.url,'http://localhost').pathname)||'litter.html';
  const file=path.join(dir,name);
  if(!fs.existsSync(file))return res.writeHead(404).end();
- const ext=path.extname(name);res.setHeader('Content-Type',ext==='.html'?'text/html':ext==='.jpg'?'image/jpeg':'application/octet-stream');
+ const ext=path.extname(name);res.setHeader('Content-Type',ext==='.html'?'text/html':ext==='.jpg'?'image/jpeg':ext==='.js'?'text/javascript':'application/octet-stream');
  fs.createReadStream(file).pipe(res);
 });
 (async()=>{
