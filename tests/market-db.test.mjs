@@ -74,3 +74,57 @@ test('an existing profile cannot claim a referral and an invite cannot refer its
   assert.equal(Number((await db.query('select count(*) as n from public.eco_referrals')).rows[0].n),0);
  }finally{await db.close();}
 });
+
+
+test('full factory cleanup journey: moderation -> shared credit -> admin purchase -> partner redemption',async()=>{
+ const db=await setup();try{
+  await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
+  const team=(await db.query("select public.eco_create_group($1,'Factory shift A') as id",[owner])).rows[0].id;
+  const invite=(await db.query("select invite_code from public.eco_groups where id=$1",[team])).rows[0].invite_code;
+  await db.query('select public.eco_join_group($1,$2)',[member,invite]);
+  const report=(await db.query(
+   "insert into public.eco_reports(user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,'Adana',2,'unavailable') returning id",
+   [member,U(150)])).rows[0].id;
+  for (const [i,kind] of ['before','after','disposal'].entries())
+    await db.query("insert into public.eco_report_photos(report_id,kind,drive_file_id,media_type) values($1,$2,$3,'image/jpeg')",
+     [report,kind,'qa-photo-'+i+'-150']);
+  assert.equal(Number((await db.query("select count(*) n from public.eco_notifications where user_id=$1",[member])).rows[0].n),0,
+   'submission alone never triggers a reward');
+  assert.equal(Number((await db.query("select public.eco_group_balance($1,$2) as n",[owner,team])).rows[0].n),0);
+  await db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,report]);
+  assert.equal((await db.query('select approved_count,status from public.eco_reports where id=$1',[report])).rows[0].status,'approved');
+  assert.equal(Number((await db.query("select public.eco_group_balance($1,$2) as n",[owner,team])).rows[0].n),5,
+   'one approved item earns 2.5 TEMIZ points = 5 halfpoints');
+  assert.equal(Number((await db.query("select public.eco_user_balance($1) as n",[member])).rows[0].n),0,
+   'same reward cannot be spent in personal and shared wallets');
+  const note=(await db.query("select kind,halfpoints,seen_at from public.eco_notifications where user_id=$1",[member])).rows;
+  assert.equal(note.length,1);
+  assert.equal(note[0].kind,'group_cleanup');
+  assert.equal(Number(note[0].halfpoints),5);
+  assert.equal(note[0].seen_at,null);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,report]),/already_decided/,
+   'moderating a report twice cannot grant more points');
+  await assert.rejects(
+   ()=>db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[member,team,offer,U(151)]),/forbidden/,
+   'a regular member cannot spend group points');
+  const purchase=(await db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',
+   [owner,team,offer,U(152)])).rows[0];
+  assert.match(purchase.code,/^[0-9a-f]{32}$/);
+  assert.deepEqual((await db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',
+   [owner,team,offer,U(152)])).rows[0],purchase,'retry returns the same voucher');
+  assert.equal(Number((await db.query("select public.eco_group_balance($1,$2) as n",[owner,team])).rows[0].n),0);
+  assert.equal(Number((await db.query("select available from public.eco_offers where id=$1",[offer])).rows[0].available),1);
+  assert.equal((await db.query('select funding_group_id from public.eco_vouchers where id=$1',
+   [purchase.voucher_id])).rows[0].funding_group_id,team);
+  const recovered=(await db.query('select public.eco_get_voucher_code($1,$2) as code',[owner,purchase.voucher_id])).rows[0].code;
+  assert.equal(recovered,purchase.code);
+  await assert.rejects(()=>db.query("select public.eco_redeem_voucher($1,encode(extensions.digest($2,'sha256'),'hex'))",
+   [member,purchase.code]),/forbidden/,'a group member cannot redeem a partner voucher');
+  const redeemed=(await db.query("select public.eco_redeem_voucher($1,encode(extensions.digest($2,'sha256'),'hex')) as id",
+   [partner,purchase.code])).rows[0].id;
+  assert.equal(redeemed,purchase.voucher_id);
+  assert.equal((await db.query('select status from public.eco_vouchers where id=$1',[purchase.voucher_id])).rows[0].status,'redeemed');
+  await assert.rejects(()=>db.query("select public.eco_redeem_voucher($1,encode(extensions.digest($2,'sha256'),'hex'))",
+   [partner,purchase.code]),/voucher_unavailable/,'voucher can be redeemed only once');
+ }finally{await db.close();}
+});
