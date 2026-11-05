@@ -1,7 +1,10 @@
-name: Verify market and groups
+name: Verify TEMIZ market and group journeys
 on:
   push:
-    branches: [work/market-groups-20261105]
+    branches: [main, work/full-journey-qa-20261105]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
