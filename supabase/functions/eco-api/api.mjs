@@ -1,5 +1,6 @@
 import {uploadPrivatePhoto, readPrivatePhoto, deletePrivatePhoto, imageType} from './drive.mjs';
 import {validEvidence} from './geo.mjs';
+import {handleCommunityRoute} from './community.mjs';
 
 // Server-side API. Never expose SUPABASE_SERVICE_ROLE_KEY to a client.
 // All identities below come from Supabase Auth's verified /user response.
@@ -10,7 +11,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
-const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','invalid_location','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','invalid_location','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable','invalid_group','already_in_group','invalid_group_code','not_in_group','group_admin_cannot_leave','invalid_referral_code','referral_unavailable']);
 const WASTE_TYPES = new Set(['plastic','glass','metal','paper','mixed','other']);
 
 class ApiError extends Error {
@@ -132,6 +133,8 @@ export function createApi(config, http = fetch) {
     try {
       const path=new URL(req.url).pathname.replace(/^.*\/eco-api(?=\/|$)/,'') || '/';
       const actor=await userFor(req);
+      const community=await handleCommunityRoute({path,req,actor,activeProfile,db,rpc,readJson,str,requireUuid,fail,json});
+      if(community) return community;
       if (req.method === 'GET' && path === '/me') {
         const p=await profile(actor.id);
         if (p?.is_blocked) fail('forbidden',403);
@@ -172,7 +175,7 @@ export function createApi(config, http = fetch) {
         const partners=await db('eco_partners',{params:{select:'id',owner_id:`eq.${actor.id}`,limit:'1'}});
         const partner=Array.isArray(partners) ? partners[0] : null;
         if(!partner) return json({offers:[]});
-        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,description,image_url,product_type,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
         return json({offers:rows || []});
       }
       if (req.method === 'GET' && path === '/admin/partners') {
@@ -368,12 +371,12 @@ export function createApi(config, http = fetch) {
       }
       if (req.method === 'GET' && path === '/offers') {
         await activeProfile(actor.id);
-        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
+        const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,description,image_url,product_type,partner:eco_partners!inner(name,city,status)',active:'eq.true','partner.status':'eq.approved',available:'gt.0',order:'created_at.desc',limit:'100'}});
         return json({offers:rows || []});
       }
       if (req.method === 'GET' && path === '/my-vouchers') {
         await activeProfile(actor.id);
-        const rows=await db('eco_vouchers',{params:{select:'id,offer_id,status,created_at,redeemed_at,offer:eco_offers(title,value_kurus,partner:eco_partners(name,city))',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
+        const rows=await db('eco_vouchers',{params:{select:'id,offer_id,group_id,status,created_at,redeemed_at,offer:eco_offers(title,value_kurus,partner:eco_partners(name,city))',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
         return json({vouchers:rows || []});
       }
       if (req.method === 'GET' && path.startsWith('/voucher-code/')) {
@@ -431,7 +434,11 @@ export function createApi(config, http = fetch) {
         if (!partner || partner.status !== 'approved') fail('forbidden',403);
         const title=str(data.title,150), value=int(data.value_kurus,1,10_000_000), price=int(data.price_halfpoints,1,1_000_000), available=int(data.available,1,100_000);
         const terms=typeof data.terms === 'string' && data.terms.length <= 4000 ? data.terms : fail('invalid_input');
-        const rows=await db('eco_offers',{method:'POST',prefer:'return=representation',body:{partner_id:partner.id,title,value_kurus:value,price_halfpoints:price,available,terms,active:true}});
+        const description=typeof data.description === 'string' && data.description.length<=2000 ? data.description : fail('invalid_input');
+        const productType=['product','voucher'].includes(data.product_type)?data.product_type:fail('invalid_input');
+        const imageUrl=data.image_url==null||data.image_url===''?null:data.image_url;
+        if(imageUrl!==null && (typeof imageUrl!=='string'||imageUrl.length>500||!/^https:\/\/[^\s]+$/.test(imageUrl))) fail('invalid_input');
+        const rows=await db('eco_offers',{method:'POST',prefer:'return=representation',body:{partner_id:partner.id,title,value_kurus:value,price_halfpoints:price,available,terms,description,image_url:imageUrl,product_type:productType,active:true}});
         return json({offer:Array.isArray(rows) ? rows[0] : null},201);
       }
       fail('not_found',404);
