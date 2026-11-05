@@ -1,4 +1,5 @@
 import {uploadPrivatePhoto, readPrivatePhoto, deletePrivatePhoto, imageType} from './drive.mjs';
+import {validEvidence} from './geo.mjs';
 
 // Server-side API. Never expose SUPABASE_SERVICE_ROLE_KEY to a client.
 // All identities below come from Supabase Auth's verified /user response.
@@ -9,7 +10,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
-const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','invalid_location','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
 const WASTE_TYPES = new Set(['plastic','glass','metal','paper','mixed','other']);
 
 class ApiError extends Error {
@@ -23,6 +24,22 @@ const requireUuid = value => { if (typeof value !== 'string' || !UUID.test(value
 const str = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.trim().length > max) fail('invalid_input'); return value.trim(); };
 const int = (value, min, max) => { if (!Number.isSafeInteger(value) || value < min || value > max) fail('invalid_input'); return value; };
 const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+
+// These values originate on the user's device. Validate their consistency,
+// but never treat them as a tamper-proof attestation or proof of cleanup.
+function locationFrom(form, photoCount) {
+  const raw=form.get('location');
+  if(typeof raw!=='string'||!raw||raw.length>8192)fail('location_required');
+  let evidence;try{evidence=JSON.parse(raw);}catch{fail('location_required');}
+  if(!validEvidence(evidence,photoCount))fail('location_mismatch');
+  const point={latitude:Number(evidence.selected.latitude.toFixed(6)),longitude:Number(evidence.selected.longitude.toFixed(6))};
+  // Keep only the declared fields, and compare the same rounded pin as the UI.
+  const fix=f=>({latitude:f.latitude,longitude:f.longitude,accuracy:f.accuracy,timestamp:f.timestamp});
+  const clean={selected:point,origin:fix(evidence.origin),photos:evidence.photos.map(p=>({...fix(p),capturedAt:p.capturedAt}))};
+  if(!validEvidence(clean,photoCount))fail('location_mismatch');
+  return clean;
+}
+const locationKey=e=>JSON.stringify([e?.selected?.latitude,e?.selected?.longitude,e?.origin?.latitude,e?.origin?.longitude,e?.origin?.accuracy,e?.origin?.timestamp,...(Array.isArray(e?.photos)?e.photos.flatMap(p=>[p.latitude,p.longitude,p.accuracy,p.timestamp,p.capturedAt]):[])]);
 
 async function boundedBody(req, limit) {
   if (!req.body) fail('invalid_input');
@@ -87,15 +104,15 @@ export function createApi(config, http = fetch) {
   async function admin(id) { const p=await activeProfile(id); if (!p.is_admin) fail('forbidden',403); }
   async function rpc(name, body) { return await db(`rpc/${name}`,{method:'POST',body}); }
   async function existingReport(actor,nonce) {
-    const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
+    const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status,waste_type,latitude,longitude,geo_evidence',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
     return Array.isArray(rows) ? rows[0] || null : null;
   }
   async function photos(reportId) {
-    const rows=await db('eco_report_photos',{params:{select:'kind,drive_file_id,media_type',report_id:`eq.${reportId}`}});
+    const rows=await db('eco_report_photos',{params:{select:'kind,drive_file_id,media_type,sha256',report_id:`eq.${reportId}`}});
     return Array.isArray(rows) ? rows : [];
   }
   async function existingSpot(actor, nonce) {
-    const rows=await db('eco_litter_spots',{params:{select:'id,city,latitude,longitude,waste_type,approx_count,sha256,drive_file_id',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
+    const rows=await db('eco_litter_spots',{params:{select:'id,city,latitude,longitude,waste_type,approx_count,sha256,drive_file_id,geo_evidence',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
     return Array.isArray(rows) ? rows[0] || null : null;
   }
 
@@ -124,12 +141,12 @@ export function createApi(config, http = fetch) {
       }
       if (req.method === 'GET' && path === '/my-reports') {
         await activeProfile(actor.id);
-        const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,approved_count,status,ai_status,created_at,decided_at',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
+        const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,approved_count,status,ai_status,created_at,decided_at,waste_type,latitude,longitude',user_id:`eq.${actor.id}`,order:'created_at.desc',limit:'100'}});
         return json({reports:rows || []});
       }
       if (req.method === 'GET' && path === '/review-queue') {
         await activeProfile(actor.id);
-        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,photos:eco_report_photos(kind)',user_id:`neq.${actor.id}`,status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,waste_type,latitude,longitude,photos:eco_report_photos(kind)',user_id:`neq.${actor.id}`,status:'eq.pending',order:'created_at.asc',limit:'100'}});
         const votes=await db('eco_votes',{params:{select:'report_id',reviewer_id:`eq.${actor.id}`,limit:'1000'}});
         const done=new Set((votes || []).map(v=>v.report_id)), ready=[];
         for (const report of rows || []) {
@@ -142,7 +159,7 @@ export function createApi(config, http = fetch) {
       }
       if (req.method === 'GET' && path === '/admin/reports') {
         await admin(actor.id);
-        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,votes:eco_votes(choice),photos:eco_report_photos(kind)',status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        const rows=await db('eco_reports',{params:{select:'id,user_id,city,claimed_count,status,ai_status,ai_suggestions,created_at,waste_type,latitude,longitude,votes:eco_votes(choice),photos:eco_report_photos(kind)',status:'eq.pending',order:'created_at.asc',limit:'100'}});
         return json({reports:(rows || []).filter(r=>Array.isArray(r.photos)&&r.photos.length===3)});
       }
       if (req.method === 'GET' && path === '/my-partner') {
@@ -181,20 +198,15 @@ export function createApi(config, http = fetch) {
         if (!/^multipart\/form-data\s*;/i.test(contentType)) fail('invalid_content_type',415);
         const bytes=await boundedBody(req,3*MAX_PHOTO+256*1024);
         let form;try { form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData(); } catch { fail('invalid_input'); }
-        const nonce=requireUuid(form.get('nonce')),city=form.get('city'),count=int(Number(form.get('count')),1,100);
-        if (!CITIES.has(city) || form.get('consent') !== 'true') fail('invalid_input');
+        const nonce=requireUuid(form.get('nonce')),city=form.get('city'),count=int(Number(form.get('count')),1,100),type=form.get('waste_type');
+        if (!CITIES.has(city) || !WASTE_TYPES.has(type) || form.get('consent') !== 'true') fail('invalid_input');
+        const location=locationFrom(form,3);
         let aiSuggestions=null;const aiRaw=form.get('ai_suggestions');
         if(form.get('ai_status')==='complete' && typeof aiRaw==='string' && aiRaw.length<=4096) {
           try {const parsed=JSON.parse(aiRaw);
             if(Array.isArray(parsed)&&parsed.length<=12&&parsed.every(x=>x&&typeof x.name==='string'&&typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1))
               aiSuggestions=parsed.filter(x=>AI_CLASSES.has(x.name)).map(x=>({name:x.name,score:Math.round(x.score*1000)/1000}));
           } catch {}
-        }
-        const old=await existingReport(actor.id,nonce);
-        if(old) {
-          if(old.city!==city || old.claimed_count!==count) fail('idempotency_conflict',409);
-          if((await photos(old.id)).length!==3) fail('report_processing',409);
-          return json({report_id:old.id,already_submitted:true});
         }
         const inputs=[];
         for(const kind of PHOTO_KINDS) {
@@ -205,6 +217,17 @@ export function createApi(config, http = fetch) {
           inputs.push({kind,data,hash:await sha256(data)});
         }
         if(new Set(inputs.map(x=>x.hash)).size!==inputs.length) fail('duplicate_photo',409);
+        const matchesReport=report=>report.city===city&&report.claimed_count===count&&report.waste_type===type
+          &&Number(report.latitude)===location.selected.latitude&&Number(report.longitude)===location.selected.longitude
+          &&locationKey(report.geo_evidence)===locationKey(location);
+        const hashesMatch=stored=>stored.length===3&&inputs.every(p=>stored.some(s=>s.kind===p.kind&&s.sha256===p.hash));
+        const old=await existingReport(actor.id,nonce);
+        if(old) {
+          const stored=await photos(old.id);
+          if(stored.length!==3)fail('report_processing',409);
+          if(!matchesReport(old)||!hashesMatch(stored))fail('idempotency_conflict',409);
+          return json({report_id:old.id,already_submitted:true});
+        }
         await indexLegacyPhotos();
         const matches=await db('eco_photo_fingerprints',{params:{select:'sha256',sha256:`in.(${inputs.map(x=>x.hash).join(',')})`,limit:'1'}});
         if(!Array.isArray(matches)) fail('photo_verification_unavailable',503);
@@ -217,12 +240,13 @@ export function createApi(config, http = fetch) {
         try {
           for(const item of inputs) uploaded.push({kind:item.kind,...await uploadPrivatePhoto(drive,item.data,http)});
           rpcAttempted=true;
-          const results=await db('rpc/eco_create_report_with_hashes',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType),p_hashes:inputs.map(p=>p.hash)}});
+          const results=await db('rpc/eco_create_report_geo',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType),p_hashes:inputs.map(p=>p.hash),p_type:type,p_lat:location.selected.latitude,p_lng:location.selected.longitude,p_geo:location}});
           const result=Array.isArray(results) ? results[0] : null;
           if(!result || !UUID.test(result.report_id || '') || typeof result.created!=='boolean') throw new Error('report_create_failed');
           if(!result.created) {
             const referenced=await photos(result.report_id);
-            if(referenced.length!==3) throw new Error('incomplete_existing_report');
+            const duplicate=await existingReport(actor.id,nonce);
+            if(referenced.length!==3||!duplicate||!matchesReport(duplicate)||!hashesMatch(referenced)) throw new Error('incomplete_existing_report');
             await removeUnreferenced(referenced);
           }
           if(result.created && aiSuggestions!==null) {
@@ -243,7 +267,7 @@ export function createApi(config, http = fetch) {
               const referenced=await photos(duplicate.id);
               if(referenced.length===3) {
                 await removeUnreferenced(referenced);
-                if(duplicate.city===city && duplicate.claimed_count===count) return json({report_id:duplicate.id,already_submitted:true});
+                if(matchesReport(duplicate)&&hashesMatch(referenced)) return json({report_id:duplicate.id,already_submitted:true});
                 fail('idempotency_conflict',409);
               }
             }
@@ -282,10 +306,12 @@ export function createApi(config, http = fetch) {
         const lat=Number(latText),lng=Number(lngText),count=int(Number(form.get('count')),1,10000);
         if(!CITIES.has(city)||!WASTE_TYPES.has(type)||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||form.get('consent')!=='true')fail('invalid_input');
         const latitude=Number(lat.toFixed(6)),longitude=Number(lng.toFixed(6));
+        const location=locationFrom(form,1);
+        if(location.selected.latitude!==latitude||location.selected.longitude!==longitude)fail('location_mismatch');
         const file=form.get('photo');if(!(file instanceof File)||!file.size||file.size>MAX_PHOTO)fail('invalid_photo');
         const data=new Uint8Array(await file.arrayBuffer());try{imageType(data);}catch{fail('invalid_photo');}
         const hash=await sha256(data);
-        const matchesRequest=spot=>spot.city===city&&Number(spot.latitude)===latitude&&Number(spot.longitude)===longitude&&spot.waste_type===type&&spot.approx_count===count&&spot.sha256===hash;
+        const matchesRequest=spot=>spot.city===city&&Number(spot.latitude)===latitude&&Number(spot.longitude)===longitude&&spot.waste_type===type&&spot.approx_count===count&&spot.sha256===hash&&locationKey(spot.geo_evidence)===locationKey(location);
         const old=await existingSpot(actor.id,nonce);
         if(old){if(!matchesRequest(old))fail('idempotency_conflict',409);return json({spot_id:old.id,already_submitted:true});}
         await indexLegacyPhotos();
@@ -296,7 +322,7 @@ export function createApi(config, http = fetch) {
         try {
           uploaded=await uploadPrivatePhoto(drive,data,http);
           rpcAttempted=true;
-          const results=await rpc('eco_create_litter_spot',{p_actor:actor.id,p_nonce:nonce,p_city:city,p_lat:latitude,p_lng:longitude,p_waste_type:type,p_count:count,p_file_id:uploaded.fileId,p_media_type:uploaded.mimeType,p_hash:hash});
+          const results=await rpc('eco_create_litter_spot_geo',{p_actor:actor.id,p_nonce:nonce,p_city:city,p_lat:latitude,p_lng:longitude,p_waste_type:type,p_count:count,p_file_id:uploaded.fileId,p_media_type:uploaded.mimeType,p_hash:hash,p_geo:location});
           const result=Array.isArray(results)?results[0]:null;
           if(!result||!UUID.test(result.spot_id||'')||typeof result.created!=='boolean')throw new Error('spot_create_failed');
           if(!result.created) {

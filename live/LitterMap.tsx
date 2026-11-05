@@ -3,6 +3,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {CameraDialog,type CameraText} from './camera';
 import {checkSpotPhoto,type SpotCheck} from './spot-validation';
+import {geoText,useLocationSelection} from './LocationPicker';
+import {correctionAllowed,type CaptureFix} from './geo';
 
 type Lang='tr'|'ru'|'en';
 type Spot={id:string;city:string;latitude:number;longitude:number;waste_type:string;approx_count:number;status:string};
@@ -18,14 +20,17 @@ const types=['plastic','glass','metal','paper','mixed','other'] as const;
 const statusLabel=(t:typeof text[Lang],status:string)=>status==='approved'?t.approved:status==='rejected'?t.rejected:t.pending;
 
 export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhoto}:Props){
- const t=text[lang],container=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),layer=useRef<L.LayerGroup|null>(null);
+ const t=text[lang],g=geoText[lang],geo=useLocationSelection(),container=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),layer=useRef<L.LayerGroup|null>(null);
+ const choose=useRef(geo.choose);choose.current=geo.choose;
  const [city,setCity]=useState(defaultCity in centers?defaultCity:'Adana'),[wasteType,setWasteType]=useState<typeof types[number]>('plastic');
- const [lat,setLat]=useState(''),[lng,setLng]=useState(''),[count,setCount]=useState(1),[consent,setConsent]=useState(false);
+ const [count,setCount]=useState(1),[consent,setConsent]=useState(false);
  const [photo,setPhoto]=useState<File|null>(null),[preview,setPreview]=useState<string|null>(null),[camera,setCamera]=useState(false);
+ const [photoFix,setPhotoFix]=useState<CaptureFix|null>(null),photoFixRef=useRef<CaptureFix|null>(null);photoFixRef.current=photoFix;
  const [check,setCheck]=useState<SpotCheck|'idle'|'checking'>('idle'),[retry,setRetry]=useState(0);
  const [spots,setSpots]=useState<Spot[]>([]),[selected,setSelected]=useState<Spot|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const latitude=lat.trim()?Number(lat):NaN,longitude=lng.trim()?Number(lng):NaN;
- const coordinatesOk=Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;
+ const attempt=useRef<{signature:string;nonce:string}|null>(null);
+ const latitude=geo.selected?.latitude??NaN,longitude=geo.selected?.longitude??NaN;
+ const coordinatesOk=!!geo.origin&&!!geo.selected&&correctionAllowed(geo.origin,geo.selected,photoFix?[photoFix]:[]);
  const load=async()=>{const data=await request('/spots');setSpots(data.spots as Spot[]);};
  useEffect(()=>{let active=true;request('/spots').then(data=>{if(active)setSpots(data.spots as Spot[]);}).catch(()=>{if(active)setMessage(t.error);});return()=>{active=false;};},[request]);
  useEffect(()=>{
@@ -36,7 +41,7 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   const Tile=L.TileLayer.extend({_initTile(tile:HTMLImageElement){(L.TileLayer.prototype as any)._initTile.call(this,tile);tile.referrerPolicy='strict-origin-when-cross-origin';}});
   new Tile('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(current);
   layer.current=L.layerGroup().addTo(current);
-  current.on('click',(e:L.LeafletMouseEvent)=>{setLat(e.latlng.lat.toFixed(6));setLng(e.latlng.lng.toFixed(6));setSelected(null);});
+  current.on('click',(e:L.LeafletMouseEvent)=>{choose.current({latitude:e.latlng.lat,longitude:e.latlng.lng},photoFixRef.current?[photoFixRef.current]:[]);setSelected(null);});
   return()=>{current.remove();map.current=null;layer.current=null;};
  },[]);
  useEffect(()=>{
@@ -45,8 +50,10 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
    const marker=L.circleMarker([Number(spot.latitude),Number(spot.longitude)],{radius:9,color:spot.status==='approved'?'#126b42':'#a66d11',fillOpacity:.75,bubblingMouseEvents:false});
    marker.on('click',()=>setSelected(spot));marker.addTo(layer.current);
   }
+  if(geo.origin)L.circle([geo.origin.latitude,geo.origin.longitude],{radius:100,color:'#22835d',weight:1,fillOpacity:.07,interactive:false}).addTo(layer.current);
   if(coordinatesOk)L.circleMarker([latitude,longitude],{radius:11,color:'#0d78a0',fillColor:'#87d9df',fillOpacity:.8,bubblingMouseEvents:false}).addTo(layer.current);
- },[spots,lat,lng]);
+ },[spots,latitude,longitude,geo.origin,coordinatesOk]);
+ useEffect(()=>{if(geo.origin)map.current?.setView([geo.origin.latitude,geo.origin.longitude],17);},[geo.origin]);
  useEffect(()=>{
   if(!photo){setPreview(null);setCheck('idle');return;}
   const url=URL.createObjectURL(photo);setPreview(url);return()=>URL.revokeObjectURL(url);
@@ -58,33 +65,37 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   return()=>controller.abort();
  },[photo,retry]);
  async function submit(e:FormEvent){
-  e.preventDefault();if(busy||!photo||check!=='ready'||!coordinatesOk||!consent)return;
+  e.preventDefault();if(busy||!photo||!photoFix||!geo.origin||!geo.selected||check!=='ready'||!coordinatesOk||!consent)return;
   setBusy(true);setMessage('');
-  const key='temiz-spot-'+userId,nonce=localStorage.getItem(key)||crypto.randomUUID();localStorage.setItem(key,nonce);
-  const form=new FormData();form.set('nonce',nonce);form.set('city',city);form.set('latitude',String(latitude));form.set('longitude',String(longitude));form.set('waste_type',wasteType);form.set('count',String(count));form.set('consent','true');form.set('photo',photo);
+  const signature=JSON.stringify({userId,city,wasteType,count,selected:geo.selected,origin:geo.origin,photo:photoFix});
+  if(attempt.current?.signature!==signature)attempt.current={signature,nonce:crypto.randomUUID()};
+  const nonce=attempt.current.nonce;
+  const form=new FormData();form.set('nonce',nonce);form.set('city',city);form.set('latitude',String(latitude));form.set('longitude',String(longitude));form.set('waste_type',wasteType);form.set('count',String(count));form.set('consent','true');form.set('photo',photo);form.set('location',JSON.stringify({selected:geo.selected,origin:geo.origin,photos:[photoFix]}));
   try{
-   await request('/spot',{method:'POST',body:form});localStorage.removeItem(key);
-   setPhoto(null);setCheck('idle');setConsent(false);setMessage(t.sent);
+   await request('/spot',{method:'POST',body:form});attempt.current=null;
+   setPhoto(null);setPhotoFix(null);setCheck('idle');setConsent(false);setMessage(t.sent);void geo.locate();
    // A refresh failure must not make a committed submission look like failure.
    try{await load();}catch{}
-  }catch(error){setMessage(error instanceof Error&&error.message==='duplicate_photo'?t.duplicate:t.error);}
+  }catch(error){setMessage(error instanceof Error&&error.message==='duplicate_photo'?t.duplicate:error instanceof Error&&error.message==='location_mismatch'?g.far:error instanceof Error&&error.message==='location_required'?g.noLocation:t.error);}
   finally{setBusy(false);}
  }
  return <div className="content-narrow spot-page"><div className="page-heading"><h1>{t.title}</h1><p>{t.intro}</p></div>
-  <div className="spot-map-label">{t.pick}</div><div className="spot-map" ref={container} aria-label={t.pick}/><p className="field-hint">{t.mapHint}</p>
+  <div className="spot-map-label">{t.pick}</div><div className="spot-map" ref={container} aria-label={t.pick}/><p className="field-hint">{g.hint}</p>
+  {geo.loading?<p role="status" className="field-hint">{g.locating}</p>:geo.origin?<p className="field-hint">{g.accuracy}: ±{Math.ceil(geo.origin.accuracy)} {g.meters}</p>:null}
+  {geo.error&&<p role="status" className="location-error">{g[geo.error]}</p>}{!geo.origin&&!geo.loading&&<button type="button" className="small-secondary" onClick={()=>void geo.locate()}>{g.retry}</button>}
   {selected&&<div className="spot-detail"><div><strong>{t.details}</strong><p>{selected.city} · {t[selected.waste_type as typeof types[number]]||selected.waste_type} · {selected.approx_count} · {statusLabel(t,selected.status)}</p></div><button type="button" className="spot-detail-image" onClick={()=>onOpenPhoto('/api/app/spot-photo/'+selected.id,t.photo)}><img src={'/api/app/spot-photo/'+selected.id} alt={t.photo}/></button></div>}
   <form className="form-panel live-section" onSubmit={submit}>
-   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>{const value=e.target.value;setCity(value);setLat('');setLng('');setSelected(null);map.current?.setView(centers[value],13);}}>{Object.keys(centers).map(c=><option key={c}>{c}</option>)}</select></label>
-   <div className="spot-coordinates"><label className="field"><span>{t.latitude}</span><input type="number" min="-90" max="90" step="any" required value={lat} onChange={e=>setLat(e.target.value)}/></label><label className="field"><span>{t.longitude}</span><input type="number" min="-180" max="180" step="any" required value={lng} onChange={e=>setLng(e.target.value)}/></label></div>
+   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{Object.keys(centers).map(c=><option key={c}>{c}</option>)}</select></label>
+   {!coordinatesOk&&!geo.loading&&<p className="field-hint">{g.noLocation}</p>}
    <div className="spot-coordinates"><label className="field"><span>{t.type}</span><select value={wasteType} onChange={e=>setWasteType(e.target.value as typeof types[number])}>{types.map(x=><option value={x} key={x}>{t[x]}</option>)}</select></label><label className="field"><span>{t.count}</span><input type="number" min="1" max="10000" required value={count} onChange={e=>setCount(Number(e.target.value))}/></label></div>
-   <button type="button" className={'upload-card spot-upload'+(preview?' has-preview':'')} aria-label={t.photo+': '+(photo?t.retake:t.take)} onClick={()=>setCamera(true)}>{preview?<img className="upload-preview" src={preview} alt=""/>:null}<strong>{t.photo}</strong><span className="upload-change">{photo?t.retake:t.take}</span></button>
+   <button type="button" className={'upload-card spot-upload'+(preview?' has-preview':'')} disabled={!coordinatesOk||busy} aria-label={t.photo+': '+(photo?t.retake:t.take)} onClick={()=>setCamera(true)}>{preview?<img className="upload-preview" src={preview} alt=""/>:null}<strong>{t.photo}</strong><span className="upload-change">{photo?t.retake:t.take}</span></button>
    {check!=='idle'&&<p className={'spot-check '+(check==='ready'?'ok':'')} role="status">{t[check]}</p>}
    {check==='unavailable'&&<button type="button" className="small-secondary" onClick={()=>setRetry(x=>x+1)}>{t.retry}</button>}
-   <label className="check-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/>{t.consent}</label>
-   <button className="primary-button" disabled={busy||!photo||check!=='ready'||!consent||!coordinatesOk}>{t.submit}</button>
+   <label className="check-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/>{t.consent} {g.geoConsent}</label>
+   <button className="primary-button" disabled={busy||!photo||!photoFix||check!=='ready'||!consent||!coordinatesOk}>{t.submit}</button>
    {message&&<p role="status" className="live-message">{message}</p>}
   </form>
-  {camera&&<CameraDialog text={cameraText} label={t.photo} onCapture={file=>{setCheck('checking');setPhoto(file);}} onClose={()=>setCamera(false)}/>}
+  {camera&&geo.selected&&<CameraDialog text={cameraText} geoText={g} point={geo.selected} label={t.photo} onCapture={(file,fix)=>{setCheck('checking');setPhoto(file);setPhotoFix(fix);}} onClose={()=>setCamera(false)}/>}
  </div>;
 }
 
