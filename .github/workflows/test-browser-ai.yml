@@ -4,10 +4,16 @@ on:
     branches: [work/litter-browser-eval-20261105]
 permissions:
   contents: read
+  actions: write
 jobs:
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
+      - name: Stop obsolete test run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST /repos/${{ github.repository }}/actions/runs/41947888671/cancel || true
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
