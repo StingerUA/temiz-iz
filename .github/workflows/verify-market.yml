@@ -1,7 +1,7 @@
 name: Verify TEMIZ market and group journeys
 on:
   push:
-    branches: [main, work/full-journey-qa-20261105]
+    branches: [main, work/guest-settings-20261105]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,6 +38,7 @@ jobs:
           trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/market-vite.log" || true; fi; kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/live/ >/dev/null && break; sleep 1; done
           node tests/market-ui-smoke.cjs
+          node tests/guest-ui-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: market-pilot
