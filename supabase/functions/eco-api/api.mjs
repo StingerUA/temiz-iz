@@ -9,7 +9,8 @@ const MAX_PHOTO = 5 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
-const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const SAFE_DB_ERRORS = new Set(['forbidden','profile_required','invalid_report','invalid_photos','invalid_spot','duplicate_photo','idempotency_conflict','vote_not_allowed','already_decided','invalid_count','incomplete_photos','offer_unavailable','insufficient_points','voucher_unavailable']);
+const WASTE_TYPES = new Set(['plastic','glass','metal','paper','mixed','other']);
 
 class ApiError extends Error {
   constructor(code, status) { super(code); this.status = status; }
@@ -92,6 +93,10 @@ export function createApi(config, http = fetch) {
   async function photos(reportId) {
     const rows=await db('eco_report_photos',{params:{select:'kind,drive_file_id,media_type',report_id:`eq.${reportId}`}});
     return Array.isArray(rows) ? rows : [];
+  }
+  async function existingSpot(actor, nonce) {
+    const rows=await db('eco_litter_spots',{params:{select:'id,city,latitude,longitude,waste_type,approx_count,sha256,drive_file_id',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
+    return Array.isArray(rows) ? rows[0] || null : null;
   }
 
   // Older submissions predate fingerprinting. Index them before accepting new
@@ -245,6 +250,80 @@ export function createApi(config, http = fetch) {
           } catch(recoveryError) { if(recoveryError instanceof ApiError && recoveryError.message==='idempotency_conflict') throw recoveryError; }
           throw error;
         }
+      }
+      if (req.method === 'GET' && path === '/spots') {
+        await activeProfile(actor.id);
+        const rows=await db('eco_litter_spots',{params:{select:'id,city,latitude,longitude,waste_type,approx_count,status,created_at',or:`(status.eq.approved,user_id.eq.${actor.id})`,order:'created_at.desc',limit:'500'}});
+        return json({spots:rows || []});
+      }
+      if (req.method === 'GET' && path === '/admin/spots') {
+        await admin(actor.id);
+        const rows=await db('eco_litter_spots',{params:{select:'id,city,latitude,longitude,waste_type,approx_count,status,created_at',status:'eq.pending',order:'created_at.asc',limit:'100'}});
+        return json({spots:rows || []});
+      }
+      if (req.method === 'GET' && path.startsWith('/spot-photo/')) {
+        const p=await activeProfile(actor.id), id=requireUuid(path.slice('/spot-photo/'.length));
+        const rows=await db('eco_litter_spots',{params:{select:'user_id,status,drive_file_id,media_type',id:`eq.${id}`,limit:'1'}});
+        const spot=Array.isArray(rows)?rows[0]:null;
+        if (!spot || !(p.is_admin || spot.user_id===actor.id || spot.status==='approved')) fail('not_found',404);
+        const source=await readPrivatePhoto(drive,spot.drive_file_id,http);
+        return new Response(source.body,{headers:{'Content-Type':spot.media_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
+      }
+      if (req.method === 'POST' && path === '/spot') {
+        if (config.EXPERIMENTAL_REPORTS !== 'true') fail('feature_not_enabled',503);
+        await activeProfile(actor.id);
+        const contentType=req.headers.get('content-type') || '';
+        if (!/^multipart\/form-data\s*;/i.test(contentType)) fail('invalid_content_type',415);
+        const bytes=await boundedBody(req,MAX_PHOTO+256*1024);
+        let form;try {form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData();}catch{fail('invalid_input');}
+        const nonce=requireUuid(form.get('nonce')), city=form.get('city'), type=form.get('waste_type');
+        const latText=form.get('latitude'),lngText=form.get('longitude');
+        if(typeof latText!=='string'||typeof lngText!=='string'||!latText.trim()||!lngText.trim())fail('invalid_input');
+        const lat=Number(latText),lng=Number(lngText),count=int(Number(form.get('count')),1,10000);
+        if(!CITIES.has(city)||!WASTE_TYPES.has(type)||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||form.get('consent')!=='true')fail('invalid_input');
+        const latitude=Number(lat.toFixed(6)),longitude=Number(lng.toFixed(6));
+        const file=form.get('photo');if(!(file instanceof File)||!file.size||file.size>MAX_PHOTO)fail('invalid_photo');
+        const data=new Uint8Array(await file.arrayBuffer());try{imageType(data);}catch{fail('invalid_photo');}
+        const hash=await sha256(data);
+        const matchesRequest=spot=>spot.city===city&&Number(spot.latitude)===latitude&&Number(spot.longitude)===longitude&&spot.waste_type===type&&spot.approx_count===count&&spot.sha256===hash;
+        const old=await existingSpot(actor.id,nonce);
+        if(old){if(!matchesRequest(old))fail('idempotency_conflict',409);return json({spot_id:old.id,already_submitted:true});}
+        await indexLegacyPhotos();
+        const matches=await db('eco_photo_fingerprints',{params:{select:'sha256',sha256:`eq.${hash}`,limit:'1'}});
+        if(!Array.isArray(matches))fail('photo_verification_unavailable',503);
+        if(matches.length)fail('duplicate_photo',409);
+        let uploaded=null,rpcAttempted=false;
+        try {
+          uploaded=await uploadPrivatePhoto(drive,data,http);
+          rpcAttempted=true;
+          const results=await rpc('eco_create_litter_spot',{p_actor:actor.id,p_nonce:nonce,p_city:city,p_lat:latitude,p_lng:longitude,p_waste_type:type,p_count:count,p_file_id:uploaded.fileId,p_media_type:uploaded.mimeType,p_hash:hash});
+          const result=Array.isArray(results)?results[0]:null;
+          if(!result||!UUID.test(result.spot_id||'')||typeof result.created!=='boolean')throw new Error('spot_create_failed');
+          if(!result.created) {
+            const existing=await existingSpot(actor.id,nonce);
+            if(!existing||!matchesRequest(existing))throw new Error('spot_recovery_failed');
+            if(existing.drive_file_id!==uploaded.fileId)await deletePrivatePhoto(drive,uploaded.fileId,http).catch(()=>{});
+          }
+          return json({spot_id:result.spot_id,already_submitted:!result.created},result.created?201:200);
+        } catch(error) {
+          if(uploaded&&(!rpcAttempted||(error instanceof ApiError&&['duplicate_photo','idempotency_conflict'].includes(error.message)))) {
+            await deletePrivatePhoto(drive,uploaded.fileId,http).catch(()=>{});
+          } else if(uploaded) try {
+            const existing=await existingSpot(actor.id,nonce);
+            if(existing) {
+              if(existing.drive_file_id!==uploaded.fileId)await deletePrivatePhoto(drive,uploaded.fileId,http).catch(()=>{});
+              if(matchesRequest(existing))return json({spot_id:existing.id,already_submitted:true});
+              fail('idempotency_conflict',409);
+            }
+          }catch(recoveryError){if(recoveryError instanceof ApiError&&recoveryError.message==='idempotency_conflict')throw recoveryError;}
+          throw error;
+        }
+      }
+      if (req.method === 'POST' && path === '/moderate-spot') {
+        await admin(actor.id);const data=await readJson(req),spot=requireUuid(data.spot_id);
+        if(!['approved','rejected'].includes(data.verdict))fail('invalid_input');
+        await rpc('eco_moderate_litter_spot',{p_actor:actor.id,p_spot:spot,p_verdict:data.verdict});
+        return json({ok:true});
       }
       if (req.method === 'POST' && path === '/profile') {
         const data=await readJson(req), name=str(data.display_name,100);
