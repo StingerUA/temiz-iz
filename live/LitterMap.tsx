@@ -5,12 +5,13 @@ import {CameraDialog,type CameraText} from './camera';
 import {checkSpotPhoto,type SpotCheck} from './spot-validation';
 import {geoText,useLocationSelection} from './LocationPicker';
 import {correctionAllowed,type CaptureFix} from './geo';
+import {PROVINCE_NAMES,PROVINCE_CENTERS} from './provinces';
 
 type Lang='tr'|'ru'|'en';
 type Spot={id:string;city:string;latitude:number;longitude:number;waste_type:string;approx_count:number;status:string};
 type Request=(path:string,options?:RequestInit)=>Promise<Record<string,unknown>>;
 type Props={lang:Lang;defaultCity:string;userId:string;request:Request;cameraText:CameraText;onOpenPhoto:(src:string,label:string)=>void};
-const centers:Record<string,[number,number]>={Adana:[37.0,35.32],Aydın:[37.84,27.84],İzmir:[38.42,27.14]};
+const centers=PROVINCE_CENTERS;
 const text={
  tr:{title:'Atık haritası',intro:'Haritada bir yer işaretle, atığın türünü ve yaklaşık miktarını yaz. Kayıt, kontrol edildikten sonra başkalarına gösterilir.',photo:'Atığın fotoğrafı',take:'Fotoğraf çek',retake:'Yeniden çek',city:'Şehir',type:'Atık türü',count:'Yaklaşık parça sayısı',pick:'Haritaya dokunarak konumu seç',latitude:'Enlem',longitude:'Boylam',consent:'Konumun ve fotoğrafın incelenmesini ve onaylanırsa gösterilmesini kabul ediyorum.',submit:'İncelemeye gönder',checking:'Fotoğraf cihazında kontrol ediliyor…',face:'Fotoğrafta yüz algılandı. Lütfen yüzleri kadraja almadan yeniden çek.',no_litter:'Atık algılanamadı. Lütfen atığı daha yakından ve net olarak yeniden çek.',unavailable:'Fotoğraf kontrolü şu anda kullanılamıyor. İnternet bağlantını kontrol edip tekrar dene.',ready:'Ön kontrol tamamlandı. Kayıt yine bir insan tarafından incelenecek.',retry:'Kontrolü tekrar dene',sent:'Kayıt gönderildi. Onaydan sonra haritada görünür.',error:'Kayıt gönderilemedi. Lütfen tekrar dene.',duplicate:'Bu fotoğraf daha önce gönderildi. Lütfen yeni bir fotoğraf çek.',pending:'İnceleniyor',approved:'Onaylandı',rejected:'Reddedildi',details:'Kayıt ayrıntıları',review:'Atık konumları',empty:'İncelenecek kayıt yok.',approve:'Onayla',reject:'Reddet',plastic:'Plastik',glass:'Cam',metal:'Metal',paper:'Kağıt',mixed:'Karışık',other:'Diğer',mapAttribution:'Harita',mapHint:'Harita yüklenmezse konumu enlem ve boylamla da girebilirsin.'},
  ru:{title:'Карта мусора',intro:'Отметьте место на карте, укажите тип и примерное количество. Заявка станет видна другим после проверки.',photo:'Фото мусора',take:'Сделать фото',retake:'Переснять',city:'Город',type:'Тип мусора',count:'Примерное количество предметов',pick:'Нажмите на карту, чтобы выбрать место',latitude:'Широта',longitude:'Долгота',consent:'Я согласен на проверку фотографии и координат и их показ другим после одобрения.',submit:'Отправить на проверку',checking:'Проверяем фото на устройстве…',face:'На фото обнаружено лицо. Переснимите, чтобы лица не попали в кадр.',no_litter:'ИИ не смог распознать мусор. Подойдите ближе и переснимите его.',unavailable:'Проверка фото сейчас недоступна. Проверьте интернет и попробуйте ещё раз.',ready:'Предварительная проверка пройдена. Заявку также проверит человек.',retry:'Повторить проверку',sent:'Заявка отправлена. После одобрения место появится у других на карте.',error:'Не удалось отправить заявку. Попробуйте ещё раз.',duplicate:'Эта фотография уже отправлялась. Сделайте новый снимок.',pending:'На проверке',approved:'Одобрено',rejected:'Отклонено',details:'Информация о месте',review:'Отметки мусора',empty:'Нет заявок для проверки.',approve:'Одобрить',reject:'Отклонить',plastic:'Пластик',glass:'Стекло',metal:'Металл',paper:'Бумага',mixed:'Смешанный',other:'Другое',mapAttribution:'Карта',mapHint:'Если карта не загружается, можно ввести широту и долготу вручную.'},
@@ -44,6 +45,7 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   current.on('click',(e:L.LeafletMouseEvent)=>{choose.current({latitude:e.latlng.lat,longitude:e.latlng.lng},photoFixRef.current?[photoFixRef.current]:[]);setSelected(null);});
   return()=>{current.remove();map.current=null;layer.current=null;};
  },[]);
+ useEffect(()=>{map.current?.setView(centers[city]||centers.Adana,13);},[city]);
  useEffect(()=>{
   if(!layer.current)return;layer.current.clearLayers();
   for(const spot of spots){
@@ -85,7 +87,7 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   {geo.error&&<p role="status" className="location-error">{g[geo.error]}</p>}{!geo.origin&&!geo.loading&&<button type="button" className="small-secondary" onClick={()=>void geo.locate()}>{g.retry}</button>}
   {selected&&<div className="spot-detail"><div><strong>{t.details}</strong><p>{selected.city} · {t[selected.waste_type as typeof types[number]]||selected.waste_type} · {selected.approx_count} · {statusLabel(t,selected.status)}</p></div><button type="button" className="spot-detail-image" onClick={()=>onOpenPhoto('/api/app/spot-photo/'+selected.id,t.photo)}><img src={'/api/app/spot-photo/'+selected.id} alt={t.photo}/></button></div>}
   <form className="form-panel live-section" onSubmit={submit}>
-   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{Object.keys(centers).map(c=><option key={c}>{c}</option>)}</select></label>
+   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{PROVINCE_NAMES.map(c=><option key={c}>{c}</option>)}</select></label>
    {!coordinatesOk&&!geo.loading&&<p className="field-hint">{g.noLocation}</p>}
    <div className="spot-coordinates"><label className="field"><span>{t.type}</span><select value={wasteType} onChange={e=>setWasteType(e.target.value as typeof types[number])}>{types.map(x=><option value={x} key={x}>{t[x]}</option>)}</select></label><label className="field"><span>{t.count}</span><input type="number" min="1" max="10000" required value={count} onChange={e=>setCount(Number(e.target.value))}/></label></div>
    <button type="button" className={'upload-card spot-upload'+(preview?' has-preview':'')} disabled={!coordinatesOk||busy} aria-label={t.photo+': '+(photo?t.retake:t.take)} onClick={()=>setCamera(true)}>{preview?<img className="upload-preview" src={preview} alt=""/>:null}<strong>{t.photo}</strong><span className="upload-change">{photo?t.retake:t.take}</span></button>

@@ -90,6 +90,21 @@ export function createGateway(config,http=fetch) {
      for(const n of ['__Host-ti_access','__Host-ti_refresh','__Host-ti_pkce'])headers.append('Set-Cookie',clearCookie(n));
      return new Response(JSON.stringify({authenticated:false}),{headers});
     }
+    if(path==='/api/auth/change-password'){
+     const token=jar['__Host-ti_access'];
+     if(!validToken(token))return json({error:'not_signed_in'},401);
+     let data;try{data=await bodyJson(req);}catch{return json({error:'invalid_input'},400);}
+     if(typeof data.current_password!=='string'||!data.current_password||data.current_password.length>128||
+        typeof data.new_password!=='string'||data.new_password.length<12||data.new_password.length>128)
+       return json({error:'invalid_input'},400);
+     const result=await http(`${base}/auth/v1/user`,{
+       method:'PUT',headers:{apikey:key,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+       body:JSON.stringify({current_password:data.current_password,password:data.new_password}),
+       redirect:'manual',signal:AbortSignal.timeout(12000)
+     });
+     if(!result.ok)return json({error:result.status===401?'not_signed_in':'invalid_current_password'},result.status===401?401:400);
+     return json({ok:true});
+    }
     if(path==='/api/auth/refresh'){
      const token=jar['__Host-ti_refresh'];if(!validToken(token))return json({error:'not_signed_in'},401);
      const r=await auth('token?grant_type=refresh_token',{refresh_token:token});if(!r.ok)return json({error:'session_expired'},401);
