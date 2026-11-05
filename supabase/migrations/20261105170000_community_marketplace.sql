@@ -5,7 +5,7 @@ alter table public.eco_offers
   add column image_url text check(image_url is null or (length(image_url)<=500 and image_url ~ '^https://[^[:space:]]+$')),
   add column product_type text not null default 'voucher' check(product_type in ('voucher','product'));
 alter table public.eco_vouchers add column group_id uuid;
-alter table public.eco_profiles add column referral_code text not null unique default lower(encode(extensions.gen_random_bytes(6),'hex'));
+alter table public.eco_profiles add column referral_code text not null unique default substr(replace(gen_random_uuid()::text,'-',''),1,12);
 alter table public.eco_ledger drop constraint eco_ledger_event_type_check;
 alter table public.eco_ledger add constraint eco_ledger_event_type_check
   check(event_type in ('cleanup','review','voucher','adjustment','referral'));
@@ -15,7 +15,7 @@ create table public.eco_groups (
  name text not null check(length(name) between 3 and 100),
  city text not null check(city in ('Adana','Aydın','İzmir')),
  owner_id uuid not null references public.eco_profiles(user_id),
- join_code text not null unique default lower(encode(extensions.gen_random_bytes(10),'hex')),
+ join_code text not null unique default substr(replace(gen_random_uuid()::text,'-',''),1,20),
  created_at timestamptz not null default now()
 );
 alter table public.eco_vouchers add constraint eco_vouchers_group_id_fkey
