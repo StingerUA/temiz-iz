@@ -44,3 +44,11 @@ py -3.14 -m venv .venv
 Во время первого запуска может скачаться и провериться модель; само изображение остаётся локально. Перед использованием в приложении нужны отдельная защищённая очередь, проверка качества на согласованных фотографиях и интеграционное тестирование.
 
 Источники: [ONNX Runtime DirectML](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html), [описание тестовой модели](https://huggingface.co/onnxmodelzoo/ssd_mobilenet_v1_12).
+
+
+### Experimental litter detector
+
+Run `start-litter-test.bat` to test a separate waste detector on one local photo. On first use it installs LiteRT and downloads a 7 MB model from a pinned upstream revision; the photo stays on the computer. The model runs on the CPU and the program checks the model's SHA-256 before use. Results are experimental suggestions, not proof that waste is present or a cleanup occurred; a person must review every image. This test is not connected to the application, Supabase, or point awards.
+
+Model: [Waste Detection on the browser using TFLite](https://github.com/NSTiwari/TFJS-TFLite-Object-Detection), Nitin Tiwari, MIT license (see `LICENSE-litter-model.txt`). The model's training and real-world performance must be evaluated for the intended use.
+
