@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApi} from '../supabase/functions/eco-api/api.mjs';
+const TIME=Date.now(),FIX={latitude:37.01,longitude:35.32,accuracy:12,timestamp:TIME};
+const LOCATION={selected:{latitude:37.01,longitude:35.32},origin:FIX,photos:[{...FIX,capturedAt:TIME}]};
 const USER='00000000-0000-4000-8000-000000000002',OTHER='00000000-0000-4000-8000-000000000003',SPOT='00000000-0000-4000-8000-000000000010',NONCE='00000000-0000-4000-8000-000000000011';
 const cfg={SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-key',EXPERIMENTAL_REPORTS:'true',GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',GOOGLE_REFRESH_TOKEN:'refresh',GOOGLE_FOLDER_ID:'testFolder0001'};
 const json=(v,status=200)=>new Response(v===null?null:JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
 const request=(path,method='GET',body)=>new Request('https://example.supabase.co/functions/v1/eco-api/'+path,{method,headers:{Authorization:'Bearer token',...(body&&!(body instanceof FormData)?{'Content-Type':'application/json'}:{})},body:body instanceof FormData?body:body?JSON.stringify(body):undefined});
-function form(){const f=new FormData();for(const [k,v] of Object.entries({nonce:NONCE,city:'Adana',latitude:'37.01',longitude:'35.32',waste_type:'plastic',count:'2',consent:'true'}))f.set(k,v);f.set('photo',new Blob([new Uint8Array([255,216,255,1,0,0])],{type:'image/jpeg'}),'test.jpg');return f;}
+function form(){const f=new FormData();for(const [k,v] of Object.entries({nonce:NONCE,city:'Adana',latitude:'37.01',longitude:'35.32',waste_type:'plastic',count:'2',consent:'true'}))f.set(k,v);f.set('location',JSON.stringify(LOCATION));f.set('photo',new Blob([new Uint8Array([255,216,255,1,0,0])],{type:'image/jpeg'}),'test.jpg');return f;}
 function mock({admin=false,spot=null,duplicate=false}={}){
  const calls=[];return {calls,fetch:async(target,opts={})=>{
   const u=new URL(target);calls.push({url:u,method:opts.method||'GET',body:typeof opts.body==='string'?opts.body:null});
@@ -16,7 +18,7 @@ function mock({admin=false,spot=null,duplicate=false}={}){
   if(u.pathname==='/rest/v1/eco_photo_fingerprints')return json(duplicate?[{sha256:'a'.repeat(64)}]:[]);
   if(u.hostname==='oauth2.googleapis.com')return json({access_token:'temporary'});
   if(u.pathname==='/upload/drive/v3/files')return json({id:'testFileId00001',mimeType:'image/jpeg'});
-  if(u.pathname==='/rest/v1/rpc/eco_create_litter_spot')return json([{spot_id:SPOT,created:true}]);
+  if(u.pathname==='/rest/v1/rpc/eco_create_litter_spot_geo')return json([{spot_id:SPOT,created:true}]);
   if(u.pathname==='/rest/v1/rpc/eco_moderate_litter_spot')return json(null,204);
   throw Error('unexpected request '+u.pathname);
  }};
@@ -44,8 +46,16 @@ test('duplicate map photo is rejected before upload and invalid coordinates are 
 });
 test('new map photo uses the verified account and a pending transactional insert',async()=>{
  const m=mock(),r=await createApi(cfg,m.fetch)(request('spot','POST',form()));assert.equal(r.status,201);
- const call=m.calls.find(x=>x.url.pathname.endsWith('eco_create_litter_spot'));const body=JSON.parse(call.body);
- assert.equal(body.p_actor,USER);assert.equal(body.p_city,'Adana');assert.equal(body.p_count,2);assert.match(body.p_hash,/^[a-f0-9]{64}$/);
+ const call=m.calls.find(x=>x.url.pathname.endsWith('eco_create_litter_spot_geo'));const body=JSON.parse(call.body);
+ assert.equal(body.p_actor,USER);assert.equal(body.p_city,'Adana');assert.equal(body.p_count,2);assert.match(body.p_hash,/^[a-f0-9]{64}$/);assert.deepEqual(body.p_geo,LOCATION);
+});
+
+test('map submissions require a fresh nearby photo location',async()=>{
+ const m=mock(),api=createApi(cfg,m.fetch),missing=form();missing.delete('location');
+ let r=await api(request('spot','POST',missing));assert.equal(r.status,400);assert.equal((await r.json()).error,'location_required');
+ const far=form();far.set('location',JSON.stringify({...LOCATION,photos:[{...LOCATION.photos[0],latitude:37.02}]}));
+ r=await api(request('spot','POST',far));assert.equal(r.status,400);assert.equal((await r.json()).error,'location_mismatch');
+ assert.ok(!m.calls.some(x=>x.url.pathname.includes('/upload/')));
 });
 
 test('a simultaneous duplicate rejection removes only the new private upload',async()=>{
@@ -56,7 +66,7 @@ test('a simultaneous duplicate rejection removes only the new private upload',as
   if(['/rest/v1/eco_litter_spots','/rest/v1/eco_report_photos','/rest/v1/eco_photo_fingerprints'].includes(u.pathname))return json([]);
   if(u.hostname==='oauth2.googleapis.com')return json({access_token:'temporary'});
   if(u.pathname==='/upload/drive/v3/files')return json({id:'testFileId00001',mimeType:'image/jpeg'});
-  if(u.pathname==='/rest/v1/rpc/eco_create_litter_spot')return json({message:'duplicate_photo'},400);
+  if(u.pathname==='/rest/v1/rpc/eco_create_litter_spot_geo')return json({message:'duplicate_photo'},400);
   if(u.pathname.startsWith('/drive/v3/files/')&&opts.method==='DELETE'){deleted.push(u.pathname);return json(null,204);}
   throw Error('unexpected '+u.pathname);
  };
