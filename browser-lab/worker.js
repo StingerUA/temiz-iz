@@ -4,7 +4,7 @@ let model;
 async function load(){
  await tf.setBackend('cpu');await tf.ready();
  tflite.setWasmPath('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.9/dist/');
- const bytes=await (await fetch('/model.tflite')).arrayBuffer();
+ const bytes=await (await fetch('https://cdn.jsdelivr.net/gh/NSTiwari/TFJS-TFLite-Object-Detection@bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361/Static%20Detection/model/waste.tflite')).arrayBuffer();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  if(hash!=='f3cfdcef96154b77eccfe3a71181f77f2599dd34d91bbda83702b55d1ee81869')throw Error('invalid model digest');
  return tflite.loadTFLiteModel(bytes,{numThreads:1});
