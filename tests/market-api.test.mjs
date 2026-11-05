@@ -40,6 +40,19 @@ test('group purchases always pass the verified actor to the transactional RPC',a
  assert.equal(result.status,200);
  assert.deepEqual(mock.calls.find(c=>c.url.pathname.endsWith('eco_issue_group_voucher')).body,{p_actor:user,p_group:team,p_offer:offer,p_request:requestId});
 });
+test('group information is scoped to membership and hides the invitation code from non-owners',async()=>{
+ const calls=[];const http=async(target,opts={})=>{const u=new URL(target);calls.push(u.pathname);
+  if(u.pathname==='/auth/v1/user')return response({id:user,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:user,is_blocked:false,is_admin:false}]);
+  if(u.pathname==='/rest/v1/eco_group_members')return response(u.searchParams.get('user_id')?[{group_id:team}]:[{user_id:user,profile:{display_name:'Test',city:'Adana'}}]);
+  if(u.pathname==='/rest/v1/eco_groups')return response([{id:team,name:'Factory',owner_id:other,invite_code:code}]);
+  if(u.pathname==='/rest/v1/eco_group_ledger')return response([{id:U(10),event_type:'cleanup',halfpoints:5,profile:{display_name:'Test'}}]);
+  if(u.pathname==='/rest/v1/rpc/eco_group_balance')return response(5);
+  throw Error('unexpected '+u.pathname);
+ };
+ const result=await createApi(config,http)(req('group'));assert.equal(result.status,200);
+ const group=(await result.json()).group;assert.equal(group.invite_code,null);assert.equal(group.activity[0].halfpoints,5);assert.equal(group.balance_halfpoints,5);
+});
 test('unapproved offer images are not visible to other participants',async()=>{
  const mock=environment({offerRow:{image_drive_file_id:'privateFile12345',image_media_type:'image/jpeg',active:true,partner:{owner_id:other,status:'pending'}}});
  assert.equal((await createApi(config,mock.fetch)(req('offer-photo/'+offer))).status,404);

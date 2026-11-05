@@ -197,15 +197,16 @@ export function createApi(config, http = fetch) {
         const membership=await db('eco_group_members',{params:{select:'group_id,joined_at',user_id:`eq.${actor.id}`,limit:'1'}});
         if(!Array.isArray(membership)||!membership[0])return json({group:null});
         const id=membership[0].group_id;
-        const [groups,members,balance]=await Promise.all([
+        const [groups,members,balance,activity]=await Promise.all([
           db('eco_groups',{params:{select:'id,name,owner_id,invite_code',id:`eq.${id}`,limit:'1'}}),
           db('eco_group_members',{params:{select:'user_id,joined_at,profile:eco_profiles(display_name,city)',group_id:`eq.${id}`,order:'joined_at.asc',limit:'100'}}),
-          rpc('eco_group_balance',{p_actor:actor.id,p_group:id})
+          rpc('eco_group_balance',{p_actor:actor.id,p_group:id}),
+          db('eco_group_ledger',{params:{select:'id,event_type,halfpoints,created_at,profile:eco_profiles(display_name)',group_id:`eq.${id}`,order:'created_at.desc',limit:'30'}})
         ]);
         const group=Array.isArray(groups)?groups[0]:null;
         if(!group||!Number.isSafeInteger(balance))fail('request_failed',503);
         const owner=group.owner_id===actor.id;
-        return json({group:{id:group.id,name:group.name,is_owner:owner,invite_code:owner?group.invite_code:null,balance_halfpoints:balance,members:(members||[]).map(m=>({name:m.profile?.display_name||'',city:m.profile?.city||'',is_owner:m.user_id===group.owner_id}))}});
+        return json({group:{id:group.id,name:group.name,is_owner:owner,invite_code:owner?group.invite_code:null,balance_halfpoints:balance,members:(members||[]).map(m=>({name:m.profile?.display_name||'',city:m.profile?.city||'',is_owner:m.user_id===group.owner_id})),activity:(activity||[]).map(a=>({id:a.id,kind:a.event_type,halfpoints:a.halfpoints,created_at:a.created_at,name:a.profile?.display_name||''}))}});
       }
       if (req.method === 'POST' && path === '/group-create') {
         await activeProfile(actor.id); const data=await readJson(req),name=str(data.name,100);

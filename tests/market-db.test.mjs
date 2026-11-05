@@ -46,10 +46,23 @@ test('group credits, referrals, redemption, retries and privacy are transactiona
   assert.equal((await db.query('select available from public.eco_offers where id=$1',[offer])).rows[0].available,1);
   await assert.rejects(()=>db.query('select public.eco_leave_group($1)',[owner]),/owner_cannot_leave/);
   await db.query('select public.eco_leave_group($1)',[member]);
+  await assert.rejects(()=>db.query('select public.eco_group_balance($1,$2)',[member,team]),/forbidden/);
   await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'review',$2,2)",[member,U(106)]);
   assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),22);
   const rights=(await db.query("select has_table_privilege('authenticated','public.eco_group_ledger','select') as can_read,has_function_privilege('authenticated','public.eco_issue_group_voucher(uuid,uuid,uuid,uuid)','execute') as can_spend")).rows[0];
   assert.deepEqual(rights,{can_read:false,can_spend:false});
+ }finally{await db.close();}
+});
+
+test('two different group purchases cannot spend the same balance',async()=>{
+ const db=await setup();try{
+  const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,5)",[owner,U(110)]);
+  const attempts=await Promise.allSettled([U(111),U(112)].map(id=>db.query('select * from public.eco_issue_group_voucher($1,$2,$3,$4)',[owner,team,offer,id])));
+  assert.equal(attempts.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal(attempts.filter(x=>x.status==='rejected').length,1);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0);
+  assert.equal((await db.query('select available from public.eco_offers where id=$1',[offer])).rows[0].available,1);
  }finally{await db.close();}
 });
 
