@@ -49,7 +49,7 @@ async function take(page,label){
   await page.getByRole('button',{name:'İncelemeye gönder'}).click();await page.getByText('Kayıt gönderildi.',{exact:false}).waitFor();assert.equal(run.getSubmissions(),1);
   await page.getByRole('button',{name:'Yönetim',exact:true}).first().click();await page.getByText('Atık konumları',{exact:true}).waitFor();
   await page.locator('.spot-admin-photo').click();assert.equal(await page.locator('.photo-dialog').isVisible(),true);await page.locator('.photo-dialog').getByRole('button',{name:'Kapat'}).click();
-  await page.locator('.spot-admin-photo').locator('..').getByRole('button',{name:'Onayla'}).click();assert.equal(run.getApprovals(),1);
+  await Promise.all([page.waitForResponse('**/api/app/moderate-spot'),page.locator('.spot-admin-photo').locator('..').getByRole('button',{name:'Onayla'}).click()]);assert.equal(run.getApprovals(),1);
   await run.context.close();console.log('Map UI passed',viewport.width);
  }
  await browser.close();
