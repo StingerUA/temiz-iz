@@ -1,56 +1,23 @@
-name: Evaluate browser litter model
+name: Prepare local model trial
 on:
   push:
     branches: [work/litter-model-eval-20261105]
 permissions:
   contents: read
 jobs:
-  eval:
+  prepare:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install 'tflite-runtime==2.14.0' 'numpy==1.26.4' 'Pillow>=11.3,<14'
-      - name: Test public litter detector on reference images
-        run: |
-          python - <<'PY'
-          import hashlib, io, json, os, random, tempfile, urllib.request, urllib.error
-          import numpy as np
-          import tflite_runtime.interpreter as tflite
-          from PIL import Image, ImageOps
-          def get(url,limit=20*1024*1024):
-              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TemizIz-model-evaluation/1.0'}),timeout=30) as r:
-                  data=r.read(limit+1)
-              if len(data)>limit: raise ValueError('too_large')
-              return data
-          revision='bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361'
-          url='https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/'+revision+'/Static%20Detection/model/waste.tflite'
-          data=get(url)
-          with tempfile.TemporaryDirectory() as d:
-              path=os.path.join(d,'waste.tflite');open(path,'wb').write(data)
-              interpreter=tflite.Interpreter(model_path=path,num_threads=2)
-              interpreter.allocate_tensors()
-              inp=interpreter.get_input_details()[0]; out=interpreter.get_output_details()
-              print(json.dumps({'model_bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'input':str(inp),'outputs':[str(x) for x in out]}))
-              def run(pic):
-                  img=ImageOps.exif_transpose(pic).convert('RGB').resize((448,448))
-                  x=np.asarray(img).astype(inp['dtype'])[None,...]
-                  interpreter.set_tensor(inp['index'],x);interpreter.invoke()
-                  results=[interpreter.get_tensor(o['index']) for o in out]
-                  return [np.asarray(q).flatten()[:10].tolist() for q in results]
-              print(json.dumps({'uniform_image':run(Image.new('RGB',(448,448),'gray'))}))
-              ann=json.loads(get('https://raw.githubusercontent.com/pedropro/TACO/master/data/annotations.json'))
-              selected=ann['images'][:];random.Random(0).shuffle(selected)
-              examined=0;scores=[];errors=0
-              for item in selected:
-                  if examined>=20 or errors>=30: break
-                  photo=item.get('flickr_url') or item.get('coco_url')
-                  if not photo: continue
-                  try:
-                      with Image.open(io.BytesIO(get(photo,12*1024*1024))) as img: output=run(img)
-                      examined+=1;scores.append(max(output[2]) if output[2] else 0)
-                  except Exception as e:
-                      errors+=1
-              print(json.dumps({'taco_photos_examined':examined,'any_score_above_0_20':sum(x>=0.20 for x in scores),'any_score_above_0_35':sum(x>=0.35 for x in scores),'any_score_above_0_40':sum(x>=0.40 for x in scores),'scores':scores,'download_errors':errors,'note':'Small convenience sample. Training overlap unknown; not a production accuracy estimate.'}))
-          PY
+          python-version: '3.12'
+      - run: |
+          mkdir -p /tmp/model-trial
+          python -m pip download --no-deps --only-binary=:all: 'ai-edge-litert==2.3.0' -d /tmp/model-trial
+          curl --fail --location --silent --show-error 'https://raw.githubusercontent.com/NSTiwari/TFJS-TFLite-Object-Detection/bdcd4fa2440ff5e680fbf9a6136fb9dc6176e361/Static%20Detection/model/waste.tflite' -o /tmp/model-trial/waste.tflite
+          echo 'f3cfdcef96154b77eccfe3a71181f77f2599dd34d91bbda83702b55d1ee81869  /tmp/model-trial/waste.tflite' | sha256sum -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-model-trial
+          path: /tmp/model-trial/
+          retention-days: 1
