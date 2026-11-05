@@ -15,8 +15,6 @@ jobs:
           node-version: '22'
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
-      - name: Generate migration stub with Supabase CLI
-        run: npx --yes supabase@2.81.3 migration new market_groups
       - name: Test transactions and access control
         run: node --test tests/market-db.test.mjs tests/market-api.test.mjs tests/geo.test.mjs tests/geo-db.test.mjs tests/litter-spots.test.mjs tests/litter-spots-api.test.mjs tests/api.test.mjs tests/photo-fingerprint.test.mjs tests/gateway.test.mjs tests/pilot-builder.test.mjs
       - name: Build pilot
