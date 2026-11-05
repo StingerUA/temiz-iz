@@ -12,7 +12,7 @@ async function setup(){
  create function extensions.gen_random_bytes(n integer) returns bytea language sql immutable as $$select decode(repeat('ab',n),'hex')$$;
  create function extensions.hmac(data bytea,key bytea,algorithm text) returns bytea language sql immutable as $$select sha256(data||key)$$;
  create function extensions.digest(data text,algorithm text) returns bytea language sql immutable as $$select sha256(convert_to(data,'utf8'))$$;`);
- for(const f of ['supabase/migrations/20261102153647_eco_foundation.sql','supabase/migrations/20261102163619_voucher_code_recovery.sql','supabase/migrations/20261102163830_user_balance.sql','market-migration-draft.sql'])await db.exec(await readFile(new URL('../'+f,import.meta.url),'utf8'));
+ for(const f of ['supabase/migrations/20261102153647_eco_foundation.sql','supabase/migrations/20261102163619_voucher_code_recovery.sql','supabase/migrations/20261102163830_user_balance.sql','supabase/migrations/20261105172000_market_groups.sql'])await db.exec(await readFile(new URL('../'+f,import.meta.url),'utf8'));
  for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
  for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
  await db.query("insert into public.eco_partners(id,owner_id,name,city,status) values($1,$2,'Shop','Adana','approved')",[partnerId,partner]);
