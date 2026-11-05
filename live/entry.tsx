@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Leaf,Home,Camera,ScanLine,Gift,Store,ShieldCheck,LogOut,X,Maximize2,MapPin,Users,Sparkles} from 'lucide-react';
+import {Leaf,Home,Camera,ScanLine,Gift,Store,ShieldCheck,LogOut,X,Maximize2,MapPin,Users,Sparkles,Settings,LogIn} from 'lucide-react';
 import '../app/globals.css';
 import './live.css';
 import {type CameraText} from './camera';
@@ -10,9 +10,10 @@ import {LitterMap,AdminSpots} from './LitterMap';
 import {CleanupForm} from './CleanupForm';
 import {geoText,type WasteType} from './LocationPicker';
 import {Marketplace,ProductEditor,GroupPanel,InviteFriends,type Offer,type Voucher,type Group,type Invitation} from './Marketplace';
+import {GuestHome,GuestGate,GuestMap,SiteSettings} from './GuestExperience';
 
 type Lang='tr'|'ru'|'en';
-type View='home'|'cleanup'|'map'|'review'|'rewards'|'groups'|'partner'|'admin';
+type View='home'|'cleanup'|'map'|'review'|'rewards'|'groups'|'partner'|'admin'|'settings';
 type Profile={user_id:string;display_name:string;city:string;is_admin:boolean};
 type Report={id:string;city:string;claimed_count:number;approved_count?:number;status:string;ai_status:string;ai_suggestions?:{name:string;score:number}[];votes?:{choice:string}[];waste_type?:WasteType|null;latitude?:number|null;longitude?:number|null};
 type Partner={id:string;name:string;city:string;status:string};
@@ -73,8 +74,13 @@ async function appRequest(path:string,options:RequestInit={}) {
 const post=(path:string,body:unknown)=>appRequest(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 
 function App(){
- const [lang,setLang]=useState<Lang>('tr'),t=copy[lang];
- const [stage,setStage]=useState<'loading'|'auth'|'profile'|'ready'>('loading'),[signup,setSignup]=useState(false);
+ const pref=(key:string,fallback:string)=>{try{return localStorage.getItem(key)||fallback;}catch{return fallback;}};
+ const [lang,setLang]=useState<Lang>(()=>['tr','ru','en'].includes(pref('temiz-ui-language','tr'))?pref('temiz-ui-language','tr') as Lang:'tr'),t=copy[lang];
+ const [preferredCity,setPreferredCity]=useState(()=>cities.includes(pref('temiz-ui-city','Adana'))?pref('temiz-ui-city','Adana'):'Adana');
+ const [celebrations,setCelebrations]=useState(()=>pref('temiz-ui-celebrations','on')!=='off');
+ const [reduceMotion,setReduceMotion]=useState(()=>pref('temiz-ui-reduce-motion','off')==='on');
+ const [publicOffersError,setPublicOffersError]=useState(false);
+ const [stage,setStage]=useState<'loading'|'guest'|'auth'|'profile'|'ready'>('loading'),[signup,setSignup]=useState(false);
  const [profile,setProfile]=useState<Profile|null>(null),[balance,setBalance]=useState(0),[view,setView]=useState<View>('home');
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[city,setCity]=useState('Adana');
  const [reports,setReports]=useState<Report[]>([]),[queue,setQueue]=useState<Report[]>([]),[adminReports,setAdminReports]=useState<Report[]>([]),[partners,setPartners]=useState<Partner[]>([]);
@@ -102,7 +108,35 @@ function App(){
   if(p.is_admin){const [ar,ap]=await Promise.all([appRequest('/admin/reports'),appRequest('/admin/partners')]);setAdminReports(ar.reports as Report[]);setPartners(ap.partners as Partner[]);}
   setStage('ready');
  },[]);
- useEffect(()=>{mounted.current=true;load().catch(()=>{if(mounted.current)setStage('auth');});return()=>{mounted.current=false;};},[load]);
+ useEffect(()=>{try{
+  localStorage.setItem('temiz-ui-language',lang);
+  localStorage.setItem('temiz-ui-city',preferredCity);
+  localStorage.setItem('temiz-ui-celebrations',celebrations?'on':'off');
+  localStorage.setItem('temiz-ui-reduce-motion',reduceMotion?'on':'off');
+ }catch{}document.documentElement.dataset.reduceMotion=reduceMotion?'on':'off';},[lang,preferredCity,celebrations,reduceMotion]);
+ useEffect(()=>{
+  if(stage!=='guest')return;
+  let active=true;
+  fetch('/api/public/offers',{credentials:'omit',cache:'no-store'})
+   .then(async r=>{if(!r.ok)throw new Error('catalog');return r.json();})
+   .then(result=>{if(active){setOffers(Array.isArray(result.offers)?result.offers:[]);setPublicOffersError(false);}})
+   .catch(()=>{if(active)setPublicOffersError(true);});
+  return()=>{active=false;};
+ },[stage]);
+ const openAuth=(register=false)=>{setSignup(register);setMessage('');setAuthError(false);setStage('auth');};
+
+ useEffect(()=>{
+  mounted.current=true;
+  const begin=async()=>{
+   try{
+    const session=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});
+    if(session.ok || (session.status===401&&await refreshSession())){await load();return;}
+   }catch{}
+   if(mounted.current)setStage(authError?'auth':'guest');
+  };
+  void begin();
+  return()=>{mounted.current=false;};
+ },[load]);
  useEffect(()=>{if(view==='cleanup'&&stage==='ready')setCleanupOpened(true);},[view,stage]);
  useEffect(()=>{if(stage==='ready'&&pendingGroup&&!group)setView('groups');},[stage,pendingGroup,group]);
  useEffect(()=>{
@@ -122,6 +156,7 @@ function App(){
   return()=>{current=false;window.removeEventListener('focus',check);};
  },[stage]);
  useEffect(()=>{if(authError)window.history.replaceState(null,'',window.location.pathname);},[authError]);
+ useEffect(()=>{if(stage!=='auth')return;const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'){setStage('guest');setMessage('');}};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[stage]);
  useEffect(()=>{
   const dialog=photoDialog.current;
   if(openPhoto&&dialog&&!dialog.open)dialog.showModal();
@@ -142,7 +177,7 @@ function App(){
   }catch{setBusy(false);setAuthError(true);}
  }
  async function dismissEarned(){const item=notifications[0];if(!item)return;try{await post('/notification-read',{id:item.id});setNotifications(old=>old.filter(n=>n.id!==item.id));}catch{setMessage(t.error);}}
- async function logout(){await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});setProfile(null);setGroup(null);setInvitation(null);setNotifications([]);setStage('auth');setPassword('');setCleanupOpened(false);setView('home');}
+ async function logout(){await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{Origin:window.location.origin}});setProfile(null);setGroup(null);setInvitation(null);setNotifications([]);setBalance(0);setReports([]);setVouchers([]);setStage('guest');setPassword('');setCleanupOpened(false);setView('home');}
  const language=<label className="language"><span className="sr-only">Language</span><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="tr">TR</option><option value="ru">RU</option><option value="en">EN</option></select></label>;
  const cityInput=<select value={city} onChange={e=>setCity(e.target.value)}>{cities.map(c=><option key={c}>{c}</option>)}</select>;
  if(stage==='loading')return <main className="live-center">{t.processing}</main>;
