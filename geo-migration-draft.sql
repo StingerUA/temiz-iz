@@ -20,7 +20,7 @@ begin
   if p_type is null or p_type not in ('plastic','glass','metal','paper','mixed','other')
      or p_lat is null or p_lat not between -90 and 90 or p_lng is null or p_lng not between -180 and 180
      or p_geo is null or jsonb_typeof(p_geo)<>'object' or pg_column_size(p_geo)>8192
-     or case when jsonb_typeof(p_geo->'photos')='array' then jsonb_array_length(p_geo->'photos') else -1 end<>3
+     or (case when jsonb_typeof(p_geo->'photos')='array' then jsonb_array_length(p_geo->'photos') else -1 end)<>3
   then raise exception 'invalid_location'; end if;
   select * into result from public.eco_create_report_with_hashes(p_actor,p_nonce,p_city,p_count,p_file_ids,p_media_types,p_hashes);
   if result.created then
@@ -48,7 +48,7 @@ language plpgsql security invoker set search_path=pg_catalog,public as $$
 declare result record; previous public.eco_litter_spots%rowtype;
 begin
   if p_geo is null or jsonb_typeof(p_geo)<>'object' or pg_column_size(p_geo)>8192
-     or case when jsonb_typeof(p_geo->'photos')='array' then jsonb_array_length(p_geo->'photos') else -1 end<>1
+     or (case when jsonb_typeof(p_geo->'photos')='array' then jsonb_array_length(p_geo->'photos') else -1 end)<>1
   then raise exception 'invalid_location'; end if;
   select * into result from public.eco_create_litter_spot(p_actor,p_nonce,p_city,p_lat,p_lng,p_waste_type,p_count,p_file_id,p_media_type,p_hash);
   if result.created then
