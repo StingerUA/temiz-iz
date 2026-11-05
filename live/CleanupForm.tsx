@@ -4,6 +4,7 @@ import {CameraDialog,type CameraText} from './camera';
 import {analysePhoto} from './analyse';
 import {geoText,LocationPicker,useLocationSelection,wasteTypes,type Lang,type WasteType} from './LocationPicker';
 import {correctionAllowed,type CaptureFix} from './geo';
+import {PROVINCE_NAMES} from './provinces';
 
 type Request=(path:string,options?:RequestInit)=>Promise<Record<string,unknown>>;
 type Copy={cleanup:string;aiNote:string;before:string;after:string;disposal:string;city:string;count:string;submit:string;processing:string;error:string};
@@ -46,7 +47,7 @@ export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,r
    <LocationPicker lang={lang} geo={geo} photos={fixes}/>
    {!locationReady&&!geo.loading&&<p className="field-hint">{g.noLocation}</p>}
    <div className="upload-grid">{(['before','after','disposal'] as const).map((kind,i)=><UploadPhoto key={kind} photo={photos[i]} label={t[kind]} take={photoText.take} change={photoText.change} disabled={!locationReady||busy} onOpen={()=>setSlot(i)}/>)}</div>
-   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{['Adana','Aydın','İzmir'].map(c=><option key={c}>{c}</option>)}</select></label>
+   <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{PROVINCE_NAMES.map(c=><option key={c}>{c}</option>)}</select></label>
    <div className="spot-coordinates"><label className="field"><span>{g.wasteType}</span><select value={wasteType} onChange={e=>setWasteType(e.target.value as WasteType)}>{wasteTypes.map(x=><option key={x} value={x}>{g[x]}</option>)}</select></label>
     <label className="field"><span>{t.count}</span><input type="number" min="1" max="100" required value={count} onChange={e=>setCount(Number(e.target.value))}/></label></div>
    <label className="check-line"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/>{g.geoConsent}</label>
