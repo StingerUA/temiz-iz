@@ -9,7 +9,7 @@ test('insights uses verified identity and restricts visibility payload',async()=
 });
 test('AI service validates an authenticated user and enforces the database quota',async()=>{
  const original=globalThis.fetch;let calls=0;globalThis.fetch=async(url,options)=>{assert.match(String(url),/eco-insights\/ai-claim$/);return new Response('{}',{status:options.headers.Authorization==='Bearer valid.token'?200:401});};
- try{const env={SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',AI:{run:async(model,args)=>{calls++;assert.equal(model,'@cf/meta/llama-3.1-8b-instruct-fp8');assert.equal(args.max_tokens,240);return {response:'Merhaba!'};}}};
+ try{const env={SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',AI:{run:async(model,args)=>{calls++;assert.equal(model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');assert.equal(args.max_tokens,240);return {response:'Merhaba!'};}}};
  const req=auth=>new Request('https://ai.example/',{method:'POST',headers:{Authorization:auth,apikey:'sb_publishable_test','Content-Type':'application/json'},body:JSON.stringify({message:'Merhaba',language:'tr'})});
  assert.equal((await worker.fetch(req('Bearer wrong'),env)).status,401);assert.equal(calls,0);const r=await worker.fetch(req('Bearer valid.token'),env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{answer:'Merhaba!'});assert.equal(calls,1);
  }finally{globalThis.fetch=original;}

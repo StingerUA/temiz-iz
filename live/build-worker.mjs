@@ -16,6 +16,7 @@ for(const file of await readdir(resolve(root,'assets'))){
 }
 const html=await readFile(resolve(root,'live/index.html'),'utf8');
 const source=`import {createGateway} from './gateway.mjs';
+import {handleAssistant} from './assistant-handler.mjs';
 const ASSETS=${JSON.stringify(assets)},HTML=${JSON.stringify(html)},EXPECTED=${JSON.stringify(hash||'')},PUBLIC_PILOT=${JSON.stringify(publicPilot)};
 const gateway=createGateway({SUPABASE_URL:'https://uqgeyeqoyoopikhjtgxi.supabase.co',SUPABASE_PUBLISHABLE_KEY:${JSON.stringify(key)}});
 const headers={'X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
@@ -24,7 +25,7 @@ async function valid(token){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
  let diff=0;for(let i=0;i<bytes.length;i++)diff|=bytes[i]^parseInt(EXPECTED.slice(i*2,i*2+2),16);return diff===0;
 }
-export default {async fetch(req){
+export default {async fetch(req,env={}){
  const u=new URL(req.url),link=u.searchParams.get('preview');
  if(!PUBLIC_PILOT){
   if(req.method==='GET'&&link&&await valid(link))return new Response(null,{status:303,headers:{...headers,'Cache-Control':'no-store','Location':'/','Set-Cookie':'temiz_stage='+link+'; Path=/; Max-Age=86400; Secure; HttpOnly; SameSite=Lax'}});
@@ -34,6 +35,9 @@ export default {async fetch(req){
  if(u.pathname.startsWith('/api/')||u.pathname==='/auth/callback'){
   const enabled=PUBLIC_PILOT;
   if(!enabled)return new Response(JSON.stringify({error:'not_ready'}),{status:503,headers:{...headers,'Content-Type':'application/json','Cache-Control':'no-store'}});
+  if(u.pathname==='/api/assistant'||u.pathname==='/api/assistant-status'){
+   return (await handleAssistant(req,{...env,TEMIZ_SUPABASE_PUBLISHABLE_KEY:${JSON.stringify(key)}},headers))||new Response('Not found',{status:404,headers});
+  }
   return (await gateway(req))||new Response('Not found',{status:404,headers});
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Method not allowed',{status:405,headers});
@@ -43,4 +47,5 @@ export default {async fetch(req){
  return new Response('Not found',{status:404,headers});
 }};`;
 await copyFile(resolve('live/gateway.mjs'),resolve(root,'gateway.mjs'));
+await copyFile(resolve('live/assistant-handler.mjs'),resolve(root,'assistant-handler.mjs'));
 await writeFile(resolve(root,'worker.mjs'),source);
