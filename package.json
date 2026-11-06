@@ -11,7 +11,9 @@
     "build": "node scripts/run-framework.mjs build",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "dev:live": "node --env-file-if-exists=.dev.vars node_modules/vite/bin/vite.js --config live/vite.config.ts",
+    "build:sites": "node live/build-sites.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -41,6 +43,7 @@
     "recharts": "^3.8.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "3.6.0",
+    "three": "0.180.0",
     "vaul": "^1.1.2",
     "zod": "^3.25.76"
   },
