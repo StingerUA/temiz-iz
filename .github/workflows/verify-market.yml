@@ -1,7 +1,7 @@
 name: Verify TEMIZ market and group journeys
 on:
   push:
-    branches: [main, work/temiz-header-brand-assets-20261106]
+    branches: [main, fix/sidebar-logo-globe-outline-20261106]
   pull_request:
     branches: [main]
   workflow_dispatch:
