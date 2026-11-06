@@ -4,8 +4,8 @@ import {Leaf,Home,Camera,ScanLine,Gift,Store,ShieldCheck,LogOut,X,Maximize2,MapP
 import '../app/globals.css';
 import './live.css';
 import {type CameraText} from './camera';
-import logo from './temiz-logo.webp';
-import brandIcon from './favicon.png';
+import brandSymbol from './temiz-favicon.webp';
+import brandWordmark from './temiz-wordmark.webp';
 import {LitterMap,AdminSpots} from './LitterMap';
 import {CleanupForm} from './CleanupForm';
 import {geoText,type WasteType} from './LocationPicker';
@@ -58,7 +58,7 @@ const cameraCopy:Record<Lang,CameraText>={
  en:{title:'Camera',hint:'Show the litter clearly; keep faces and licence plates out of frame.',capture:'Take photo',close:'Close',starting:'Opening camera…',denied:'Camera access was denied. Allow it in your browser settings and try again.',unavailable:'No camera was found or it is unavailable in this browser.',failed:'The camera could not be used. Close this window and try again.'}
 };
 
-function Brand(){return <div className="live-brand"><img src={logo} alt="Temiz İz"/></div>;}
+function Brand(){return <div className="live-brand"><img src={brandSymbol} alt="TEMİZ İZ"/></div>;}
 
 async function refreshSession(){return (await fetch('/api/auth/refresh',{method:'POST',credentials:'same-origin'})).ok;}
 async function appRequest(path:string,options:RequestInit={}) {
@@ -207,7 +207,7 @@ function App(){
   return <div className="evidence" key={kind}><button className="photo-open" type="button" aria-label={photoCopy[lang].view+': '+t[kind]} onClick={()=>setOpenPhoto({src,label:t[kind]})}><img src={src} alt=""/><span className="photo-expand" aria-hidden="true"><Maximize2 size={16}/></span></button><span>{t[kind]}</span></div>;
  })}</div>;
  const decide=(report:Report,verdict:'approved'|'rejected')=>act(async()=>{await post('/moderate-report',{report_id:report.id,verdict,count:verdict==='rejected'?0:(approvedCounts[report.id]??report.claimed_count)});await load();});
- return <div className="app-shell"><aside className="sidebar"><Brand/><div className="sidebar-label">TEMİZ İZ</div><nav className="side-nav">{tabs.map(({id,label,Icon})=><button className={'nav-item '+(view===id?'active':'')} key={id} onClick={()=>setView(id)}><Icon size={19}/><span>{label}</span></button>)}</nav>{guest?<button className="nav-item live-logout" onClick={()=>openAuth(false)}><LogIn size={18}/>{t.login}</button>:<button className="nav-item live-logout" onClick={()=>void logout()}><LogOut size={18}/>{t.logout}</button>}</aside><div className="page-area"><header className="topbar"><div className="top-title"><span className="top-logo"><img src={brandIcon} alt="Temiz İz"/></span><span>{tabs.find(x=>x.id===view)?.label}</span></div><div className="top-actions">{language}{guest?<button type="button" className="guest-top-login" onClick={()=>openAuth(false)}><LogIn size={16}/>{t.login}</button>:<><button className="live-mobile-logout" aria-label={t.logout} title={t.logout} onClick={()=>void logout()}><LogOut size={18}/></button><button type="button" className="avatar-link" aria-label={({tr:'Profilim',ru:'Мой профиль',en:'My profile'} as const)[lang]} onClick={()=>setView('profile')}><UserAvatar profile={profile!}/></button></>}</div></header><main className="page-content">{message&&<div className="toast" role="status"><span>{message}</span><button onClick={()=>setMessage('')}>×</button></div>}
+ return <div className="app-shell"><aside className="sidebar"><Brand/><div className="sidebar-label">TEMİZ İZ</div><nav className="side-nav">{tabs.map(({id,label,Icon})=><button className={'nav-item '+(view===id?'active':'')} key={id} onClick={()=>setView(id)}><Icon size={19}/><span>{label}</span></button>)}</nav>{guest?<button className="nav-item live-logout" onClick={()=>openAuth(false)}><LogIn size={18}/>{t.login}</button>:<button className="nav-item live-logout" onClick={()=>void logout()}><LogOut size={18}/>{t.logout}</button>}</aside><div className="page-area"><header className="topbar"><div className="top-title"><span className="top-logo"><img src={brandSymbol} alt="TEMİZ İZ"/></span><span className="top-mobile-wordmark"><img src={brandWordmark} alt="TEMIZ"/></span><span className="top-page-label">{tabs.find(x=>x.id===view)?.label}</span></div><div className="top-center-wordmark"><img src={brandWordmark} alt="TEMIZ"/></div><div className="top-actions">{language}{guest?<button type="button" className="guest-top-login" onClick={()=>openAuth(false)}><LogIn size={16}/>{t.login}</button>:<><button className="live-mobile-logout" aria-label={t.logout} title={t.logout} onClick={()=>void logout()}><LogOut size={18}/></button><button type="button" className="avatar-link" aria-label={({tr:'Profilim',ru:'Мой профиль',en:'My profile'} as const)[lang]} onClick={()=>setView('profile')}><UserAvatar profile={profile!}/></button></>}</div></header><main className="page-content">{message&&<div className="toast" role="status"><span>{message}</span><button onClick={()=>setMessage('')}>×</button></div>}
  {view==='home'&&(guest?
    <GuestHome lang={lang} onMarket={()=>setView('rewards')} onMap={()=>setView('map')} onCleanup={()=>setView('cleanup')} onGroups={()=>setView('groups')}/>:
    <HomeDashboard lang={lang} profile={profile!} balance={balance} reports={reports} onCleanup={()=>setView('cleanup')} onMarket={()=>setView('rewards')} onMap={()=>setView('map')} onGroups={()=>setView('groups')} onProfile={()=>setView('profile')}>
