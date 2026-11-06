@@ -26,7 +26,7 @@ export function HomeDashboard({lang,profile,balance,reports,onCleanup,onMarket,o
       <path d="M35 90 46 97 53 109 48 119 39 115 32 104Z"/>
       <path d="M58 27 67 20 76 28 72 38Z"/>
      </g>
-     <circle cx="100" cy="100" r="91" fill="none" stroke="#fff" strokeWidth="2.5"/>
+     <circle className="redesign-earth-outline" cx="100" cy="100" r="91" fill="none" stroke="#fff" strokeWidth="2.5"/>
     </svg>
    </div><span className="redesign-float float-leaf">🍃</span><span className="redesign-float float-recycle">♻️</span><span className="redesign-float float-spark">✨</span></div>
   </section>
