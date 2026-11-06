@@ -22,6 +22,28 @@ async function run(browser,viewport){
  });
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
  await page.getByRole('heading',{name:/Merhaba, Test/}).waitFor();
+ // User-requested desktop alignment and Earth silhouette: verify rendered
+ // geometry and actual SVG stroke, not only CSS class names.
+ const hero=await page.evaluate(()=>{
+  const icon=document.querySelector('.sidebar .live-brand img');
+  const sidebar=document.querySelector('.sidebar');
+  const svg=document.querySelector('.redesign-earth-svg');
+  const outer=svg?.querySelector('circle:last-child');
+  const rect=(el)=>{const box=el?.getBoundingClientRect();return box?{x:box.x,y:box.y,width:box.width,height:box.height}:null};
+  return {icon:rect(icon),sidebar:rect(sidebar),svg:rect(svg),
+   stroke:outer?.getAttribute('stroke'),strokeWidth:outer?.getAttribute('stroke-width')||outer?.getAttribute('strokeWidth'),
+   emoji:document.querySelector('.redesign-planet')?.textContent||''};
+ });
+ assert.ok(hero.svg&&hero.svg.width>0,'hero globe must render');
+ assert.equal(hero.emoji.includes('🌍'),false,'black-outlined platform emoji must be replaced');
+ assert.equal(hero.stroke,'#fff','globe outline must be white');
+ assert.equal(Number(hero.strokeWidth),2.5,'globe outline must be thin');
+ if(viewport.width>790){
+  assert.ok(hero.icon&&hero.sidebar,'desktop logo and sidebar must exist');
+  const iconCenter=hero.icon.x+hero.icon.width/2,sideCenter=hero.sidebar.x+hero.sidebar.width/2;
+  assert.ok(Math.abs(iconCenter-sideCenter)<2,'sidebar icon should be horizontally centered: '+JSON.stringify(hero));
+ }
+
  assert.equal(await page.getByText('PİLOT',{exact:true}).count(),0);
  assert.equal(await page.getByText('PILOT',{exact:true}).count(),0);
  const profileButton=page.locator('.mobile-nav button').filter({hasText:'Profilim'});
