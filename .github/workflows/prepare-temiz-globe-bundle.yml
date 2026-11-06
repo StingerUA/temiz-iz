@@ -1,0 +1,36 @@
+name: Prepare TEMIZ centered-logo and white-globe release
+on:
+  push:
+    branches: [work/temiz-globe-release-20261106]
+    paths: ['.github/workflows/prepare-temiz-globe-bundle.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Build production site
+        env:
+          TEMIZ_PUBLIC_PILOT: 'true'
+          TEMIZ_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N
+        run: |
+          corepack pnpm exec vite build --config live/vite.config.ts
+          node live/build-worker.mjs
+      - name: Export deployable modules to isolated branch
+        run: |
+          mkdir -p release-payload
+          cp live-dist/worker.mjs live-dist/gateway.mjs release-payload/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add release-payload/worker.mjs release-payload/gateway.mjs
+          git commit -m 'Export TEMIZ globe release [skip ci]'
+          git push origin HEAD:work/temiz-globe-release-20261106
