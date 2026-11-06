@@ -28,7 +28,7 @@ async function run(browser,viewport){
   const icon=document.querySelector('.sidebar .live-brand img');
   const sidebar=document.querySelector('.sidebar');
   const svg=document.querySelector('.redesign-earth-svg');
-  const outer=svg?.querySelector('circle:last-child');
+  const outer=svg?.querySelector('.redesign-earth-outline');
   const rect=(el)=>{const box=el?.getBoundingClientRect();return box?{x:box.x,y:box.y,width:box.width,height:box.height}:null};
   return {icon:rect(icon),sidebar:rect(sidebar),svg:rect(svg),
    stroke:outer?.getAttribute('stroke'),strokeWidth:outer?.getAttribute('stroke-width')||outer?.getAttribute('strokeWidth'),
