@@ -1,3 +1,4 @@
+import {newRequestId} from './request-id.mjs';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Camera} from 'lucide-react';
 import {CameraDialog,type CameraText} from './camera';
@@ -30,7 +31,7 @@ export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,r
   e.preventDefault();if(busy||photos.some(p=>!p)||!consent||!locationReady||!geo.selected||!geo.origin)return;
   setBusy(true);setMessage('');
   const signature=JSON.stringify({userId,city,wasteType,count,selected:geo.selected,origin:geo.origin,photos:photos.map(p=>p!.fix)});
-  if(attempt.current?.signature!==signature)attempt.current={signature,nonce:crypto.randomUUID()};
+  if(attempt.current?.signature!==signature)attempt.current={signature,nonce:newRequestId()};
   const nonce=attempt.current.nonce;
   try{
    const ai=await analysePhoto(photos[0]!.file);const form=new FormData();

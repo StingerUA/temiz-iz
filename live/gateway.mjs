@@ -168,7 +168,8 @@ export function createGateway(config,http=fetch) {
     const token=jar['__Host-ti_access'];if(!validToken(token))return json({error:'not_signed_in'},401);
     const suffix=path.slice('/api/app'.length);
     if(!/^\/[a-z0-9/-]+$/i.test(suffix))return json({error:'not_found'},404);
-    const destination=new URL(`${base}/functions/v1/eco-api${suffix}`);
+    const insights=/^\/(?:insights|ranking-(?:week|month)-(?:world|tr)|ranking-visibility|ai-claim)$/.test(suffix);
+    const destination=new URL(`${base}/functions/v1/${insights?'eco-insights':'eco-api'}${suffix}`);
     if(suffix.startsWith('/photo/') && target.searchParams.has('kind')) destination.searchParams.set('kind',target.searchParams.get('kind'));
     const headers=new Headers({apikey:key,Authorization:`Bearer ${token}`});
     const type=req.headers.get('Content-Type');if(type)headers.set('Content-Type',type);

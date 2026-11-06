@@ -1,3 +1,4 @@
+import {newRequestId} from './request-id.mjs';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -70,7 +71,7 @@ export function LitterMap({lang,defaultCity,userId,request,cameraText,onOpenPhot
   e.preventDefault();if(busy||!photo||!photoFix||!geo.origin||!geo.selected||check!=='ready'||!coordinatesOk||!consent)return;
   setBusy(true);setMessage('');
   const signature=JSON.stringify({userId,city,wasteType,count,selected:geo.selected,origin:geo.origin,photo:photoFix});
-  if(attempt.current?.signature!==signature)attempt.current={signature,nonce:crypto.randomUUID()};
+  if(attempt.current?.signature!==signature)attempt.current={signature,nonce:newRequestId()};
   const nonce=attempt.current.nonce;
   const form=new FormData();form.set('nonce',nonce);form.set('city',city);form.set('latitude',String(latitude));form.set('longitude',String(longitude));form.set('waste_type',wasteType);form.set('count',String(count));form.set('consent','true');form.set('photo',photo);form.set('location',JSON.stringify({selected:geo.selected,origin:geo.origin,photos:[photoFix]}));
   try{
