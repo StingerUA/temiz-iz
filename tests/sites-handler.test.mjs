@@ -22,11 +22,11 @@ test('private deployment enables real APIs while enforcing sessions and same-ori
  assert.equal((await handle(new Request('https://site.example/api/auth/session'))).status,503);
 });
 test('AI gateway checks origin and forwards only the session and question',async()=>{
- const seen=[];const handle=createSiteHandler({html:'ok',assets:{}},async(url,options)=>{seen.push({url:String(url),options});if(String(url).startsWith('https://temiz-iz-ai-helper.'))return Response.json({answer:'Answer'});throw Error('unexpected');});
- const env={TEMIZ_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',TEMIZ_AI_ENABLED:'true'};
+ const seen=[];const handle=createSiteHandler({html:'ok',assets:{}});
+ const env={TEMIZ_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',TEMIZ_AI_ENABLED:'true',TEMIZ_AI_HELPER:{fetch:async(url,options)=>{seen.push({url:String(url),options});return Response.json({answer:'Answer'});}}};
  const make=(origin,cookie='__Host-ti_access=ey.example.token')=>new Request('https://site.example/api/assistant',{method:'POST',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({message:'What is recycling?',language:'en'})});
  assert.equal((await handle(make('https://evil.example'),env)).status,403);assert.equal((await handle(make('https://site.example',''),env)).status,401);assert.equal(seen.length,0);
- const r=await handle(make('https://site.example'),env);assert.equal(r.status,200);assert.equal((await r.json()).answer,'Answer');assert.equal(seen.length,1);assert.equal(JSON.parse(seen[0].options.body).message,'What is recycling?');assert.equal(seen[0].options.headers.Authorization,'Bearer ey.example.token');assert.ok(!seen[0].options.headers.Cookie);
+ const r=await handle(make('https://site.example'),env);assert.equal(r.status,200);assert.equal((await r.json()).answer,'Answer');assert.equal(seen.length,1);assert.equal(seen[0].url,'https://temiz-ai.internal/');assert.equal(JSON.parse(seen[0].options.body).message,'What is recycling?');assert.equal(seen[0].options.headers.Authorization,'Bearer ey.example.token');assert.ok(!seen[0].options.headers.Cookie);
 });
 test('AI capabilities are reported as disabled until explicitly enabled',async()=>{
  const handle=createSiteHandler({html:'ok',assets:{}});const r=await handle(new Request('https://site.example/api/assistant-status'),{TEMIZ_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test'});assert.deepEqual(await r.json(),{available:false});

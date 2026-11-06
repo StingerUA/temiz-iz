@@ -15,6 +15,7 @@ test('pilot build enables auth while default staging remains protected and disab
   await mkdir(join(dir,'live-dist','assets'),{recursive:true});
   await copyFile(resolve('live/build-worker.mjs'),join(dir,'live/build-worker.mjs'));
   await copyFile(resolve('live/gateway.mjs'),join(dir,'live/gateway.mjs'));
+  await copyFile(resolve('live/assistant-handler.mjs'),join(dir,'live/assistant-handler.mjs'));
   await writeFile(join(dir,'live-dist','live','index.html'),'<html>Pilot</html>');
   await writeFile(join(dir,'live-dist','assets','test.js'),'console.log("pilot");');
   const base={...process.env,TEMIZ_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test'};
@@ -23,6 +24,13 @@ test('pilot build enables auth while default staging remains protected and disab
   assert.equal((await publicWorker.fetch(new Request('https://app.example/'))).status,200);
   assert.equal((await publicWorker.fetch(new Request('https://app.example/api/auth/session'))).status,401);
   assert.equal((await publicWorker.fetch(new Request('https://app.example/api/auth/signup',{method:'POST'}))).status,403);
+  const disabled=await publicWorker.fetch(new Request('https://app.example/api/assistant-status'));assert.deepEqual(await disabled.json(),{available:false});
+  let calls=0;const aiEnv={TEMIZ_AI_ENABLED:'true',TEMIZ_AI_HELPER:{fetch:async()=>{calls++;return Response.json({answer:'ok'});}}};
+  assert.deepEqual(await (await publicWorker.fetch(new Request('https://app.example/api/assistant-status'),aiEnv)).json(),{available:true});
+  const aiRequest=(origin,cookie)=>new Request('https://app.example/api/assistant',{method:'POST',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({message:'How can I recycle?',language:'en'})});
+  assert.equal((await publicWorker.fetch(aiRequest('https://other.example','__Host-ti_access=test.jwt.token'),aiEnv)).status,403);
+  assert.equal((await publicWorker.fetch(aiRequest('https://app.example',''),aiEnv)).status,401);
+  assert.equal((await publicWorker.fetch(aiRequest('https://app.example','__Host-ti_access=test.jwt.token'),aiEnv)).status,200);assert.equal(calls,1);
 
   const token='a'.repeat(43), hash=createHash('sha256').update(token).digest('hex');
   execFileSync(process.execPath,['live/build-worker.mjs'],{cwd:dir,env:{...base,TEMIZ_PUBLIC_PILOT:'false',TEMIZ_STAGING_HASH:hash}});

@@ -12,9 +12,10 @@ for(const file of await readdir('live-dist/assets')) {
 }
 const html=await readFile('live-dist/live/index.html','utf8');
 const gateway=(await readFile('live/gateway.mjs','utf8')).replace('export function createGateway','function createGateway');
-const handler=(await readFile('live/sites-handler.mjs','utf8')).replace("import {createGateway} from './gateway.mjs';",'').replace('export const siteHeaders','const siteHeaders').replace('export function createSiteHandler','function createSiteHandler');
+const assistant=(await readFile('live/assistant-handler.mjs','utf8')).replace('export async function handleAssistant','async function handleAssistant');
+const handler=(await readFile('live/sites-handler.mjs','utf8')).replace("import {createGateway} from './gateway.mjs';",'').replace("import {handleAssistant} from './assistant-handler.mjs';",'').replace('export const siteHeaders','const siteHeaders').replace('export function createSiteHandler','function createSiteHandler');
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
-await writeFile('dist/server/index.js',gateway+'\n'+handler+'\nconst handle=createSiteHandler('+JSON.stringify({html,assets})+');\nexport default {fetch:handle};\n');
+await writeFile('dist/server/index.js',gateway+'\n'+assistant+'\n'+handler+'\nconst handle=createSiteHandler('+JSON.stringify({html,assets})+');\nexport default {fetch:handle};\n');
 await writeFile('dist/.openai/hosting.json',await readFile('.openai/hosting.json'));
 console.log('Private TEMİZ Worker built from the current live application.');
