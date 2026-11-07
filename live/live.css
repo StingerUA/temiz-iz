@@ -470,7 +470,7 @@ body{background:var(--ti-mist);color:var(--ti-text)}
 .desktop-banner-art{display:none}
 @media(min-width:791px){
  .profile-photo-note{display:none}
- .profile-hero.has-desktop-art{min-height:220px;aspect-ratio:2048/469;background-color:#08401b;isolation:isolate}
+ .profile-hero.has-desktop-art{min-height:220px;aspect-ratio:2048/469;background:#08401b;isolation:isolate}
  .profile-hero.has-desktop-art>.desktop-banner-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;z-index:0}
  .profile-hero.has-desktop-art>.profile-hero-decoration{display:none}
  .profile-hero.has-desktop-art>.profile-hero-main{position:relative;z-index:1}
