@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "temiz-iz-app",
+  "main": "./live-dist/worker.mjs",
+  "compatibility_date": "2026-11-02",
+  "workers_dev": true,
+  "services": [
+    { "binding": "TEMIZ_AI_HELPER", "service": "temiz-iz-ai-helper" }
+  ],
+  "vars": {
+    "TEMIZ_AI_ENABLED": "true"
+  }
+}
