@@ -5,6 +5,7 @@ const json=(r,body,status=200)=>r.fulfill({status,contentType:'application/json'
 const insight={opted_in:true,country:'TR',streak_days:3,best_streak_days:5,approved_reports:3,approved_items:14,review_count:5,periods:{day:{items:2,reports:1,earned_halfpoints:5,reviews:1},week:{items:9,reports:2,earned_halfpoints:25,reviews:3},month:{items:14,reports:3,earned_halfpoints:40,reviews:5}}};
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:740}}),page=await context.newPage();
+ insight.approved_items=14;
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:true}));
  await page.route('**/api/assistant',r=>{
@@ -28,15 +29,22 @@ async function run(browser,width){
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
  await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.getByRole('heading',{name:'Günlük görevler',exact:true}).first().waitFor();
- assert.equal(await page.locator('.mobile-nav').count(),0,'bottom mobile bar must be removed');
+ assert.equal(await page.locator('.mobile-nav').isVisible(),true,'four shortcut bottom dock must be visible');
+ assert.deepEqual(await page.locator('.mobile-nav button').allInnerTexts(),['Ana sayfa','Harita','Temizlik','Market'],'bottom dock contains exactly the four requested shortcuts');
+ assert.equal(await page.locator('.mobile-nav button').count(),4);
  assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true);
  assert.equal(await page.locator('.ai-fab').isVisible(),true,'AI button must be fixed on home');
  await page.locator('.mobile-menu-toggle').click();
  await page.locator('#temiz-mobile-menu').waitFor();
  assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').count(),1);
- assert.deepEqual((await page.locator('#temiz-mobile-menu .mobile-menu-link').allInnerTexts()).slice(0,4),['Ana sayfa','Temizlik','Harita','Sıralama']);
+ assert.deepEqual((await page.locator('#temiz-mobile-menu .mobile-menu-link').allInnerTexts()).slice(0,4),['Sıralama','Gruplar','İncele','İşletmeler']);
+ assert.equal(await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Market',exact:true}).count(),0,'Market should not be repeated in menu');
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#temiz-mobile-menu').count(),0,'Escape should close drawer');
+ await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
+ await page.locator('.market-page').waitFor();
+ await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
+ await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.locator('.top-actions .avatar-link').click();
  await page.locator('.profile-hero h1').getByText('QA Tester').waitFor();
  assert.equal(await page.locator('.profile-impact,.impact-terminal,.ranking-table').count(),0,'profile must not duplicate leaderboard');
@@ -49,6 +57,12 @@ async function run(browser,width){
  await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Sıralama',exact:true}).click();
  await page.locator('.impact-terminal-table').waitFor();
  assert.match(await page.locator('.impact-terminal-table').innerText(),/14/,'verified aggregate items shown in impact tracker');
+ insight.approved_items=0;
+ await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
+ await page.locator('.mobile-menu-toggle').click();
+ await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Sıralama',exact:true}).click();
+ await page.getByText('Tohum',{exact:true}).waitFor();
+ assert.equal(await page.locator('.eco-level-icon.seed-leaf svg').count(),1,'Tohum displays a green leaf, not the former star');
  const fixedBefore=await page.locator('.ai-fab').boundingBox();
  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
  await page.waitForTimeout(120);
