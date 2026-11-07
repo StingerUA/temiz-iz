@@ -42,6 +42,7 @@ jobs:
           node tests/guest-ui-smoke.cjs
           node tests/profile-ui-smoke.cjs
           node tests/mobile-navigation-ai-ui-smoke.cjs
+          node tests/desktop-banners-ui-smoke.cjs
           node tests/community-ranking-ui-smoke.cjs
           node tests/brand-header-ui-smoke.cjs
       - uses: actions/upload-artifact@v4
