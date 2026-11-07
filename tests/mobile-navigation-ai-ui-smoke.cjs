@@ -55,8 +55,9 @@ async function run(browser,width){
  const fixedAfter=await page.locator('.ai-fab').boundingBox();
  assert.ok(fixedBefore&&fixedAfter);
  assert.ok(Math.abs(fixedBefore.y-fixedAfter.y)<3,'AI button stays anchored while scrolling');
- const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
- assert.equal(overflow,false,'mobile layout must not overflow horizontally');
+ const sizing=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return s.position!=='fixed'&&r.width>0&&(r.right>innerWidth+2||r.left<-2)}).slice(0,12).map(e=>({tag:e.tagName,className:typeof e.className==='string'?e.className:'',right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
+ if(sizing.scrollWidth>sizing.width+1)console.error('Horizontal overflow diagnostics',JSON.stringify(sizing));
+ assert.ok(sizing.scrollWidth<=sizing.width+1,'mobile layout must not overflow horizontally');
  await page.screenshot({path:`live-dist/menu-ai-${width}.png`,fullPage:true});
  await context.close();console.log('Mobile menu, tasks, impact tracker and AI chat passed',width);
 }
