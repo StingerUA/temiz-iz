@@ -27,7 +27,7 @@ async function run(browser,viewport){
  assert.equal(await page.locator('input[type=password]').count(),0);
  assert.equal(await page.locator('.impact-card').count(),5,'home impact summary should remain visible');
  assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
- if(viewport.width<=790){assert.equal(await page.locator('.mobile-nav').count(),0,'bottom navigation removed');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
+ if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').allInnerTexts(),['Ana sayfa','Harita','Temizlik','Market'],'four primary bottom shortcuts');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
  const name=await page.locator('.profile-hero h1').innerText();
  assert.ok(name.length>2,'a demo identity is shown');
