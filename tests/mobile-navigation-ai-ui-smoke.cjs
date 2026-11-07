@@ -31,7 +31,7 @@ async function run(browser,width){
  await page.getByRole('heading',{name:'Günlük görevler',exact:true}).first().waitFor();
  assert.equal(await page.locator('.mobile-nav').isVisible(),true,'four shortcut bottom dock must be visible');
  assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Temizlik Marketi','TEMİZ AI Asistan'],'bottom dock contains five items with raised Cleaning in the middle and AI on the right');
- assert.equal(await page.locator('.mobile-nav button.cleaning-action svg.lucide-trash-2').count(),1,'central Cleaning uses a bin icon');
+ assert.equal(await page.locator('.mobile-nav button.cleaning-action svg.lucide-camera').count(),1,'central Cleaning retains the familiar camera icon');
  const buttonBoxes=await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(el=>({top:el.getBoundingClientRect().top,x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
  assert.equal(buttonBoxes.length,5,'five mobile navigation buttons');
  assert.ok(buttonBoxes[2].top<buttonBoxes[1].top-12&&buttonBoxes[2].top<buttonBoxes[3].top-12,'Cleaning icon must be raised above adjacent navigation buttons');
