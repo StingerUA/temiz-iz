@@ -10,7 +10,7 @@ async function run(browser,viewport){
  await page.route('**/api/app/**',r=>{privateRequests++;if(r.request().method()!=='GET')writeRequests++;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'});});
  const navigate=async label=>{
   if(viewport.width<=790){
-   if(['Ana sayfa','Harita','Temizlik','Market','Главная','Карта','Уборка','Маркет'].includes(label)){
+   if(['Ana sayfa','İstatistik','Temizlik Marketi','Temizlik','Главная','Статистика','Маркет уборки','Уборка'].includes(label)){
     await page.locator('.mobile-nav').getByRole('button',{name:label,exact:true}).click();
    }else{
     await page.locator('.mobile-menu-toggle').click();
@@ -23,11 +23,12 @@ async function run(browser,viewport){
  const checkAuth=async button=>{await button.click();await page.locator('.guest-auth-overlay').waitFor();await page.getByRole('button',{name:'Hesap oluşturmadan gez'}).click();assert.equal(await page.locator('.guest-auth-overlay').count(),0);};
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
  await page.locator('.demo-banner').waitFor();
+ assert.equal(await page.locator('.topbar .language').count(),0,'top header must not show language controls');
  assert.match(await page.locator('.demo-banner').innerText(),/örnektir/);
  assert.equal(await page.locator('input[type=password]').count(),0);
  assert.equal(await page.locator('.impact-card').count(),5,'home impact summary should remain visible');
  assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
- if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').allInnerTexts(),['Ana sayfa','Harita','Temizlik','Market'],'four primary bottom shortcuts');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
+ if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Temizlik Marketi','TEMİZ AI Asistan'],'five mobile tabs with central Cleaning and final AI');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
  const name=await page.locator('.profile-hero h1').innerText();
  assert.ok(name.length>2,'a demo identity is shown');
@@ -36,12 +37,12 @@ async function run(browser,viewport){
  await navigate('Gruplar');
  assert.match(await page.locator('.group-page').innerText(),new RegExp(name));
  await checkAuth(page.getByRole('button',{name:'Kendi grubunu oluştur'}));
- await navigate('Market');
+ await navigate('Temizlik Marketi');
  assert.equal(await page.locator('.market-card').count(),3);
  await page.getByRole('textbox',{name:'Ürün veya işletme ara'}).fill('Matara');
  assert.equal(await page.locator('.market-card').count(),1);
  await checkAuth(page.getByRole('button',{name:'Puanla almak için giriş yap'}));
- await navigate('Sıralama');
+ await navigate('İstatistik');
  await page.locator('.ranking-table').waitFor();
  assert.match(await page.locator('.ranking-table').innerText(),new RegExp(name));
  await page.getByRole('button',{name:'Türkiye',exact:true}).click();

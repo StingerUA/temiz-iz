@@ -433,3 +433,39 @@ body{background:var(--ti-mist);color:var(--ti-text)}
  .mobile-nav{padding-left:4px;padding-right:4px}
  .mobile-nav button{font-size:10px;gap:3px}
 }
+
+/* Mobile navigation: Home · Statistics · Cleaning Market · Cleaning action. */
+@media(max-width:790px){
+ .mobile-nav button:not(.cleaning-action)>span{display:block;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.13;overflow-wrap:normal;text-align:center}
+ .mobile-nav button.cleaning-action{color:#fff;background:linear-gradient(145deg,#42c778,#167b47);box-shadow:0 4px 12px #127b4645;border-radius:15px;flex:0.85 1 0;min-height:53px;margin:1px 4px}
+ .mobile-nav button.cleaning-action svg{width:26px;height:26px;stroke-width:2.3}
+ .mobile-nav button.cleaning-action.selected{background:linear-gradient(145deg,#157a48,#075432);box-shadow:0 4px 15px #0f784b55}
+ .mobile-nav button.cleaning-action::after{display:none}
+ .mobile-nav button.cleaning-action:focus-visible{outline:3px solid #136a40;outline-offset:2px}
+}
+@media(max-width:360px){.mobile-nav button:not(.cleaning-action)>span{font-size:9px;line-height:1.12}.mobile-nav button.cleaning-action{margin:1px}}
+
+/* The center Cleaning action sits above the dock; AI is the rightmost tab. */
+@media(max-width:790px){
+ .ai-fab{display:none!important}
+ .mobile-nav{overflow:visible;align-items:stretch;gap:1px;padding-top:6px}
+ .mobile-nav button{min-width:0;flex:1 1 0}
+ .mobile-nav button:not(.cleaning-action):not(.ai-bottom-action)>span{display:block;max-width:100%;white-space:normal;overflow-wrap:normal;text-align:center;line-height:1.12}
+ .mobile-nav button.cleaning-action{position:relative;z-index:2;align-self:flex-start;flex:1 1 0;width:auto;min-width:0;height:64px;min-height:64px;max-height:64px;padding:0;margin:-20px 0 0;border:4px solid #fff;border-radius:999px;background:linear-gradient(145deg,#49d887,#158e51);color:#fff;box-shadow:0 7px 18px #12613d58,0 0 0 1px #3bbb68;display:grid;place-items:center;transform:none}
+ .mobile-nav button.cleaning-action svg{width:30px;height:30px;stroke-width:2.2}
+ .mobile-nav button.cleaning-action.selected{background:linear-gradient(145deg,#209b59,#075532);box-shadow:0 7px 18px #12613d75,0 0 0 1px #3bbb68}
+ .mobile-nav button.cleaning-action::after{display:none}
+ .mobile-nav button.cleaning-action:focus-visible{outline:3px solid #0a683b;outline-offset:4px}
+ .mobile-nav button.ai-bottom-action{flex:1 1 0;min-width:0;min-height:53px;margin:1px 0;border:1px solid #c4e7d2;border-radius:12px;background:linear-gradient(145deg,#e6fbe8,#d9f2f9);color:#137849;box-shadow:0 3px 10px #0e6b3c15;display:flex;align-items:center;justify-content:center}
+ .mobile-nav button.ai-bottom-action svg{width:26px;height:26px;stroke-width:2.25}
+ .mobile-nav button.ai-bottom-action.selected{background:linear-gradient(145deg,#32af6a,#0d7747);color:#fff}
+ .mobile-nav button.ai-bottom-action::after{display:none}
+ .mobile-nav button.ai-bottom-action:focus-visible{outline:3px solid #136a40;outline-offset:2px}
+}
+@media(max-width:360px){
+ .mobile-nav{padding-left:3px;padding-right:3px}
+ .mobile-nav button:not(.cleaning-action):not(.ai-bottom-action)>span{font-size:9px}
+ .mobile-nav button.cleaning-action{height:59px;min-height:59px;max-height:59px;margin-top:-18px;border-width:3px}
+ .mobile-nav button.cleaning-action svg{width:27px;height:27px}
+ .mobile-nav button.ai-bottom-action svg{width:24px;height:24px}
+}
