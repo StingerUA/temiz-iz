@@ -26,7 +26,7 @@ async function run(browser,viewport){
   return r.fulfill({status:p in data?200:404,contentType:'application/json',body:JSON.stringify(data[p]||{})});
  });
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
- const navigate=async name=>{if(viewport.width<=790){await page.locator('.mobile-menu-toggle').click();await page.locator('#temiz-mobile-menu').getByRole('button',{name,exact:true}).click();}else await page.locator('.side-nav').getByRole('button',{name,exact:true}).click();};
+ const navigate=async name=>{if(viewport.width<=790){if(name==='Market')await page.locator('.mobile-nav').getByRole('button',{name,exact:true}).click();else{await page.locator('.mobile-menu-toggle').click();await page.locator('#temiz-mobile-menu').getByRole('button',{name,exact:true}).click();}}else await page.locator('.side-nav').getByRole('button',{name,exact:true}).click();};
  await page.getByRole('heading',{name:'Tebrikler!'}).waitFor();assert.ok(await page.locator('.earned-card').innerText().then(x=>x.includes('2,5')));
  await page.getByRole('button',{name:'Harika!'}).click();await page.locator('.earned-dialog').waitFor({state:'hidden'});
  await navigate('Market');await page.getByRole('heading',{name:'Reusable Bottle'}).waitFor();
