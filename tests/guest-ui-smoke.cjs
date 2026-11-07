@@ -8,16 +8,26 @@ async function run(browser,viewport){
  await page.route('**/api/assistant-status',r=>r.fulfill({status:200,contentType:'application/json',body:'{"available":false}'}));
  await page.route('**/api/public/**',r=>{publicRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{}'});});
  await page.route('**/api/app/**',r=>{privateRequests++;if(r.request().method()!=='GET')writeRequests++;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'});});
- const navigate=async label=>{const nav=page.locator(viewport.width<=790?'.mobile-nav':'.side-nav');await nav.getByRole('button',{name:label,exact:true}).click();await page.locator('.demo-banner').waitFor();};
+ const navigate=async label=>{
+  if(viewport.width<=790){
+   await page.locator('.mobile-menu-toggle').click();
+   if(label==='Profilim')await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
+   else await page.locator('#temiz-mobile-menu').getByRole('button',{name:label,exact:true}).click();
+  }else await page.locator('.side-nav').getByRole('button',{name:label,exact:true}).click();
+  await page.locator('.demo-banner').waitFor();
+ };
  const checkAuth=async button=>{await button.click();await page.locator('.guest-auth-overlay').waitFor();await page.getByRole('button',{name:'Hesap oluşturmadan gez'}).click();assert.equal(await page.locator('.guest-auth-overlay').count(),0);};
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
  await page.locator('.demo-banner').waitFor();
  assert.match(await page.locator('.demo-banner').innerText(),/örnektir/);
  assert.equal(await page.locator('input[type=password]').count(),0);
+ assert.equal(await page.locator('.impact-card').count(),5,'home impact summary should remain visible');
+ assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
+ if(viewport.width<=790){assert.equal(await page.locator('.mobile-nav').count(),0,'bottom navigation removed');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
  const name=await page.locator('.profile-hero h1').innerText();
  assert.ok(name.length>2,'a demo identity is shown');
- assert.equal(await page.locator('.impact-card').count(),5);
+ assert.equal(await page.locator('.impact-card').count(),0,'profile must not duplicate leaderboard impact widgets');
  await checkAuth(page.locator('.profile-section-head .profile-link').first());
  await navigate('Gruplar');
  assert.match(await page.locator('.group-page').innerText(),new RegExp(name));
@@ -45,7 +55,7 @@ async function run(browser,viewport){
  await boxes.nth(1).locator('input[type=checkbox]').first().uncheck();
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('.demo-banner').waitFor();
- await page.locator(viewport.width<=790?'.mobile-nav':'.side-nav').getByRole('button',{name:'Настройки',exact:true}).click();
+ await navigate('Настройки');
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
  assert.equal(await boxes.nth(1).locator('input[type=checkbox]').first().isChecked(),false);
  assert.equal(privateRequests,0,'guest browsing and actions must not call private endpoints');
