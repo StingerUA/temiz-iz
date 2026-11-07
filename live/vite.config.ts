@@ -24,4 +24,4 @@ const gatewayPreview={name:'temiz-api-preview',async configureServer(server:any)
   }catch{res.statusCode=503;res.setHeader('content-type','application/json');res.end('{"error":"service_unavailable"}');}
  });
 }};
-export default defineConfig({root,plugins:[react(),gatewayPreview],server:{host:'0.0.0.0',allowedHosts:['terminal.local']},resolve:{alias:{'@':root}},build:{outDir:'live-dist',emptyOutDir:true,rollupOptions:{input:'live/index.html'}}});
+export default defineConfig({root,publicDir:'live/public',plugins:[react(),gatewayPreview],server:{host:'0.0.0.0',allowedHosts:['terminal.local']},resolve:{alias:{'@':root}},build:{outDir:'live-dist',emptyOutDir:true,rollupOptions:{input:'live/index.html'}}});
