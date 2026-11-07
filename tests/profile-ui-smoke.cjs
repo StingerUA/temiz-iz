@@ -46,8 +46,14 @@ async function run(browser,viewport){
 
  assert.equal(await page.getByText('PİLOT',{exact:true}).count(),0);
  assert.equal(await page.getByText('PILOT',{exact:true}).count(),0);
- const profileButton=page.locator('.mobile-nav button').filter({hasText:'Profilim'});
- if(viewport.width<791){await profileButton.click();}else{await page.locator('.side-nav button').filter({hasText:'Profilim'}).click();}
+ if(viewport.width<791){
+  assert.equal(await page.locator('.mobile-nav').count(),0,'bottom navigation should not render');
+  await page.locator('.mobile-menu-toggle').click();
+  assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').isVisible(),true,'profile entry must be prominent in hamburger menu');
+  await page.locator('.mobile-menu-toggle').click();
+  await page.locator('.top-actions .avatar-link').click();
+ }else await page.locator('.side-nav button').filter({hasText:'Profilim'}).click();
+ assert.equal(await page.locator('.impact-card').count(),0,'profile cannot repeat leaderboard impact metrics');
  await page.getByRole('heading',{name:'Test Worker'}).waitFor();
  await page.locator('.profile-section .profile-link').first().click();
  assert.equal(await page.locator('.profile-edit-form select option').count(),81);

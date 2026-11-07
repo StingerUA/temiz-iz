@@ -1,0 +1,64 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modules/playwright'));
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const json=(r,body,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+const insight={opted_in:true,country:'TR',streak_days:3,best_streak_days:5,approved_reports:3,approved_items:14,review_count:5,periods:{day:{items:2,reports:1,earned_halfpoints:5,reviews:1},week:{items:9,reports:2,earned_halfpoints:25,reviews:3},month:{items:14,reports:3,earned_halfpoints:40,reviews:5}}};
+async function run(browser,width){
+ const context=await browser.newContext({viewport:{width,height:740}}),page=await context.newPage();
+ await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
+ await page.route('**/api/assistant-status',r=>json(r,{available:true}));
+ await page.route('**/api/assistant',r=>{
+  assert.equal(r.request().method(),'POST','AI endpoint should only be invoked on submit');
+  assert.equal(JSON.parse(r.request().postData()).language,'tr');
+  return json(r,{answer:'Bu cevap canlı sohbette gösterilir.'});
+ });
+ await page.route('**/api/app/**',r=>{
+  const p=new URL(r.request().url()).pathname;
+  if(p.startsWith('/api/app/ranking-'))return json(r,{ranking:[{place:1,display_name:'QA Tester',city:'Adana',score_halfpoints:40,is_me:true}]});
+  const data={
+   '/api/app/me':{profile:{user_id:id(1),display_name:'QA Tester',city:'Adana',is_admin:false,has_avatar:false},email:'qa@example.invalid',balance_halfpoints:40},
+   '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},'/api/app/offers':{offers:[]},
+   '/api/app/my-partner':{partner:null},'/api/app/my-offers':{offers:[]},'/api/app/my-vouchers':{vouchers:[]},
+   '/api/app/invite':{code:id(7),invited:0,rewarded:0},
+   '/api/app/group':{group:null},'/api/app/notifications':{notifications:[]},
+   '/api/app/insights':{insights:insight}
+  };
+  return json(r,data[p]||{},p in data?200:404);
+ });
+ await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
+ await page.getByRole('heading',{name:'Günlük görevler',exact:true}).first().waitFor();
+ assert.equal(await page.locator('.mobile-nav').count(),0,'bottom mobile bar must be removed');
+ assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true);
+ assert.equal(await page.locator('.ai-fab').isVisible(),true,'AI button must be fixed on home');
+ await page.locator('.mobile-menu-toggle').click();
+ await page.locator('#temiz-mobile-menu').waitFor();
+ assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').count(),1);
+ assert.deepEqual((await page.locator('#temiz-mobile-menu .mobile-menu-link').allInnerTexts()).slice(0,4),['Ana sayfa','Temizlik','Harita','Sıralama']);
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('#temiz-mobile-menu').count(),0,'Escape should close drawer');
+ await page.locator('.top-actions .avatar-link').click();
+ await page.locator('.profile-hero h1').getByText('QA Tester').waitFor();
+ assert.equal(await page.locator('.profile-impact,.impact-terminal,.ranking-table').count(),0,'profile must not duplicate leaderboard');
+ await page.locator('.ai-fab').click();
+ await page.getByRole('heading',{name:'TEMİZ AI Asistan'}).waitFor();
+ await page.locator('#temiz-ai-message').fill('Plastik nasıl ayrılır?');
+ await page.locator('.ai-chat-form button[type=submit]').click();
+ await page.getByText('Bu cevap canlı sohbette gösterilir.',{exact:true}).waitFor();
+ await page.locator('.mobile-menu-toggle').click();
+ await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Sıralama',exact:true}).click();
+ await page.locator('.impact-terminal-table').waitFor();
+ assert.match(await page.locator('.impact-terminal-table').innerText(),/14/,'verified aggregate items shown in impact tracker');
+ const fixedBefore=await page.locator('.ai-fab').boundingBox();
+ await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+ await page.waitForTimeout(120);
+ const fixedAfter=await page.locator('.ai-fab').boundingBox();
+ assert.ok(fixedBefore&&fixedAfter);
+ assert.ok(Math.abs(fixedBefore.y-fixedAfter.y)<3,'AI button stays anchored while scrolling');
+ const sizing=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return s.position!=='fixed'&&r.width>0&&(r.right>innerWidth+2||r.left<-2)}).slice(0,12).map(e=>({tag:e.tagName,className:typeof e.className==='string'?e.className:'',right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}))}));
+ if(sizing.scrollWidth>sizing.width+1)console.error('Horizontal overflow diagnostics',JSON.stringify(sizing));
+ assert.ok(sizing.scrollWidth<=sizing.width+1,'mobile layout must not overflow horizontally');
+ await page.screenshot({path:`live-dist/menu-ai-${width}.png`,fullPage:true});
+ await context.close();console.log('Mobile menu, tasks, impact tracker and AI chat passed',width);
+}
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined,args:['--no-sandbox']});try{for(const width of [390,320])await run(browser,width)}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1);});
