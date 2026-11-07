@@ -15,7 +15,7 @@ const gatewayPreview={name:'temiz-api-preview',async configureServer(server:any)
    const gateway=createGateway({SUPABASE_URL:'https://uqgeyeqoyoopikhjtgxi.supabase.co',SUPABASE_PUBLISHABLE_KEY:process.env.TEMIZ_SUPABASE_PUBLISHABLE_KEY});
    const headers=new Headers();for(const [key,value] of Object.entries(req.headers)){if(value!==undefined)headers.set(key,String(value));}
    const host=headers.get('x-forwarded-host')||headers.get('host');
-   const url=(headers.get('x-forwarded-proto')||'https')+'://'+host+req.url;
+   const url=(headers.get('x-forwarded-proto')?.split(',')[0].trim()||(req.socket.encrypted?'https':'http'))+'://'+host+req.url;
    const init:any={method:req.method,headers};if(!['GET','HEAD'].includes(req.method)){init.body=Readable.toWeb(req);init.duplex='half';}
    const response=await gateway(new Request(url,init));if(!response)return next();
    res.statusCode=response.status;response.headers.forEach((value:string,key:string)=>{if(key!=='set-cookie')res.setHeader(key,value);});
