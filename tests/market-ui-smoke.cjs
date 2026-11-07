@@ -26,15 +26,15 @@ async function run(browser,viewport){
   return r.fulfill({status:p in data?200:404,contentType:'application/json',body:JSON.stringify(data[p]||{})});
  });
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
- const navigate=async name=>{if(viewport.width<=790){if(name==='Temizlik Marketi')await page.locator('.mobile-nav').getByRole('button',{name,exact:true}).click();else{await page.locator('.mobile-menu-toggle').click();await page.locator('#temiz-mobile-menu').getByRole('button',{name,exact:true}).click();}}else await page.locator('.side-nav').getByRole('button',{name,exact:true}).click();};
+ const navigate=async name=>{if(viewport.width<=790){if(name==='Market')await page.locator('.mobile-nav').getByRole('button',{name,exact:true}).click();else{await page.locator('.mobile-menu-toggle').click();await page.locator('#temiz-mobile-menu').getByRole('button',{name,exact:true}).click();}}else await page.locator('.side-nav').getByRole('button',{name,exact:true}).click();};
  await page.getByRole('heading',{name:'Tebrikler!'}).waitFor();assert.ok(await page.locator('.earned-card').innerText().then(x=>x.includes('2,5')));
  await page.getByRole('button',{name:'Harika!'}).click();await page.locator('.earned-dialog').waitFor({state:'hidden'});
- await navigate('Temizlik Marketi');await page.getByRole('heading',{name:'Reusable Bottle'}).waitFor();
+ await navigate('Market');await page.getByRole('heading',{name:'Reusable Bottle'}).waitFor();
  const bg=await page.locator('.market-hero').evaluate(el=>getComputedStyle(el).backgroundImage);
  assert.ok(bg.includes('market-reference')&&!bg.includes('gradient('),'market banner background is not shaded');
  assert.equal(await page.locator('.market-image img').count(),1);await page.getByLabel('Ürün veya işletme ara').fill('missing');await page.getByText('Bu arama için ürün bulunamadı.').waitFor();await page.getByLabel('Ürün veya işletme ara').fill('');await page.screenshot({path:'live-dist/market-'+viewport.width+'.png',fullPage:true});
  await navigate('Gruplar');await page.getByLabel('Grup veya şirket adı').fill('Factory');await page.getByRole('button',{name:'Grup oluştur'}).click();await page.getByRole('heading',{name:'Factory'}).waitFor();
- await navigate('Temizlik Marketi');await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/app/issue-group-voucher'&&r.request().method()==='POST'),page.getByRole('button',{name:'Grup puanıyla al'}).click()]);assert.equal(purchases,1);
+ await navigate('Market');await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/app/issue-group-voucher'&&r.request().method()==='POST'),page.getByRole('button',{name:'Grup puanıyla al'}).click()]);assert.equal(purchases,1);
  await navigate('İşletmeler');await page.getByLabel('Ürün adı').fill('New bottle');await page.getByLabel('Ürün açıklaması').fill('Long lasting');
  await page.getByLabel('Ürün fotoğrafı').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:tiny});await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/app/offer'&&r.request().method()==='POST'),page.getByRole('button',{name:'Ürün ekle',exact:true}).click()]);assert.equal(created,1);
  await context.close();console.log('Marketplace and group UI passed',viewport.width);
