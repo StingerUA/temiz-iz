@@ -4,6 +4,7 @@
   "main": "./live-dist/worker.mjs",
   "compatibility_date": "2026-11-02",
   "workers_dev": true,
+  "preview_urls": false,
   "services": [
     { "binding": "TEMIZ_AI_HELPER", "service": "temiz-iz-ai-helper" }
   ],
