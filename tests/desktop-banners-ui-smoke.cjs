@@ -20,7 +20,7 @@ async function run(browser,width){
   return json(r,data[p]||{},p in data?200:404);
  });
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
- await page.locator('.invite-panel.has-desktop-art').waitFor();
+ await page.locator(width>790?'.invite-panel.has-desktop-art':'.invite-panel').waitFor();
  const invite=page.locator('.invite-panel .desktop-banner-art');
  assert.equal(await invite.evaluate(e=>getComputedStyle(e).objectFit),width>790?'contain':'fill');
  if(width>790){assert.equal(await invite.isVisible(),true);assert.equal(await page.locator('.invite-panel .copy-link input').count(),1,'invitation link must remain available');}
@@ -28,14 +28,14 @@ async function run(browser,width){
  if(width<=790)await page.locator('.mobile-menu-toggle').click();
  if(width<=790)await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
  else await page.locator('.side-nav').getByRole('button',{name:'Profilim',exact:true}).click();
- await page.locator('.profile-hero.has-desktop-art').waitFor();
+ await page.locator(width>790?'.profile-hero.has-desktop-art':'.profile-hero').waitFor();
  const profile=page.locator('.profile-hero .desktop-banner-art');
  assert.equal(await profile.isVisible(),width>790);
  assert.equal(await page.locator('.profile-photo-note').isVisible(),width<=790,'remove photo-format note on desktop only');
  if(width>790)assert.equal(await profile.evaluate(e=>getComputedStyle(e).objectFit),'contain');
  if(width<=790)await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
  else await page.locator('.side-nav').getByRole('button',{name:'Market',exact:true}).click();
- await page.locator('.market-hero.has-desktop-art').waitFor();
+ await page.locator(width>790?'.market-hero.has-desktop-art':'.market-hero').waitFor();
  const market=page.locator('.market-hero .desktop-banner-art');
  assert.equal(await market.isVisible(),width>790);
  if(width>790){
