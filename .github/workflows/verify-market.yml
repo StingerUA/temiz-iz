@@ -33,7 +33,7 @@ jobs:
           if ! command -v google-chrome >/dev/null; then "$RUNNER_TEMP/market-qa/node_modules/.bin/playwright" install chromium; fi
       - name: Test market, group and approval notification on desktop and mobile
         run: |
-          corepack pnpm exec vite --config live/vite.config.ts --host 127.0.0.1 --port 5174 > "$RUNNER_TEMP/market-vite.log" 2>&1 &
+          TEMIZ_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test corepack pnpm exec vite --config live/vite.config.ts --host 127.0.0.1 --port 5174 > "$RUNNER_TEMP/market-vite.log" 2>&1 &
           server=$!
           trap 'status=$?; if [ "$status" -ne 0 ]; then tail -n 80 "$RUNNER_TEMP/market-vite.log" || true; fi; kill "$server" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/live/ >/dev/null && break; sleep 1; done
@@ -41,6 +41,7 @@ jobs:
           node tests/guest-ui-smoke.cjs
           node tests/profile-ui-smoke.cjs
           node tests/brand-header-ui-smoke.cjs
+          node tests/community-ranking-ui-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: market-pilot
