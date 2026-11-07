@@ -47,7 +47,7 @@ async function run(browser,viewport){
  assert.equal(await page.getByText('PİLOT',{exact:true}).count(),0);
  assert.equal(await page.getByText('PILOT',{exact:true}).count(),0);
  if(viewport.width<791){
-  assert.equal(await page.locator('.mobile-nav button').count(),4,'mobile navigation shows exactly four primary shortcuts');
+  assert.equal(await page.locator('.mobile-nav button').count(),5,'mobile navigation shows five primary shortcuts');
   await page.locator('.mobile-menu-toggle').click();
   assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').isVisible(),true,'profile entry must be prominent in hamburger menu');
   await page.locator('.mobile-menu-toggle').click();
