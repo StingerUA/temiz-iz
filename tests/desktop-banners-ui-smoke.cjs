@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modules/playwright'));
+const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII=','base64');
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const json=(r,d,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(d)});
+async function run(browser,width){
+ const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
+ await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
+ await page.route('**/api/assistant-status',r=>json(r,{available:false}));
+ await page.route('**/api/app/**',r=>{
+  const p=new URL(r.request().url()).pathname;
+  const data={
+   '/api/app/me':{profile:{user_id:id(1),display_name:'Banner Test',city:'Adana',is_admin:false},email:'test@example.invalid',balance_halfpoints:20},
+   '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},'/api/app/offers':{offers:[]},
+   '/api/app/my-partner':{partner:null},'/api/app/my-offers':{offers:[]},'/api/app/my-vouchers':{vouchers:[]},
+   '/api/app/invite':{code:id(7),invited:1,rewarded:0},'/api/app/group':{group:null},'/api/app/notifications':{notifications:[]},
+   '/api/app/insights':{insights:{opted_in:false,country:'TR',streak_days:0,approved_reports:0,approved_items:0,review_count:0,periods:{day:{items:0,reports:0,earned_halfpoints:0,reviews:0},week:{items:0,reports:0,earned_halfpoints:0,reviews:0},month:{items:0,reports:0,earned_halfpoints:0,reviews:0}}}}
+  };
+  return json(r,data[p]||{},p in data?200:404);
+ });
+ await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
+ await page.locator(width>790?'.invite-panel.has-desktop-art':'.invite-panel').waitFor();
+ const invite=page.locator('.invite-panel .desktop-banner-art');
+ assert.equal(await invite.evaluate(e=>getComputedStyle(e).objectFit),width>790?'contain':'fill');
+ if(width>790){assert.equal(await invite.isVisible(),true);assert.equal(await page.locator('.invite-panel .copy-link input').count(),1,'invitation link must remain available');}
+ else assert.equal(await invite.isVisible(),false,'mobile invitation design remains unchanged');
+ if(width<=790)await page.locator('.mobile-menu-toggle').click();
+ if(width<=790)await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
+ else await page.locator('.side-nav').getByRole('button',{name:'Profilim',exact:true}).click();
+ await page.locator(width>790?'.profile-hero.has-desktop-art':'.profile-hero').waitFor();
+ const profile=page.locator('.profile-hero .desktop-banner-art');
+ assert.equal(await profile.isVisible(),width>790);
+ assert.equal(await page.locator('.profile-photo-note').isVisible(),width<=790,'remove photo-format note on desktop only');
+ if(width>790)assert.equal(await profile.evaluate(e=>getComputedStyle(e).objectFit),'contain');
+ if(width<=790)await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
+ else await page.locator('.side-nav').getByRole('button',{name:'Market',exact:true}).click();
+ await page.locator(width>790?'.market-hero.has-desktop-art':'.market-hero').waitFor();
+ const market=page.locator('.market-hero .desktop-banner-art');
+ assert.equal(await market.isVisible(),width>790);
+ if(width>790){
+  assert.equal(await market.evaluate(e=>getComputedStyle(e).objectFit),'contain');
+  assert.equal(await page.locator('.market-wallet').isVisible(),true,'live points balance stays visible below the art');
+  const bounds=await market.boundingBox(),hero=await page.locator('.market-hero').boundingBox();
+  assert.ok(bounds&&hero&&bounds.height<=hero.height+1,'artwork fits inside its banner');
+ }else{
+  assert.match(await page.locator('.market-hero').evaluate(e=>getComputedStyle(e).backgroundImage),/market-reference/,'mobile background unchanged');
+ }
+ await context.close();console.log('Desktop art and mobile fallback checked',width);
+}
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined,args:['--no-sandbox']});try{for(const width of [1280,390])await run(browser,width);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

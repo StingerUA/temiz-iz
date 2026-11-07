@@ -10,6 +10,8 @@ const gatewayPreview={name:'temiz-api-preview',async configureServer(server:any)
  server.middlewares.use(async(req:any,res:any,next:any)=>{
   if(req.url==='/'||req.url?.startsWith('/?'))req.url='/live/'+req.url.slice(1);
   if(fixtures&&await fixtures(req,res))return;
+  // Match the Cloudflare static-asset route when previewing original banner art locally.
+  if(req.url?.startsWith('/desktop-art/')){req.url='/banner-art/'+req.url.slice('/desktop-art/'.length);return next();}
   if(!req.url?.startsWith('/api/')&&!req.url?.startsWith('/auth/callback'))return next();
   try{
    const gateway=createGateway({SUPABASE_URL:'https://uqgeyeqoyoopikhjtgxi.supabase.co',SUPABASE_PUBLISHABLE_KEY:process.env.TEMIZ_SUPABASE_PUBLISHABLE_KEY});
@@ -24,4 +26,4 @@ const gatewayPreview={name:'temiz-api-preview',async configureServer(server:any)
   }catch{res.statusCode=503;res.setHeader('content-type','application/json');res.end('{"error":"service_unavailable"}');}
  });
 }};
-export default defineConfig({root,plugins:[react(),gatewayPreview],server:{host:'0.0.0.0',allowedHosts:['terminal.local']},resolve:{alias:{'@':root}},build:{outDir:'live-dist',emptyOutDir:true,rollupOptions:{input:'live/index.html'}}});
+export default defineConfig({root,publicDir:'live/public',plugins:[react(),gatewayPreview],server:{host:'0.0.0.0',allowedHosts:['terminal.local']},resolve:{alias:{'@':root}},build:{outDir:'live-dist',emptyOutDir:true,rollupOptions:{input:'live/index.html'}}});

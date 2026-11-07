@@ -6,9 +6,17 @@
   "workers_dev": true,
   "preview_urls": false,
   "services": [
-    { "binding": "TEMIZ_AI_HELPER", "service": "temiz-iz-ai-helper" }
+    {
+      "binding": "TEMIZ_AI_HELPER",
+      "service": "temiz-iz-ai-helper"
+    }
   ],
   "vars": {
     "TEMIZ_AI_ENABLED": "true"
+  },
+  "assets": {
+    "directory": "./live-dist/banner-art",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }
