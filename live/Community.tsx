@@ -50,8 +50,14 @@ function ImpactReport({data,lang}:{data:Insights;lang:Lang}){
 }
 function WorldPanels({data,lang}:{data:Insights;lang:Lang}){const t=words[lang];return <div className="world-grid"><section className="eco-card eco-world"><div><span className="eco-kicker">3D · TEMİZ</span><h2><TreePine size={20}/> {t.tree}</h2><p>{t.treeHelp}</p></div><EcoWorld kind="tree" items={data.approved_items} lang={lang}/><strong>{f(data.approved_items)} {t.items}</strong></section><section className="eco-card eco-world"><div><span className="eco-kicker">3D · TEMİZ</span><h2><Globe2 size={20}/> {t.planet}</h2><p>{t.planetHelp}</p></div><EcoWorld kind="world" items={data.approved_items} lang={lang}/><strong>{f(data.approved_items)} {t.items}</strong></section></div>}
 async function imageBlob(name:string,title:string,value:string,unit:string,lang:Lang,artwork?:string){const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
- const image=new Image();image.src=artwork||shareArt;await image.decode().catch(()=>{});ctx.fillStyle='#063218';ctx.fillRect(0,0,1080,1080);if(image.complete&&image.naturalWidth){ctx.globalAlpha=.48;if(artwork)ctx.drawImage(image,0,0,image.naturalWidth,image.naturalHeight,0,0,1080,850);else ctx.drawImage(image,image.naturalWidth*.40,0,image.naturalWidth*.32,image.naturalHeight,0,0,1080,780);ctx.globalAlpha=1;}
- const g=ctx.createLinearGradient(0,0,0,1080);g.addColorStop(0,'#052a1377');g.addColorStop(.46,'#052a13ed');g.addColorStop(1,'#003416');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);
+ const image=new Image();image.src=artwork||shareArt;await image.decode().catch(()=>{});
+ ctx.fillStyle='#063218';ctx.fillRect(0,0,1080,1080);
+ if(image.complete&&image.naturalWidth&&image.naturalHeight){
+  // Draw the original artwork at full opacity across the export without a dark/green overlay.
+  const crop=Math.min(image.naturalWidth,image.naturalHeight);
+  const x=(image.naturalWidth-crop)/2,y=(image.naturalHeight-crop)/2;
+  ctx.drawImage(image,x,y,crop,crop,0,0,1080,1080);
+ }
  ctx.fillStyle='#b9f376';ctx.font='bold 38px sans-serif';ctx.fillText('TEMİZ İZ  ✦  COMMUNITY',74,105);ctx.fillStyle='#ffffff';ctx.font='bold 68px sans-serif';ctx.fillText(name.slice(0,22),74,410);ctx.font='40px sans-serif';ctx.fillText(title.slice(0,31),74,485);ctx.fillStyle='#9bef4e';ctx.font=value.length>14?'bold 58px sans-serif':'bold 130px sans-serif';ctx.fillText(value.slice(0,25),74,680);ctx.fillStyle='#ffffff';ctx.font='38px sans-serif';ctx.fillText(unit.slice(0,35),74,755);ctx.fillStyle='#b6d9be';ctx.font='30px sans-serif';ctx.fillText('TEMİZ  •  '+words[lang].impactShare,74,980);
  return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('canvas')),'image/png'));
 }
