@@ -41,7 +41,7 @@ export default {async fetch(req,env={}){
   return (await gateway(req))||new Response('Not found',{status:404,headers});
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Method not allowed',{status:405,headers});
- const item=ASSETS[u.pathname];
+ if(u.pathname.startsWith('/desktop-art/')){\n  const file=u.pathname.slice('/desktop-art/'.length);\n  if(!['account-pc.png','friends-pc.png','market.jpeg'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});\n  const target=new URL(req.url);target.pathname='/'+file;target.search='';\n  return env.ASSETS.fetch(new Request(target,req));\n }\n const item=ASSETS[u.pathname];
  if(item){const bytes=Uint8Array.from(atob(item.body),c=>c.charCodeAt(0));const body=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(req.method==='HEAD'?null:body,{headers:{...headers,'Content-Type':item.type,'Cache-Control':'private, max-age=3600'}});}
  if(u.pathname==='/')return new Response(req.method==='HEAD'?null:HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
  return new Response('Not found',{status:404,headers});
