@@ -4,13 +4,30 @@ const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const json=(r,body,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
 const insight={opted_in:true,country:'TR',streak_days:3,best_streak_days:5,approved_reports:3,approved_items:14,review_count:5,periods:{day:{items:2,reports:1,earned_halfpoints:5,reviews:1},week:{items:9,reports:2,earned_halfpoints:25,reviews:3},month:{items:14,reports:3,earned_halfpoints:40,reviews:5}}};
 async function run(browser,width){
- const context=await browser.newContext({viewport:{width,height:740}}),page=await context.newPage();
+ const context=await browser.newContext({viewport:{width,height:740},acceptDownloads:true}),page=await context.newPage();
+ await page.addInitScript(()=>{
+  window.__shareGradientCount=0;window.__shareDrawAlphas=[];
+  const gradient=CanvasRenderingContext2D.prototype.createLinearGradient;
+  CanvasRenderingContext2D.prototype.createLinearGradient=function(...args){
+   if(this.canvas.width===1080&&this.canvas.height===1080)window.__shareGradientCount++;
+   return gradient.apply(this,args);
+  };
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(...args){
+   if(this.canvas.width===1080&&this.canvas.height===1080)window.__shareDrawAlphas.push(this.globalAlpha);
+   return draw.apply(this,args);
+  };
+  Object.defineProperty(navigator,'share',{value:undefined,configurable:true});
+  Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true});
+ });
  insight.approved_items=14;
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:true}));
  await page.route('**/api/assistant',r=>{
   assert.equal(r.request().method(),'POST','AI endpoint should only be invoked on submit');
-  assert.equal(JSON.parse(r.request().postData()).language,'tr');
+  const payload=JSON.parse(r.request().postData());
+  assert.equal(payload.language,'tr');
+  if(payload.mode==='image')return json(r,{image:'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII='});
   return json(r,{answer:'Bu cevap canlı sohbette gösterilir.'});
  });
  await page.route('**/api/app/**',r=>{
@@ -75,6 +92,15 @@ async function run(browser,width){
  await page.locator('.mobile-nav').getByRole('button',{name:'İstatistik',exact:true}).click();
  await page.locator('.impact-terminal-table').waitFor();
  assert.match(await page.locator('.impact-terminal-table').innerText(),/14/,'verified aggregate items shown in impact tracker');
+ await page.getByRole('button',{name:'AI ile tasarım üret'}).click();
+ await page.locator('.share-preview').waitFor();
+ const downloaded=page.waitForEvent('download',{timeout:15000});
+ await page.getByRole('button',{name:'Görseli paylaş / indir'}).click();
+ const achievement=await downloaded;
+ assert.equal(achievement.suggestedFilename(),'temiz-impact.png');
+ const composition=await page.evaluate(()=>({gradients:window.__shareGradientCount,alphas:window.__shareDrawAlphas}));
+ assert.equal(composition.gradients,0,'social achievement export must not draw any darkening gradient');
+ assert.ok(composition.alphas.length>0&&composition.alphas.every(a=>a===1),'achievement artwork must draw at full opacity');
  insight.approved_items=0;
  await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
  await page.locator('.mobile-nav').getByRole('button',{name:'İstatistik',exact:true}).click();
