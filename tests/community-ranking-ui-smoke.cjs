@@ -33,7 +33,7 @@ async function run(browser){
   return json(r,data[p]||{},p in data?200:404);
  });
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
- await page.locator('.side-nav').getByRole('button',{name:'Sıralama',exact:true}).click();
+ await page.locator('.side-nav').getByRole('button',{name:'İstatistik',exact:true}).click();
  await page.getByText('Old global',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Türkiye',exact:true}).click();
  await seen;
