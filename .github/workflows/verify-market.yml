@@ -27,6 +27,7 @@ jobs:
         run: |
           corepack pnpm exec vite build --config live/vite.config.ts
           node live/build-worker.mjs
+          corepack pnpm exec wrangler deploy --dry-run --config wrangler.temiz.jsonc --outdir /tmp/temiz-worker-dry-run
       - name: Install browser test
         run: |
           npm install --prefix "$RUNNER_TEMP/market-qa" --no-save --no-package-lock playwright@1.56.1
