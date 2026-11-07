@@ -201,7 +201,7 @@ function App(){
   {id:'assistant',label:({tr:'TEMİZ AI Asistan',ru:'TEMİZ AI Ассистент',en:'TEMİZ AI Assistant'} as const)[lang],Icon:Sparkles},
   {id:'settings',label:({tr:'Ayarlar',ru:'Настройки',en:'Settings'} as const)[lang],Icon:Settings}
  ];
- const mobileBottomOrder:View[]=['home','community','rewards','cleanup','assistant'];
+ const mobileBottomOrder:View[]=['home','community','cleanup','rewards','assistant'];
  const mobileBottomTabs=mobileBottomOrder.flatMap(id=>tabs.filter(tab=>tab.id===id));
  const mobileOrder:View[]=['map','groups','review','partner','settings','admin'];
  const mobileTabs=mobileOrder.flatMap(id=>tabs.filter(tab=>tab.id===id));
