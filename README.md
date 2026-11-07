@@ -43,7 +43,7 @@ Build with `node node_modules/vite/bin/vite.js build --config preview/vite.confi
 
 `live/build-worker.mjs` builds the pilot Worker. The default build remains bearer-gated staging with authentication and application endpoints disabled. Set `TEMIZ_PUBLIC_PILOT=true` and the project's publishable `TEMIZ_SUPABASE_PUBLISHABLE_KEY` to build the publicly accessible pilot frontend. Keep the Supabase service key and Google OAuth secrets on the server, never in the frontend or repository.
 
-The deployed `eco-api` requires a verified Supabase JWT. Setting its `TEMIZ_PAUSE_PILOT=true` environment secret pauses the pilot endpoints. The production Worker was deployed separately; a GitHub push does not automatically deploy it.
+The deployed `eco-api` requires a verified Supabase JWT. Setting its `TEMIZ_PAUSE_PILOT=true` environment secret pauses the pilot endpoints. The production `temiz-iz-app` Worker now publishes from `main` through Cloudflare Workers Builds using `wrangler.temiz.jsonc`. The separate browser-only demo Worker is not part of this pipeline.
 
 ## AI on an owner's computer — planned, not connected
 
@@ -53,6 +53,10 @@ The owner would like to use an always-on personal computer for inference during 
 
 ## Community features and public AI
 
-The primary app is built with `live/vite.config.ts` and `live/build-worker.mjs`; the GitHub repository is not an automatic deployment. Public builds use the existing Supabase project, authenticated application gateway, and the `eco-insights` Edge Function. Guest browsing uses clearly labelled synthetic data; real balances and changes require authentication.
+The primary app is built with `live/vite.config.ts` and `live/build-worker.mjs`. Cloudflare Workers Builds watches `main` and deploys `temiz-iz-app` after merging; GitHub pull-request CI only validates and does not publish. Public builds use the existing Supabase project, authenticated application gateway, and the `eco-insights` Edge Function. Guest browsing uses clearly labelled synthetic data; real balances and changes require authentication.
 
 The public Worker may enable the assistant and share artwork by setting `TEMIZ_AI_ENABLED` to `true` and using a `TEMIZ_AI_HELPER` service binding pointing to the `temiz-iz-ai-helper` Worker. The helper has an `AI` binding, validates the caller's Supabase session via `eco-insights/ai-claim` and enforces daily quotas. It has no public workers.dev address. The frontend sends no user identity in artwork prompts. If the binding or flag is absent, the interface shows AI as unavailable. The separate Sites deployment has its own audience and bindings and does not automatically inherit the Cloudflare app's AI binding.
+
+## Production Worker releases
+
+`wrangler.temiz.jsonc` targets only `temiz-iz-app`; it keeps the pre-existing Worker compatibility date and workers.dev URL, turns off unrequested preview URLs, and binds `TEMIZ_AI_HELPER` to the private `temiz-iz-ai-helper` Worker. `TEMIZ_AI_ENABLED` is a non-secret feature flag. The Cloudflare Builds environment supplies `TEMIZ_PUBLIC_PILOT=true` and the existing Supabase *publishable* key (stored as a masked build variable); no Supabase service-role secret belongs in Git, the browser, or the public Worker. Deployments run from `main` after GitHub CI validates the bundle with a Wrangler dry run. Confirm Cloudflare deployment success, the live `TEMIZ_AI_HELPER` binding, guest navigation, and the authenticated AI flow before inviting production users. Do not confuse the separate public demo and Sites builds with this Worker.
