@@ -10,9 +10,13 @@ async function run(browser,viewport){
  await page.route('**/api/app/**',r=>{privateRequests++;if(r.request().method()!=='GET')writeRequests++;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'});});
  const navigate=async label=>{
   if(viewport.width<=790){
-   await page.locator('.mobile-menu-toggle').click();
-   if(label==='Profilim')await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
-   else await page.locator('#temiz-mobile-menu').getByRole('button',{name:label,exact:true}).click();
+   if(['Ana sayfa','Harita','Temizlik','Market','Главная','Карта','Уборка','Маркет'].includes(label)){
+    await page.locator('.mobile-nav').getByRole('button',{name:label,exact:true}).click();
+   }else{
+    await page.locator('.mobile-menu-toggle').click();
+    if(label==='Profilim')await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
+    else await page.locator('#temiz-mobile-menu').getByRole('button',{name:label,exact:true}).click();
+   }
   }else await page.locator('.side-nav').getByRole('button',{name:label,exact:true}).click();
   await page.locator('.demo-banner').waitFor();
  };
