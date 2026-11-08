@@ -11,7 +11,7 @@ const VOUCHER='00000000-0000-4000-8000-000000000030';
 const REQ_ID='00000000-0000-4000-8000-000000000040';
 const TIME=Date.now(),FIX={latitude:37.01,longitude:35.32,accuracy:12,timestamp:TIME};
 const LOCATION={selected:{latitude:37.01,longitude:35.32},origin:FIX,photos:[0,1,2].map(()=>({...FIX,capturedAt:TIME}))};
-const OLD_REPORT={id:REPORT,city:'Adana',claimed_count:2,status:'pending',waste_type:'plastic',latitude:37.01,longitude:35.32,geo_evidence:LOCATION};
+const OLD_REPORT={id:REPORT,city:'Adana',claimed_count:2,status:'pending',waste_type:'plastic',latitude:37.01,longitude:35.32,geo_evidence:LOCATION,points_destination:'personal',points_group_id:null};
 const OLD_PHOTOS=['before','after','disposal'].map((kind,i)=>({kind,drive_file_id:`testFileId0000${i+1}`,media_type:'image/jpeg',sha256:createHash('sha256').update(new Uint8Array([255,216,255,i,0,0])).digest('hex')}));
 const config={SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-key'};
 const response=(value,status=200)=>new Response(value === null ? null : JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
@@ -98,7 +98,7 @@ test('balance is obtained server-side for the verified user',async()=>{
 });
 
 function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null,duplicate=false,location=LOCATION) {
- const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');form.set('waste_type','plastic');if(location!==null)form.set('location',JSON.stringify(location));
+ const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');form.set('waste_type','plastic');form.set('points_destination','personal');if(location!==null)form.set('location',JSON.stringify(location));
  if(ai){form.set('ai_status','complete');form.set('ai_suggestions',JSON.stringify(ai));}
  ['before','after','disposal'].forEach((kind,i)=>form.set(kind,new Blob([new Uint8Array([255,216,255,duplicate?0:i,0,0])],{type:'image/jpeg'}),`${kind}.jpg`));
  return new Request('https://example.supabase.co/functions/v1/eco-api/report',{method:'POST',headers:{Authorization:'Bearer user-token'},body:form});
@@ -149,7 +149,7 @@ test('a racing duplicate rejection deletes the uncommitted uploads',async()=>{
   if(['/rest/v1/eco_reports','/rest/v1/eco_report_photos','/rest/v1/eco_photo_fingerprints'].includes(u.pathname))return response([]);
   if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
   if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-  if(u.pathname==='/rest/v1/rpc/eco_create_report_geo')return response({message:'duplicate_photo'},400);
+  if(u.pathname==='/rest/v1/rpc/eco_create_report_geo_v2')return response({message:'duplicate_photo'},400);
   if(u.pathname.startsWith('/drive/v3/files/')&&opts.method==='DELETE'){deleted.push(u.pathname);return response(null,204);}
   throw new Error('unexpected request');
  };
@@ -171,7 +171,7 @@ test('older private photos are hashed on the server before new uploads',async()=
   if(u.pathname==='/drive/v3/files/legacyFileId00001')return new Response(new Uint8Array([255,216,255,9,0,0]));
   if(u.pathname==='/rest/v1/rpc/eco_backfill_photo_fingerprint')return response(null,204);
   if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-  if(u.pathname==='/rest/v1/rpc/eco_create_report_geo')return response([{report_id:REPORT,created:true}]);
+  if(u.pathname==='/rest/v1/rpc/eco_create_report_geo_v2')return response([{report_id:REPORT,created:true}]);
   throw new Error('unexpected request');
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,201);
@@ -192,12 +192,12 @@ test('three private photos and the authenticated user are stored for a report',a
    if(u.pathname==='/rest/v1/eco_report_photos'||u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-   if(u.pathname==='/rest/v1/rpc/eco_create_report_geo' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
+   if(u.pathname==='/rest/v1/rpc/eco_create_report_geo_v2' && opts.method==='POST')return response([{report_id:REPORT,created:true}]);
    if(u.pathname==='/rest/v1/eco_reports' && opts.method==='PATCH')return response(null,204);
    throw new Error(`unexpected ${u.pathname}`);
  };
  const r=await createApi(driveConfig,http)(formRequest(undefined,[{name:'bottle',score:0.89},{name:'fake instruction',score:0.99}]));assert.equal(r.status,201,JSON.stringify(calls));assert.equal((await r.json()).report_id,REPORT);
- const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report_geo');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
+ const report=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report_geo_v2');assert.equal(report.body.p_actor,USER);assert.equal(report.body.p_file_ids.length,3);
  assert.equal(report.body.p_type,'plastic');assert.equal(report.body.p_geo.photos.length,3);assert.equal(report.body.p_lat,37.01);
  assert.equal(new Set(report.body.p_hashes).size,3);assert.ok(report.body.p_hashes.every(h=>/^[a-f0-9]{64}$/.test(h)));
  const ai=calls.find(x=>x.path==='/rest/v1/eco_reports'&&x.method==='PATCH');assert.deepEqual(ai.body,{ai_status:'complete',ai_suggestions:[{name:'bottle',score:0.89}]});
@@ -218,7 +218,7 @@ test('upload failure deletes already-uploaded private files and awards no points
  };
  const r=await createApi(driveConfig,http)(formRequest());assert.equal(r.status,503);
  assert.ok(calls.some(x=>x.path==='/drive/v3/files/testFileId00001'&&x.method==='DELETE'));
- assert.ok(!calls.some(x=>x.path==='/rest/v1/rpc/eco_create_report_geo'));
+ assert.ok(!calls.some(x=>x.path==='/rest/v1/rpc/eco_create_report_geo_v2'));
 });
 
 test('a completed retry does not upload or issue a second report',async()=>{
@@ -245,7 +245,7 @@ test('a lost response after commit preserves the referenced photos and returns t
    if(u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
    if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
    if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`testFileId0000${uploads}`,mimeType:'image/jpeg'});}
-   if(u.pathname==='/rest/v1/rpc/eco_create_report_geo'){committed=true;throw new Error('connection_lost_after_commit');}
+   if(u.pathname==='/rest/v1/rpc/eco_create_report_geo_v2'){committed=true;throw new Error('connection_lost_after_commit');}
    if(u.pathname==='/rest/v1/eco_report_photos')return response(committed?OLD_PHOTOS:[]);
    throw new Error(`unexpected ${u.pathname}`);
  };
