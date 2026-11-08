@@ -143,7 +143,7 @@ test('group cleanup submission verifies membership and sends the selected group 
  };
  const r=await createApi(driveConfig,http)(formRequest(undefined,null,false,LOCATION,'group',TEAM));
  assert.equal(r.status,201);assert.equal(uploads,3);
- const membership=calls.find(x=>x.path==='/rest/v1/eco_group_members');assert.match(membership.query,/group_id=eq\.%3F/===true?'':'');
+ const membership=calls.find(x=>x.path==='/rest/v1/eco_group_members');assert.match(membership.query,/group_id=eq\\.00000000-0000-4000-8000-000000000099/);
  const rpc=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report_geo_v2');
  assert.equal(rpc.body.p_points_destination,'group');assert.equal(rpc.body.p_group_id,TEAM);
 });
