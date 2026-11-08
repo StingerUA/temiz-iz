@@ -6,6 +6,7 @@ import {createApi} from '../supabase/functions/eco-api/api.mjs';
 const USER='00000000-0000-4000-8000-000000000002';
 const ADMIN='00000000-0000-4000-8000-000000000001';
 const REPORT='00000000-0000-4000-8000-000000000010';
+const TEAM='00000000-0000-4000-8000-000000000099';
 const PARTNER='00000000-0000-4000-8000-000000000020';
 const VOUCHER='00000000-0000-4000-8000-000000000030';
 const REQ_ID='00000000-0000-4000-8000-000000000040';
@@ -97,8 +98,8 @@ test('balance is obtained server-side for the verified user',async()=>{
  assert.deepEqual(calls.find(x=>x.path.endsWith('eco_user_balance')).body,{p_actor:USER});
 });
 
-function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null,duplicate=false,location=LOCATION) {
- const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');form.set('waste_type','plastic');form.set('points_destination','personal');if(location!==null)form.set('location',JSON.stringify(location));
+function formRequest(nonce='00000000-0000-4000-8000-000000000050',ai=null,duplicate=false,location=LOCATION,destination='personal',groupId=null) {
+ const form=new FormData();form.set('nonce',nonce);form.set('city','Adana');form.set('count','2');form.set('consent','true');form.set('waste_type','plastic');form.set('points_destination',destination);if(groupId)form.set('group_id',groupId);if(location!==null)form.set('location',JSON.stringify(location));
  if(ai){form.set('ai_status','complete');form.set('ai_suggestions',JSON.stringify(ai));}
  ['before','after','disposal'].forEach((kind,i)=>form.set(kind,new Blob([new Uint8Array([255,216,255,duplicate?0:i,0,0])],{type:'image/jpeg'}),`${kind}.jpg`));
  return new Request('https://example.supabase.co/functions/v1/eco-api/report',{method:'POST',headers:{Authorization:'Bearer user-token'},body:form});
@@ -125,6 +126,38 @@ test('the same exact file cannot be used twice in one report',async()=>{
  const r=await createApi(driveConfig,http)(formRequest(undefined,null,true));
  assert.equal(r.status,409);assert.equal((await r.json()).error,'duplicate_photo');
  assert.ok(!calls.some(x=>x.includes('/upload/')));
+});
+
+test('group cleanup submission verifies membership and sends the selected group to the atomic RPC',async()=>{
+ const calls=[];let uploads=0;
+ const http=async(target,opts={})=>{
+  const u=new URL(target);const body=typeof opts.body==='string'?JSON.parse(opts.body):null;calls.push({path:u.pathname,query:u.search,body});
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_blocked:false,is_admin:false}]);
+  if(u.pathname==='/rest/v1/eco_group_members')return response([{group_id:TEAM}]);
+  if(u.pathname==='/rest/v1/eco_reports'||u.pathname==='/rest/v1/eco_report_photos'||u.pathname==='/rest/v1/eco_photo_fingerprints')return response([]);
+  if(u.hostname==='oauth2.googleapis.com')return response({access_token:'temporary'});
+  if(u.pathname==='/upload/drive/v3/files'){uploads++;return response({id:`groupFileId0000${uploads}`,mimeType:'image/jpeg'});}
+  if(u.pathname==='/rest/v1/rpc/eco_create_report_geo_v2')return response([{report_id:REPORT,created:true}]);
+  throw new Error('unexpected '+u.pathname);
+ };
+ const r=await createApi(driveConfig,http)(formRequest(undefined,null,false,LOCATION,'group',TEAM));
+ assert.equal(r.status,201);assert.equal(uploads,3);
+ const membership=calls.find(x=>x.path==='/rest/v1/eco_group_members');assert.match(membership.query,/group_id=eq\.%3F/===true?'':'');
+ const rpc=calls.find(x=>x.path==='/rest/v1/rpc/eco_create_report_geo_v2');
+ assert.equal(rpc.body.p_points_destination,'group');assert.equal(rpc.body.p_group_id,TEAM);
+});
+
+test('group points cannot be selected by a user who is not a member',async()=>{
+ const calls=[];const http=async(target,opts={})=>{
+  const u=new URL(target);calls.push(u.pathname);
+  if(u.pathname==='/auth/v1/user')return response({id:USER,email_confirmed_at:'2026-01-01'});
+  if(u.pathname==='/rest/v1/eco_profiles')return response([{user_id:USER,is_blocked:false,is_admin:false}]);
+  if(u.pathname==='/rest/v1/eco_group_members')return response([]);
+  throw new Error('unexpected '+u.pathname);
+ };
+ const r=await createApi(driveConfig,http)(formRequest(undefined,null,false,LOCATION,'group',TEAM));
+ assert.equal(r.status,403);assert.ok(!calls.some(x=>x==='/upload/drive/v3/files'));
 });
 
 test('a previously indexed photo is rejected before any Drive upload',async()=>{
