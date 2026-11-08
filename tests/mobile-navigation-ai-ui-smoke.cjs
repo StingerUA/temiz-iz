@@ -72,7 +72,8 @@ async function run(browser,width){
  await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
  await page.locator('.market-page').waitFor();
  const marketHeroImage=await page.locator('.market-hero').evaluate(el=>getComputedStyle(el).backgroundImage);
- assert.ok(marketHeroImage.includes('market-reference')&&!marketHeroImage.includes('gradient('),'Market hero shows original image without gradient');
+ assert.ok(marketHeroImage.includes('market-mobile')&&!marketHeroImage.includes('gradient('),'Market hero shows clean text-free artwork without gradient');
+ assert.equal(await page.locator('.market-hero').evaluate(el=>getComputedStyle(el).backgroundSize),'auto 200%','mobile Market uses the central artwork crop');
  await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
  await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.locator('.invite-panel').waitFor();

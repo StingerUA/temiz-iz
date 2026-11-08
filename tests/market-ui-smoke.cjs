@@ -39,7 +39,7 @@ async function run(browser,viewport){
   assert.equal(await art.evaluate(el=>getComputedStyle(el).objectFit),'contain','desktop Market artwork must not be cropped');
   assert.equal(bg,'none','desktop banner should use the supplied image element, not an overlay background');
  }else{
-  assert.ok(bg.includes('market-reference')&&!bg.includes('gradient('),'mobile Market fallback should keep the existing clean banner image');
+  assert.ok(bg.includes('market-mobile')&&!bg.includes('gradient('),'mobile Market uses clean text-free artwork without a dark overlay');
   assert.equal(await hero.locator('.desktop-banner-art').isVisible(),false,'desktop artwork must not replace the mobile banner');
  }
  assert.equal(await page.locator('.market-image img').count(),1);await page.getByLabel('Ürün veya işletme ara').fill('missing');await page.getByText('Bu arama için ürün bulunamadı.').waitFor();await page.getByLabel('Ürün veya işletme ara').fill('');await page.screenshot({path:'live-dist/market-'+viewport.width+'.png',fullPage:true});
