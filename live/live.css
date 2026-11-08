@@ -484,3 +484,19 @@ body{background:var(--ti-mist);color:var(--ti-text)}
  .invite-panel.has-desktop-art>div:last-child{position:relative;padding:12px 20px 20px;min-width:0}
  .invite-panel.has-desktop-art>.invite-icon{display:none}
 }
+
+/* Mobile Market: keep the banner artwork clean and place the live balance just below center. */
+@media(max-width:600px){
+ .market-hero{position:relative;display:block;height:190px;min-height:190px;padding:0;overflow:hidden}
+ .market-hero>div:first-of-type{display:none}
+ .market-hero>.market-wallet{
+  position:absolute;left:50%;top:58%;right:auto;transform:translate(-50%,-50%);z-index:2;
+  display:flex;flex-direction:row;align-items:baseline;justify-content:center;gap:8px;
+  width:max-content;min-width:0;max-width:calc(100% - 28px);box-sizing:border-box;
+  padding:9px 14px;white-space:nowrap
+ }
+ .market-hero>.market-wallet>span{display:none}
+ .market-hero>.market-wallet>strong{font-size:clamp(22px,6vw,27px);line-height:1}
+ .market-hero>.market-wallet>small{font-size:clamp(12px,3.4vw,15px);line-height:1}
+ .market-hero>.market-guest-cta{display:none}
+}
