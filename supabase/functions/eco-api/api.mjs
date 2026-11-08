@@ -104,7 +104,7 @@ export function createApi(config, http = fetch) {
   async function admin(id) { const p=await activeProfile(id); if (!p.is_admin) fail('forbidden',403); }
   async function rpc(name, body) { return await db(`rpc/${name}`,{method:'POST',body}); }
   async function existingReport(actor,nonce) {
-    const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status,waste_type,latitude,longitude,geo_evidence',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
+    const rows=await db('eco_reports',{params:{select:'id,city,claimed_count,status,waste_type,latitude,longitude,geo_evidence,points_destination,points_group_id',user_id:`eq.${actor}`,client_nonce:`eq.${nonce}`,limit:'1'}});
     return Array.isArray(rows) ? rows[0] || null : null;
   }
   async function photos(reportId) {
@@ -285,7 +285,13 @@ export function createApi(config, http = fetch) {
         const bytes=await boundedBody(req,3*MAX_PHOTO+256*1024);
         let form;try { form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData(); } catch { fail('invalid_input'); }
         const nonce=requireUuid(form.get('nonce')),city=form.get('city'),count=int(Number(form.get('count')),1,100),type=form.get('waste_type');
-        if (!CITIES.has(city) || !WASTE_TYPES.has(type) || form.get('consent') !== 'true') fail('invalid_input');
+        const destination=form.get('points_destination'),groupRaw=form.get('group_id');
+        if (!CITIES.has(city) || !WASTE_TYPES.has(type) || form.get('consent') !== 'true' || !['personal','group'].includes(destination)) fail('invalid_input');
+        const groupId=destination==='group'?requireUuid(groupRaw):null;
+        if(destination==='group') {
+          const membership=await db('eco_group_members',{params:{select:'group_id',user_id:`eq.${actor.id}`,group_id:`eq.${groupId}`,limit:'1'}});
+          if(!Array.isArray(membership)||!membership[0])fail('forbidden',403);
+        } else if(groupRaw) fail('invalid_input');
         const location=locationFrom(form,3);
         let aiSuggestions=null;const aiRaw=form.get('ai_suggestions');
         if(form.get('ai_status')==='complete' && typeof aiRaw==='string' && aiRaw.length<=4096) {
@@ -305,7 +311,8 @@ export function createApi(config, http = fetch) {
         if(new Set(inputs.map(x=>x.hash)).size!==inputs.length) fail('duplicate_photo',409);
         const matchesReport=report=>report.city===city&&report.claimed_count===count&&report.waste_type===type
           &&Number(report.latitude)===location.selected.latitude&&Number(report.longitude)===location.selected.longitude
-          &&locationKey(report.geo_evidence)===locationKey(location);
+          &&locationKey(report.geo_evidence)===locationKey(location)
+          &&report.points_destination===destination&&report.points_group_id===(groupId||null);
         const hashesMatch=stored=>stored.length===3&&inputs.every(p=>stored.some(s=>s.kind===p.kind&&s.sha256===p.hash));
         const old=await existingReport(actor.id,nonce);
         if(old) {
@@ -326,7 +333,7 @@ export function createApi(config, http = fetch) {
         try {
           for(const item of inputs) uploaded.push({kind:item.kind,...await uploadPrivatePhoto(drive,item.data,http)});
           rpcAttempted=true;
-          const results=await db('rpc/eco_create_report_geo',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType),p_hashes:inputs.map(p=>p.hash),p_type:type,p_lat:location.selected.latitude,p_lng:location.selected.longitude,p_geo:location}});
+          const results=await db('rpc/eco_create_report_geo_v2',{method:'POST',body:{p_actor:actor.id,p_nonce:nonce,p_city:city,p_count:count,p_file_ids:uploaded.map(p=>p.fileId),p_media_types:uploaded.map(p=>p.mimeType),p_hashes:inputs.map(p=>p.hash),p_type:type,p_lat:location.selected.latitude,p_lng:location.selected.longitude,p_geo:location,p_points_destination:destination,p_group_id:groupId}});
           const result=Array.isArray(results) ? results[0] : null;
           if(!result || !UUID.test(result.report_id || '') || typeof result.created!=='boolean') throw new Error('report_create_failed');
           if(!result.created) {
