@@ -15,7 +15,7 @@ create function public.eco_create_report_geo_v2(
 language plpgsql security invoker set search_path=pg_catalog,public as $$
 declare result record; previous public.eco_reports%rowtype;
 begin
-  if p_points_destination not in ('personal','group') then raise exception 'invalid_report'; end if;
+  if p_points_destination is null or p_points_destination not in ('personal','group') then raise exception 'invalid_report'; end if;
   perform 1 from public.eco_profiles where user_id=p_actor and not is_blocked for update;
   if not found then raise exception 'forbidden'; end if;
   if p_points_destination='personal' and p_group_id is not null then raise exception 'invalid_report'; end if;
@@ -32,8 +32,8 @@ begin
       where id=result.report_id and user_id=p_actor;
   else
     select * into previous from public.eco_reports where id=result.report_id;
-    if previous.points_destination is distinct from p_points_destination
-       or previous.points_group_id is distinct from p_group_id then
+    if previous.points_destination is not null and (previous.points_destination is distinct from p_points_destination
+       or previous.points_group_id is distinct from p_group_id) then
       raise exception 'idempotency_conflict';
     end if;
   end if;
