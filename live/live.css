@@ -500,3 +500,8 @@ body{background:var(--ti-mist);color:var(--ti-text)}
  .market-hero>.market-wallet>small{font-size:clamp(12px,3.4vw,15px);line-height:1}
  .market-hero>.market-guest-cta{display:none}
 }
+
+/* Use a clean, text-free central crop on phones; the live wallet is the only banner copy. */
+@media(max-width:600px){
+ .market-hero{background-image:url('./art/market-mobile.webp');background-size:auto 200%;background-position:70% center}
+}
