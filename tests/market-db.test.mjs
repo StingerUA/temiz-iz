@@ -13,7 +13,7 @@ async function setup(){
  create function extensions.hmac(data bytea,key bytea,algorithm text) returns bytea language sql immutable as $$select sha256(data||key)$$;
  create function extensions.digest(data text,algorithm text) returns bytea language sql immutable as $$select sha256(convert_to(data,'utf8'))$$;`);
  for(const f of ['supabase/migrations/20261102153647_eco_foundation.sql','supabase/migrations/20261102163619_voucher_code_recovery.sql','supabase/migrations/20261102163830_user_balance.sql','supabase/migrations/20261105153559_market_groups.sql'])await db.exec(await readFile(new URL('../'+f,import.meta.url),'utf8'));
- await db.exec(`create function public.eco_create_report_geo(p_actor uuid,p_nonce uuid,p_city text,p_count integer,p_file_ids text[],p_media_types text[],p_hashes text[],p_type text,p_lat numeric,p_lng numeric,p_geo jsonb) returns table(report_id uuid,created boolean) language sql as $select gen_random_uuid(),true$;`);
+ await db.exec(`create function public.eco_create_report_geo(p_actor uuid,p_nonce uuid,p_city text,p_count integer,p_file_ids text[],p_media_types text[],p_hashes text[],p_type text,p_lat numeric,p_lng numeric,p_geo jsonb) returns table(report_id uuid,created boolean) language sql as 'select gen_random_uuid(), true';`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261108190000_cleanup_points_destination.sql',import.meta.url),'utf8'));
  for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
  for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
