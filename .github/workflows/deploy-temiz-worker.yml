@@ -1,6 +1,15 @@
 name: Deploy TEMIZ pilot to Cloudflare
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'live/**'
+      - 'worker/**'
+      - 'wrangler.temiz.jsonc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-temiz-worker.yml'
   workflow_dispatch:
 
 permissions:
