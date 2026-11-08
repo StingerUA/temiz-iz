@@ -312,7 +312,7 @@ export function createApi(config, http = fetch) {
         const matchesReport=report=>report.city===city&&report.claimed_count===count&&report.waste_type===type
           &&Number(report.latitude)===location.selected.latitude&&Number(report.longitude)===location.selected.longitude
           &&locationKey(report.geo_evidence)===locationKey(location)
-          &&report.points_destination===destination&&report.points_group_id===(groupId||null);
+          &&(report.points_destination==null||(report.points_destination===destination&&report.points_group_id===(groupId||null)));
         const hashesMatch=stored=>stored.length===3&&inputs.every(p=>stored.some(s=>s.kind===p.kind&&s.sha256===p.hash));
         const old=await existingReport(actor.id,nonce);
         if(old) {
