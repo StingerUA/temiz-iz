@@ -23,6 +23,7 @@ function UploadPhoto({photo,label,take,change,disabled,onOpen}:{photo:Captured|n
 
 export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,group,request,onDone}:{lang:Lang;text:Copy;photoText:PhotoCopy;cameraText:CameraText;defaultCity:string;userId:string;group:{id:string;name:string}|null;request:Request;onDone:()=>void}){
  const t=text,g=geoText[lang],geo=useLocationSelection();
+ // If membership changes while the form is open, never submit a stale group destination.
  const [pointsDestination,setPointsDestination]=useState<'personal'|'group'>('personal');
  useEffect(()=>{if(!group&&pointsDestination==='group')setPointsDestination('personal');},[group,pointsDestination]);
  const effectivePointsDestination=group&&pointsDestination==='group'?'group':'personal';
