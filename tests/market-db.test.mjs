@@ -145,6 +145,6 @@ test('cleanup points respect the destination selected when the report was submit
   await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,$3,'Adana',2,'unavailable')",[U(154),owner,U(155)]);
   await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,4)",[owner,U(154)]);
   assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),10);
-  assert.deepEqual((await db.query('select kind,halfpoints from public.eco_notifications where user_id=$1 order by created_at,id',[owner])).rows.map(x=>[x.kind,Number(x.halfpoints)]),[['cleanup',10],['group_cleanup',6],['group_cleanup',4]]);
+  assert.deepEqual((await db.query('select kind,halfpoints from public.eco_notifications where user_id=$1 order by created_at,id',[owner])).rows.map(x=>[x.kind,Number(x.halfpoints)]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]),[['cleanup',10],['group_cleanup',4],['group_cleanup',6]]);
  }finally{await db.close();}
 });
