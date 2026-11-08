@@ -45,7 +45,8 @@ async function run(browser,width){
   assert.ok(bounds&&hero&&bounds.height<=hero.height+1,'artwork fits inside its banner');
  }else{
   const hero=page.locator('.market-hero'),wallet=page.locator('.market-wallet');
-  assert.match(await hero.evaluate(e=>getComputedStyle(e).backgroundImage),/market-reference/,'mobile background unchanged');
+  assert.match(await hero.evaluate(e=>getComputedStyle(e).backgroundImage),/market-mobile/,'mobile uses clean text-free Market artwork');
+  assert.equal(await hero.evaluate(e=>getComputedStyle(e).backgroundSize),'auto 200%','mobile Market uses the centered artwork crop');
   assert.equal(await page.locator('.market-eyebrow').isVisible(),false,'mobile Market hides the decorative eyebrow');
   assert.equal(await hero.locator('h1').isVisible(),false,'mobile Market hides the banner title');
   assert.equal(await hero.locator('p').isVisible(),false,'mobile Market hides the banner subtitle');
