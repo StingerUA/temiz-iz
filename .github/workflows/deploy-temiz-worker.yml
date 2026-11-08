@@ -1,0 +1,30 @@
+name: Deploy TEMIZ pilot to Cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 5859b992437680e82e4d72a589652fcd
+      TEMIZ_PUBLIC_PILOT: 'true'
+      TEMIZ_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ZGuZccTf78GDDLLxmLRvUg_dyN_lz1N
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Build pilot assets
+        run: |
+          corepack pnpm exec vite build --config live/vite.config.ts
+          node live/build-worker.mjs
+      - name: Deploy Worker
+        run: corepack pnpm exec wrangler deploy --config wrangler.temiz.jsonc
