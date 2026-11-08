@@ -8,7 +8,7 @@ import {correctionAllowed,type CaptureFix} from './geo';
 import {PROVINCE_NAMES} from './provinces';
 
 type Request=(path:string,options?:RequestInit)=>Promise<Record<string,unknown>>;
-type Copy={cleanup:string;aiNote:string;before:string;after:string;disposal:string;city:string;count:string;submit:string;processing:string;error:string};
+type Copy={cleanup:string;aiNote:string;before:string;after:string;disposal:string;city:string;count:string;submit:string;processing:string;error:string;pointsDestination:string;personalPoints:string;groupPoints:string};
 type PhotoCopy={take:string;change:string};
 type Captured={file:File;fix:CaptureFix};
 
@@ -21,8 +21,11 @@ function UploadPhoto({photo,label,take,change,disabled,onOpen}:{photo:Captured|n
  </button>;
 }
 
-export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,request,onDone}:{lang:Lang;text:Copy;photoText:PhotoCopy;cameraText:CameraText;defaultCity:string;userId:string;request:Request;onDone:()=>void}){
+export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,group,request,onDone}:{lang:Lang;text:Copy;photoText:PhotoCopy;cameraText:CameraText;defaultCity:string;userId:string;group:{id:string;name:string}|null;request:Request;onDone:()=>void}){
  const t=text,g=geoText[lang],geo=useLocationSelection();
+ const [pointsDestination,setPointsDestination]=useState<'personal'|'group'>('personal');
+ useEffect(()=>{if(!group&&pointsDestination==='group')setPointsDestination('personal');},[group,pointsDestination]);
+ const effectivePointsDestination=group&&pointsDestination==='group'?'group':'personal';
  const [city,setCity]=useState(defaultCity),[wasteType,setWasteType]=useState<WasteType>('mixed'),[count,setCount]=useState(1),[consent,setConsent]=useState(false);
  const [photos,setPhotos]=useState<(Captured|null)[]>([null,null,null]),[slot,setSlot]=useState<number|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const attempt=useRef<{signature:string;nonce:string}|null>(null);
@@ -30,12 +33,13 @@ export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,r
  async function submit(e:FormEvent){
   e.preventDefault();if(busy||photos.some(p=>!p)||!consent||!locationReady||!geo.selected||!geo.origin)return;
   setBusy(true);setMessage('');
-  const signature=JSON.stringify({userId,city,wasteType,count,selected:geo.selected,origin:geo.origin,photos:photos.map(p=>p!.fix)});
+  const signature=JSON.stringify({userId,city,wasteType,count,pointsDestination:effectivePointsDestination,groupId:effectivePointsDestination==='group'?group?.id:null,selected:geo.selected,origin:geo.origin,photos:photos.map(p=>p!.fix)});
   if(attempt.current?.signature!==signature)attempt.current={signature,nonce:newRequestId()};
   const nonce=attempt.current.nonce;
   try{
    const ai=await analysePhoto(photos[0]!.file);const form=new FormData();
    form.set('nonce',nonce);form.set('city',city);form.set('count',String(count));form.set('waste_type',wasteType);form.set('consent','true');
+   form.set('points_destination',effectivePointsDestination);if(effectivePointsDestination==='group'&&group)form.set('group_id',group.id);
    form.set('location',JSON.stringify({selected:geo.selected,origin:geo.origin,photos:photos.map(p=>p!.fix)}));
    form.set('ai_status',ai.status);form.set('ai_suggestions',JSON.stringify(ai.predictions));
    (['before','after','disposal'] as const).forEach((kind,i)=>form.set(kind,photos[i]!.file));
@@ -48,6 +52,7 @@ export function CleanupForm({lang,text,photoText,cameraText,defaultCity,userId,r
    <LocationPicker lang={lang} geo={geo} photos={fixes}/>
    {!locationReady&&!geo.loading&&<p className="field-hint">{g.noLocation}</p>}
    <div className="upload-grid">{(['before','after','disposal'] as const).map((kind,i)=><UploadPhoto key={kind} photo={photos[i]} label={t[kind]} take={photoText.take} change={photoText.change} disabled={!locationReady||busy} onOpen={()=>setSlot(i)}/>)}</div>
+   <label className="field"><span>{t.pointsDestination}</span><select value={effectivePointsDestination} onChange={e=>setPointsDestination(e.target.value as 'personal'|'group')}><option value="personal">{t.personalPoints}</option>{group&&<option value="group">{t.groupPoints} · {group.name}</option>}</select></label>
    <label className="field"><span>{t.city}</span><select value={city} onChange={e=>setCity(e.target.value)}>{PROVINCE_NAMES.map(c=><option key={c}>{c}</option>)}</select></label>
    <div className="spot-coordinates"><label className="field"><span>{g.wasteType}</span><select value={wasteType} onChange={e=>setWasteType(e.target.value as WasteType)}>{wasteTypes.map(x=><option key={x} value={x}>{g[x]}</option>)}</select></label>
     <label className="field"><span>{t.count}</span><input type="number" min="1" max="100" required value={count} onChange={e=>setCount(Number(e.target.value))}/></label></div>

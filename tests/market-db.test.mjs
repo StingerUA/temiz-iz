@@ -13,6 +13,8 @@ async function setup(){
  create function extensions.hmac(data bytea,key bytea,algorithm text) returns bytea language sql immutable as $$select sha256(data||key)$$;
  create function extensions.digest(data text,algorithm text) returns bytea language sql immutable as $$select sha256(convert_to(data,'utf8'))$$;`);
  for(const f of ['supabase/migrations/20261102153647_eco_foundation.sql','supabase/migrations/20261102163619_voucher_code_recovery.sql','supabase/migrations/20261102163830_user_balance.sql','supabase/migrations/20261105153559_market_groups.sql'])await db.exec(await readFile(new URL('../'+f,import.meta.url),'utf8'));
+ await db.exec(`create function public.eco_create_report_geo(p_actor uuid,p_nonce uuid,p_city text,p_count integer,p_file_ids text[],p_media_types text[],p_hashes text[],p_type text,p_lat numeric,p_lng numeric,p_geo jsonb) returns table(report_id uuid,created boolean) language sql as 'select gen_random_uuid(), true';`);
+ await db.exec(await readFile(new URL('../supabase/migrations/20261108190000_cleanup_points_destination.sql',import.meta.url),'utf8'));
  for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
  for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
  await db.query("insert into public.eco_partners(id,owner_id,name,city,status) values($1,$2,'Shop','Adana','approved')",[partnerId,partner]);
@@ -126,5 +128,23 @@ test('full factory cleanup journey: moderation -> shared credit -> admin purchas
   assert.equal((await db.query('select status from public.eco_vouchers where id=$1',[purchase.voucher_id])).rows[0].status,'redeemed');
   await assert.rejects(()=>db.query("select public.eco_redeem_voucher($1,encode(extensions.digest($2,'sha256'),'hex'))",
    [partner,purchase.code]),/voucher_unavailable/,'voucher can be redeemed only once');
+ }finally{await db.close();}
+});
+
+test('cleanup points respect the destination selected when the report was submitted',async()=>{
+ const db=await setup();try{
+  const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
+  await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status,points_destination) values($1,$2,$3,'Adana',2,'unavailable','personal')",[U(150),owner,U(151)]);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,10)",[owner,U(150)]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[owner])).rows[0].n),10);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0);
+  await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status,points_destination,points_group_id) values($1,$2,$3,'Adana',2,'unavailable','group',$4)",[U(152),owner,U(153),team]);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,6)",[owner,U(152)]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[owner])).rows[0].n),10);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),6);
+  await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,$3,'Adana',2,'unavailable')",[U(154),owner,U(155)]);
+  await db.query("insert into public.eco_ledger(user_id,event_type,source_id,halfpoints) values($1,'cleanup',$2,4)",[owner,U(154)]);
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),10);
+  assert.deepEqual((await db.query('select kind,halfpoints from public.eco_notifications where user_id=$1 order by created_at,id',[owner])).rows.map(x=>[x.kind,Number(x.halfpoints)]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]),[['cleanup',10],['group_cleanup',4],['group_cleanup',6]]);
  }finally{await db.close();}
 });
