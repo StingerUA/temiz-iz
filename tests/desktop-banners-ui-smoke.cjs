@@ -44,7 +44,18 @@ async function run(browser,width){
   const bounds=await market.boundingBox(),hero=await page.locator('.market-hero').boundingBox();
   assert.ok(bounds&&hero&&bounds.height<=hero.height+1,'artwork fits inside its banner');
  }else{
-  assert.match(await page.locator('.market-hero').evaluate(e=>getComputedStyle(e).backgroundImage),/market-reference/,'mobile background unchanged');
+  const hero=page.locator('.market-hero'),wallet=page.locator('.market-wallet');
+  assert.match(await hero.evaluate(e=>getComputedStyle(e).backgroundImage),/market-reference/,'mobile background unchanged');
+  assert.equal(await page.locator('.market-eyebrow').isVisible(),false,'mobile Market hides the decorative eyebrow');
+  assert.equal(await hero.locator('h1').isVisible(),false,'mobile Market hides the banner title');
+  assert.equal(await hero.locator('p').isVisible(),false,'mobile Market hides the banner subtitle');
+  assert.equal(await wallet.isVisible(),true,'mobile Market keeps the live points counter');
+  assert.equal(await wallet.locator('span').isVisible(),false,'mobile Market hides the extra balance caption');
+  assert.equal(await wallet.locator('strong').innerText(),'10','mobile counter shows the current account balance');
+  assert.equal(await wallet.locator('small').innerText(),'TEMİZ puan','mobile counter keeps only the TEMİZ puan label');
+  const hb=await hero.boundingBox(),wb=await wallet.boundingBox(),nb=await wallet.locator('strong').boundingBox(),lb=await wallet.locator('small').boundingBox();
+  assert.ok(hb&&wb&&wb.y+wb.height/2>hb.y+hb.height/2,'mobile points counter sits slightly below banner center');
+  assert.ok(nb&&lb&&nb.x+nb.width<=lb.x+1,'mobile points number sits to the left of TEMİZ puan');
  }
  await context.close();console.log('Desktop art and mobile fallback checked',width);
 }
