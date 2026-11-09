@@ -47,6 +47,12 @@ export default {async fetch(req,env={}){
   const target=new URL(req.url);target.pathname='/'+file;target.search='';
   return env.ASSETS.fetch(new Request(target,req));
  }
+ if(u.pathname.startsWith('/mobile-art/')){
+  const file=u.pathname.slice('/mobile-art/'.length);
+  if(!['account-mobile.png','market-mobile.png','friends-mobile.png'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});
+  const target=new URL(req.url);target.pathname='/'+file;target.search='';
+  return env.ASSETS.fetch(new Request(target,req));
+ }
  const item=ASSETS[u.pathname];
  if(item){const bytes=Uint8Array.from(atob(item.body),c=>c.charCodeAt(0));const body=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(req.method==='HEAD'?null:body,{headers:{...headers,'Content-Type':item.type,'Cache-Control':'private, max-age=3600'}});}
  if(u.pathname==='/')return new Response(req.method==='HEAD'?null:HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});

@@ -1,7 +1,7 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react';
 import {Award,Camera,Check,ChevronRight,Edit3,LockKeyhole,Mail,MapPin,Shield,Settings,UserRound,Recycle,Save,ImagePlus,CalendarDays} from 'lucide-react';
 import {PROVINCE_NAMES} from './provinces';
-import {DesktopBannerArt} from './DesktopBannerArt';
+import {DesktopBannerArt,MobileBannerArt} from './DesktopBannerArt';
 
 export type UserProfile={user_id:string;display_name:string;city:string;is_admin:boolean;bio?:string;has_avatar?:boolean;avatar_updated_at?:string|null;created_at?:string};
 type Lang='tr'|'ru'|'en';
@@ -59,7 +59,7 @@ export function ProfilePanel({lang,profile,email,balance,reportCount,approvedCou
  const date=profile.created_at?new Date(profile.created_at):null;
  const dateLabel=date&&!isNaN(date.valueOf())?new Intl.DateTimeFormat(lang==='tr'?'tr-TR':lang==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short',year:'numeric'}).format(date):'—';
  return <div className="profile-page">
-  <section className="profile-hero"><DesktopBannerArt file="account-pc.png"/><div className="profile-hero-decoration" aria-hidden="true">✦</div><div className="profile-hero-main"><div className="profile-photo-wrap"><UserAvatar profile={profile} large/><label className="profile-camera" title={t.change} aria-label={t.change} onClick={e=>{if(demo){e.preventDefault();onRequireAuth?.();}}}><Camera size={18}/><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label></div><div><span className="profile-eyebrow"><Check size={13}/>{profile.is_admin?t.admin:t.member}</span><h1>{profile.display_name}</h1><p><MapPin size={16}/>{profile.city}</p>{profile.bio&&<p className="profile-bio">{profile.bio}</p>}</div></div><p className="profile-photo-note">{t.photoHelp}</p></section>
+  <section className="profile-hero"><DesktopBannerArt file="account-pc.png"/><MobileBannerArt file="account-mobile.png"/><div className="profile-hero-decoration" aria-hidden="true">✦</div><div className="profile-hero-main"><div className="profile-photo-wrap"><UserAvatar profile={profile} large/><label className="profile-camera" title={t.change} aria-label={t.change} onClick={e=>{if(demo){e.preventDefault();onRequireAuth?.();}}}><Camera size={18}/><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value='';}}/></label></div><div><span className="profile-eyebrow"><Check size={13}/>{profile.is_admin?t.admin:t.member}</span><h1>{profile.display_name}</h1><p><MapPin size={16}/>{profile.city}</p>{profile.bio&&<p className="profile-bio">{profile.bio}</p>}</div></div><p className="profile-photo-note">{t.photoHelp}</p></section>
   <div className="profile-stats"><div><Award size={21}/><strong>{new Intl.NumberFormat(lang==='tr'?'tr-TR':lang==='ru'?'ru-RU':'en-US',{maximumFractionDigits:1}).format(balance)}</strong><small>{t.points}</small></div><div><Recycle size={21}/><strong>{reportCount}</strong><small>{t.cleanups}</small></div><div><Shield size={21}/><strong>{approvedCount}</strong><small>{t.approved}</small></div></div>
   {children}
   <div className="profile-content"><section className="profile-section"><div className="profile-section-head"><h2><Edit3 size={19}/>{t.edit}</h2><button className="profile-link" type="button" onClick={()=>demo?onRequireAuth?.():setEditing(!editing)}>{editing?'✕':<ChevronRight size={18}/>}</button></div>
