@@ -3,7 +3,8 @@ const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modul
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII=','base64');
 async function run(browser,viewport){
- const context=await browser.newContext({viewport}),page=await context.newPage();let team=null,notice=true,purchases=0,created=0;
+ const context=await browser.newContext({viewport}),page=await context.newPage();
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));let team=null,notice=true,purchases=0,created=0;
  const product={id:id(3),title:'Reusable Bottle',description:'A useful bottle',value_kurus:10000,price_halfpoints:4,available:5,terms:'Collect at shop',has_image:true,partner:{name:'Green Store',city:'Adana'}};
  await page.route('**/api/auth/session',r=>r.fulfill({status:200,contentType:'application/json',body:'{"authenticated":true}'}));
  await page.route('**/api/app/**',async r=>{

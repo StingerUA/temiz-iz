@@ -3,6 +3,7 @@ const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modul
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 async function run(browser,viewport){
  const context=await browser.newContext({viewport}),page=await context.newPage();
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
  let profile={user_id:id(1),display_name:'Test Worker',city:'Adana',is_admin:false,bio:'',has_avatar:false,avatar_updated_at:null,created_at:'2026-11-01T09:00:00Z'};
  let photoUploads=0,passwordChanges=0,profileUpdates=0,bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII=','base64');
  await page.route('**/api/auth/session',r=>r.fulfill({status:200,contentType:'application/json',body:'{"authenticated":true}'}));

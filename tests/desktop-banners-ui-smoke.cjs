@@ -5,6 +5,7 @@ const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const json=(r,d,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(d)});
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
  await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/mobile-art/account-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));

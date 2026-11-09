@@ -6,6 +6,8 @@ const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modul
 async function exercise(browser,width){
  const context=await browser.newContext({viewport:{width,height:820}});
  const page=await context.newPage();
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
  await page.route('**/api/auth/session',r=>r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'}));
  await page.route('**/api/auth/refresh',r=>r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'}));
  await page.route('**/api/auth/providers',r=>r.fulfill({status:200,contentType:'application/json',body:'{"google":false}'}));
