@@ -18,6 +18,9 @@ test('three optional mobile banner images use stable repository asset names',()=
  assert.match(profile,/MobileBannerArt file="account-mobile\.png"/);
  assert.match(market,/MobileBannerArt file="market-mobile\.png"/);
  assert.match(market,/MobileBannerArt file="friends-mobile\.png"/);
+ // The artwork image itself must load before its parent receives has-mobile-art.
+ // Lazy loading on a CSS-hidden image can defer the request indefinitely.
+ assert.doesNotMatch(component,/loading="lazy"/);
 });
 
 test('mobile banners preserve 3:4 artwork without cropping or exceeding half viewport height',()=>{
