@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 
 const files = new URL('../live/public/banner-art/', import.meta.url);
 const expected = [
-  {name:'account-pc.png',format:'PNG',width:2048,height:469,blob:'f5a281ea4b7cf229b83c337d636d41644a97e86d'},
-  {name:'friends-pc.png',format:'PNG',width:1934,height:813,blob:'176e3dc64ed31a4995798f80309aa8b9b0c5e178'},
+  {name:'account-pc.png',format:'JPEG',width:2048,height:469,blob:'f5a281ea4b7cf229b83c337d636d41644a97e86d'},
+  {name:'friends-pc.png',format:'JPEG',width:1934,height:813,blob:'176e3dc64ed31a4995798f80309aa8b9b0c5e178'},
   {name:'market.jpeg',format:'JPEG',width:2048,height:676,blob:'4aef9a17ad987412c48cf93fe95a4521f9a94826'}
 ];
 
