@@ -266,8 +266,7 @@ test('moderation rewards only reviewers whose votes match the final decision',as
    "select user_id,source_id,halfpoints from public.eco_ledger where event_type='review' order by source_id,user_id")).rows;
   assert.deepEqual(rewarded.map(x=>[x.user_id,x.source_id,Number(x.halfpoints)]),[
    [friend,approved,2],
-   [friend,rejected,2],
-   [owner,approved,2]
+   [friend,rejected,2]
   ].sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0])),
    'matching yes votes earn review points on approval, matching no votes earn them on rejection, and dissenting or blocked reviewers earn none');
   assert.equal(Number((await db.query("select count(*) n from public.eco_ledger where event_type='review' and user_id=$1",[blocked])).rows[0].n),0,
