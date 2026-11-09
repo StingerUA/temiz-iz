@@ -19,7 +19,7 @@ export function Onboarding({onComplete}:{onComplete:()=>void}){
    <h1>{active.title}</h1>
    <p>{active.description}</p>
    <div className="onboarding-progress" aria-label={`Screen ${step+1} of 3`}>{screens.map((_,i)=><span key={i} className={i===step?'active':''}/>)}</div>
-   <button type="button" className="onboarding-next" onClick={()=>step===2?onComplete():setStep(current=>current+1)}>{step===2?'Get Started →':'Continue →'}</button>
+   <button autoFocus type="button" className="onboarding-next" onClick={()=>step===2?onComplete():setStep(current=>current+1)}>{step===2?'Get Started →':'Continue →'}</button>
   </section>
  </div>;
 }
