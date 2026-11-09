@@ -135,14 +135,18 @@ export function createGateway(config,http=fetch) {
    // partner approved. The separate Edge Function never accepts a Drive file ID.
    if(path.startsWith('/api/public/offer-photo/')||path.startsWith('/api/public/announcement-media/')){
     if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
-    const id=path.slice('/api/public/offer-photo/'.length);
+    const announcement=path.startsWith('/api/public/announcement-media/');
+    const prefix=announcement?'/api/public/announcement-media/':'/api/public/offer-photo/';
+    const id=path.slice(prefix.length);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:'not_found'},404);
-    const result=await http(`${base}/functions/v1/eco-public/offer-photo/${id}`,{
+    const endpoint=announcement?'announcement-media':'offer-photo';
+    const result=await http(`${base}/functions/v1/eco-public/${endpoint}/${id}`,{
      method:req.method,headers:{apikey:key},redirect:'manual',signal:AbortSignal.timeout(25000)
     });
-    if(!result.ok)return json({error:'public_photo_unavailable'},result.status===404?404:503);
+    if(!result.ok)return json({error:'public_media_unavailable'},result.status===404?404:503);
     const mime=result.headers.get('Content-Type');
-    if(!(announcement?['image/png','image/jpeg','image/webp','video/mp4','video/webm']:['image/png','image/jpeg','image/webp']).includes(mime||''))return json({error:'invalid_public_photo'},503);
+    const allowed=announcement?['image/png','image/jpeg','image/webp','video/mp4','video/webm']:['image/png','image/jpeg','image/webp'];
+    if(!allowed.includes(mime||''))return json({error:'invalid_public_media'},503);
     return new Response(req.method==='HEAD'?null:result.body,{status:200,headers:{
       'Content-Type':mime,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff',
       'Content-Security-Policy':"default-src 'none'; sandbox"
