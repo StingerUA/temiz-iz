@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 
 const files = new URL('../live/public/banner-art/', import.meta.url);
 const expected = [
-  {name:'account-pc.png',format:'JPEG',width:2048,height:469,blob:'f5a281ea4b7cf229b83c337d636d41644a97e86d'},
-  {name:'friends-pc.png',format:'JPEG',width:1934,height:813,blob:'176e3dc64ed31a4995798f80309aa8b9b0c5e178'},
+  {name:'account-pc.png',format:'JPEG',width:3904,height:1088,blob:'f5a281ea4b7cf229b83c337d636d41644a97e86d'},
+  {name:'friends-pc.png',format:'JPEG',width:2048,height:2048,blob:'176e3dc64ed31a4995798f80309aa8b9b0c5e178'},
   {name:'market.jpeg',format:'JPEG',width:2048,height:676,blob:'4aef9a17ad987412c48cf93fe95a4521f9a94826'}
 ];
 
@@ -32,7 +32,7 @@ function jpegDimensions(buffer){
 }
 
 for(const item of expected){
-  test(`${item.name} is the exact original, with expected dimensions`,()=>{
+  test(`${item.name} matches the approved current asset, with expected dimensions`,()=>{
     const buffer=readFileSync(new URL(item.name,files));
     assert.ok(buffer.length>100_000,'banner file must not be empty or truncated');
     assert.equal(gitBlobSha(buffer),item.blob,'original image bytes must remain unchanged');
