@@ -6,6 +6,8 @@ const json=(r,d,status=200)=>r.fulfill({status,contentType:'application/json',bo
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
  await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/account-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:false}));
@@ -47,6 +49,24 @@ async function run(browser,width){
  assert.equal(await profile.isVisible(),width>790);
  assert.equal(await page.locator('.profile-photo-note').isVisible(),width<=790,'remove photo-format note on desktop only');
  if(width>790)assert.equal(await profile.evaluate(e=>getComputedStyle(e).objectFit),'contain');
+ if(width<=790){
+  const hero=page.locator('.profile-hero'),art=hero.locator('.mobile-banner-art');
+  await page.waitForFunction(()=>document.querySelector('.profile-hero')?.classList.contains('has-mobile-art'));
+  const main=hero.locator('.profile-hero-main'),avatar=main.locator('.user-avatar-xl'),name=main.locator('h1'),city=main.locator('p').first();
+  assert.equal(await art.isVisible(),true,'account page uses its dedicated mobile artwork');
+  assert.equal(await art.evaluate(e=>getComputedStyle(e).position),'absolute','account artwork sits behind the profile content');
+  assert.equal(await main.evaluate(e=>getComputedStyle(e).position),'absolute','profile content overlays the account artwork');
+  assert.equal(await avatar.isVisible(),true,'profile avatar overlays the account artwork');
+  assert.equal(await name.isVisible(),true,'profile name overlays the account artwork');
+  assert.equal(await city.isVisible(),true,'profile city overlays the account artwork');
+  assert.equal(await page.locator('.profile-photo-note').isVisible(),false,'photo-format helper is not placed over the artwork');
+  const hb=await hero.boundingBox(),ab=await avatar.boundingBox(),nb=await name.boundingBox(),cb=await city.boundingBox();
+  assert.ok(hb&&ab&&nb&&cb&&ab.y+ab.height<hb.y+hb.height/2,'profile avatar is in the upper half of the account banner');
+  assert.ok(nb.y+nb.height<hb.y+hb.height/2,'profile name is in the upper half of the account banner');
+  assert.ok(cb.y+cb.height<hb.y+hb.height/2,'profile city is in the upper half of the account banner');
+  const inviteArt=page.locator('.invite-panel .mobile-banner-art');
+  assert.equal(await inviteArt.evaluate(e=>getComputedStyle(e).position),'relative','friends banner remains in its original stacked layout');
+ }
  if(width<=790)await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
  else await page.locator('.side-nav').getByRole('button',{name:'Market',exact:true}).click();
  await page.locator(width>790?'.market-hero.has-desktop-art':'.market-hero').waitFor();
