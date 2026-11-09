@@ -16,7 +16,7 @@ async function setup(){
  await db.exec(`create function public.eco_create_report_geo(p_actor uuid,p_nonce uuid,p_city text,p_count integer,p_file_ids text[],p_media_types text[],p_hashes text[],p_type text,p_lat numeric,p_lng numeric,p_geo jsonb) returns table(report_id uuid,created boolean) language sql as 'select gen_random_uuid(), true';`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261108190000_cleanup_points_destination.sql',import.meta.url),'utf8'));
  for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
- for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
+ for(const id of [owner,member,friend,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
  await db.query("insert into public.eco_partners(id,owner_id,name,city,status) values($1,$2,'Shop','Adana','approved')",[partnerId,partner]);
  await db.query("insert into public.eco_offers(id,partner_id,title,available,active,price_halfpoints) values($1,$2,'Bottle',2,true,5)",[offer,partnerId]);
  return db;
