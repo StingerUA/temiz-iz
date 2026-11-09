@@ -33,7 +33,7 @@ async function run(browser,width){
  await page.locator(width>790?'.profile-hero.has-desktop-art':'.profile-hero').waitFor();
  const profile=page.locator('.profile-hero .desktop-banner-art');
  assert.equal(await profile.isVisible(),width>790);
- assert.equal(await page.locator('.profile-photo-note').isVisible(),width<=790,'remove photo-format note on desktop only');
+ assert.equal(await page.locator('.profile-photo-note').isVisible(),false,'photo-format helper stays off the account artwork');
  if(width>790)assert.equal(await profile.evaluate(e=>getComputedStyle(e).objectFit),'contain');
  if(width<=790){
   const hero=page.locator('.profile-hero'),art=hero.locator('.mobile-banner-art');
