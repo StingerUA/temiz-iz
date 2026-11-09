@@ -71,13 +71,16 @@ async function run(browser,viewport){
  await boxes.nth(1).locator('input[type=checkbox]').first().uncheck();
  await page.reload({waitUntil:'domcontentloaded'});
  assert.equal(await page.locator('.onboarding-overlay').count(),0,'completed onboarding must not show again');
+ await page.evaluate(()=>localStorage.removeItem('temiz-onboarding-complete'));
+ await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('.onboarding-overlay').count(),0,'returning visitors with existing preferences must not see onboarding');
  await page.locator('.demo-banner').waitFor();
  await navigate('Настройки');
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
  assert.equal(await boxes.nth(1).locator('input[type=checkbox]').first().isChecked(),false);
  assert.equal(privateRequests,0,'guest browsing and actions must not call private endpoints');
  assert.equal(publicRequests,0,'guest demo data should be synthetic and local');
- assert.equal(announcementRequests,2,'the public announcement feed should load once per page visit');
+ assert.equal(announcementRequests,3,'the public announcement feed should load once per page visit');
  assert.equal(writeRequests,0,'guest actions must not write data');
  await context.close();console.log('Guest demo journeys passed',viewport.width);
 }
