@@ -275,7 +275,7 @@ export function createApi(config, http = fetch) {
       if (req.method === 'POST' && path === '/admin/announcement') {
         await admin(actor.id);
         const contentType=req.headers.get('content-type')||'';
-        if(!/^multipart\/form-data\\s*;/i.test(contentType))fail('invalid_content_type',415);
+        if(!/^multipart\/form-data\s*;/i.test(contentType))fail('invalid_content_type',415);
         const bytes=await boundedBody(req,MAX_ANNOUNCEMENT_MEDIA+256*1024);
         let form;try{form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData();}catch{fail('invalid_input');}
         const title=str(form.get('title'),120);
