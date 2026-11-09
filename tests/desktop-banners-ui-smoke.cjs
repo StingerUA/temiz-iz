@@ -6,7 +6,7 @@ const json=(r,d,status=200)=>r.fulfill({status,contentType:'application/json',bo
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
  await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
- await page.route('**/mobile-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:false}));
  await page.route('**/api/app/**',r=>{
