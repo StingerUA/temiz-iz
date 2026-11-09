@@ -193,3 +193,47 @@ test('cleanup points respect the destination selected when the report was submit
   assert.deepEqual((await db.query('select kind,halfpoints from public.eco_notifications where user_id=$1 order by created_at,id',[owner])).rows.map(x=>[x.kind,Number(x.halfpoints)]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]),[['cleanup',10],['group_cleanup',4],['group_cleanup',6]]);
  }finally{await db.close();}
 });
+
+
+test('rejecting personal and group cleanup reports grants no points or reward notifications',async()=>{
+ const db=await setup();try{
+  await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
+  const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
+  const invite=(await db.query("select invite_code from public.eco_groups where id=$1",[team])).rows[0].invite_code;
+  await db.query('select public.eco_join_group($1,$2)',[member,invite]);
+  const addReport=async(id,nonce,destination,groupId,suffix)=>{
+   await db.query(
+    "insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status,points_destination,points_group_id) values($1,$2,$3,'Adana',3,'unavailable',$4,$5)",
+    [id,member,nonce,destination,groupId]);
+   for(const [i,kind] of ['before','after','disposal'].entries())
+    await db.query("insert into public.eco_report_photos(report_id,kind,drive_file_id,media_type) values($1,$2,$3,'image/jpeg')",
+     [id,kind,`qa-rejected-${suffix}-${i}`]);
+  };
+  const personalReport=U(170),groupReport=U(171);
+  await addReport(personalReport,U(172),'personal',null,'personal');
+  await addReport(groupReport,U(173),'group',team,'group');
+  await db.query("select public.eco_moderate_report($1,$2,'rejected',3)",[owner,personalReport]);
+  await db.query("select public.eco_moderate_report($1,$2,'rejected',3)",[owner,groupReport]);
+  for(const report of [personalReport,groupReport]){
+   const row=(await db.query('select status,approved_count from public.eco_reports where id=$1',[report])).rows[0];
+   assert.equal(row.status,'rejected','rejected report must retain the rejected status');
+   assert.equal(row.approved_count,0,'rejection forces the approved item count to zero');
+  }
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),0,
+   'rejected personal and group reports must not credit the personal wallet');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0,
+   'rejected reports must not credit the group wallet');
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_ledger where user_id=$1 and event_type='cleanup'",[member])).rows[0].n),0);
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_group_ledger where group_id=$1 and event_type='cleanup'",[team])).rows[0].n),0);
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_notifications where user_id=$1 and kind in ('cleanup','group_cleanup')",[member])).rows[0].n),0,
+   'rejection must not create a cleanup reward notification');
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'rejected',3)",[owner,personalReport]),/already_decided/);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',3)",[owner,groupReport]),/already_decided/,
+   'a rejected report cannot later be approved');
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),0,
+   'retrying or changing the decision cannot create personal points');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0,
+   'retrying or changing the decision cannot create group points');
+  assert.equal(Number((await db.query('select count(*) as n from public.eco_notifications where user_id=$1',[member])).rows[0].n),0);
+ }finally{await db.close();}
+});
