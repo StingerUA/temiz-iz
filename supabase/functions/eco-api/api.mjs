@@ -1,4 +1,4 @@
-import {uploadPrivatePhoto, readPrivatePhoto, deletePrivatePhoto, imageType} from './drive.mjs';
+import {uploadPrivatePhoto, uploadPrivateMedia, readPrivatePhoto, deletePrivatePhoto, imageType, mediaType} from './drive.mjs';
 import {validEvidence} from './geo.mjs';
 import {CITIES} from './provinces.mjs';
 
@@ -7,6 +7,7 @@ import {CITIES} from './provinces.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_JSON = 16 * 1024;
 const MAX_PHOTO = 5 * 1024 * 1024;
+const MAX_ANNOUNCEMENT_MEDIA = 50 * 1024 * 1024;
 const PHOTO_KINDS = ['before','after','disposal'];
 // Untrusted client-side suggestions only. They never determine a decision or points.
 const AI_CLASSES = new Set(['bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','backpack','handbag','book','cell phone','scissors','toothbrush','vase']);
@@ -265,6 +266,60 @@ export function createApi(config, http = fetch) {
         await admin(actor.id);
         const rows=await db('eco_partners',{params:{select:'id,name,city,status,created_at',status:'eq.pending',order:'created_at.asc',limit:'100'}});
         return json({partners:rows || []});
+      }
+      if (req.method === 'GET' && path === '/admin/announcements') {
+        await admin(actor.id);
+        const rows=await db('eco_announcements',{params:{select:'id,title,description,link_url,media_type,active,sort_order,created_at',order:'sort_order.asc,created_at.desc',limit:'100'}});
+        return json({announcements:rows||[]});
+      }
+      if (req.method === 'POST' && path === '/admin/announcement') {
+        await admin(actor.id);
+        const contentType=req.headers.get('content-type')||'';
+        if(!/^multipart\/form-data\\s*;/i.test(contentType))fail('invalid_content_type',415);
+        const bytes=await boundedBody(req,MAX_ANNOUNCEMENT_MEDIA+256*1024);
+        let form;try{form=await new Request('https://upload.invalid/',{method:'POST',headers:{'Content-Type':contentType},body:bytes}).formData();}catch{fail('invalid_input');}
+        const title=str(form.get('title'),120);
+        const description=typeof form.get('description')==='string'?form.get('description').trim():'';
+        if(description.length>1000)fail('invalid_input');
+        const rawLink=typeof form.get('link_url')==='string'?form.get('link_url').trim():'';
+        let linkUrl=null;
+        if(rawLink){try{const parsed=new URL(rawLink);if(parsed.protocol!=='https:'||parsed.username||parsed.password)fail('invalid_input');linkUrl=parsed.toString();}catch{fail('invalid_input');}}
+        const active=form.get('active')==='true';
+        const sortOrder=Number(form.get('sort_order')||0);
+        int(sortOrder,-10000,10000);
+        const file=form.get('media');
+        if(!(file instanceof File)||!file.size||file.size>MAX_ANNOUNCEMENT_MEDIA)fail('invalid_media');
+        const mediaBytes=new Uint8Array(await file.arrayBuffer());
+        try{mediaType(mediaBytes);}catch{fail('invalid_media');}
+        const uploaded=await uploadPrivateMedia(drive,mediaBytes,http);
+        try{
+          const rows=await db('eco_announcements',{method:'POST',prefer:'return=representation',body:{title,description,link_url:linkUrl,media_drive_file_id:uploaded.fileId,media_type:uploaded.mimeType,media_size:mediaBytes.length,active,sort_order:sortOrder,created_by:actor.id}});
+          if(!Array.isArray(rows)||!rows[0])fail('request_failed',503);
+          const {media_drive_file_id,media_size,...safe}=rows[0];
+          return json({announcement:safe},201);
+        }catch(error){await deletePrivatePhoto(drive,uploaded.fileId,http).catch(()=>{});throw error;}
+      }
+      if (req.method === 'POST' && path === '/admin/announcement-update') {
+        await admin(actor.id);
+        const data=await readJson(req),id=requireUuid(data.id),body={};
+        if(typeof data.active==='boolean')body.active=data.active;
+        if(data.sort_order!==undefined)body.sort_order=int(data.sort_order,-10000,10000);
+        if(typeof data.title==='string')body.title=str(data.title,120);
+        if(typeof data.description==='string'){if(data.description.length>1000)fail('invalid_input');body.description=data.description.trim();}
+        if(!Object.keys(body).length)fail('invalid_input');
+        const rows=await db('eco_announcements',{method:'PATCH',params:{id:`eq.${id}`},prefer:'return=representation',body});
+        if(!Array.isArray(rows)||!rows[0])fail('not_found',404);
+        const {media_drive_file_id,media_size,...safe}=rows[0];
+        return json({announcement:safe});
+      }
+      if (req.method === 'POST' && path === '/admin/announcement-delete') {
+        await admin(actor.id);
+        const data=await readJson(req),id=requireUuid(data.id);
+        const found=await db('eco_announcements',{params:{select:'id,media_drive_file_id',id:`eq.${id}`,limit:'1'}});
+        const row=Array.isArray(found)?found[0]:null;if(!row)fail('not_found',404);
+        await db('eco_announcements',{method:'DELETE',params:{id:`eq.${id}`},prefer:'return=minimal'});
+        await deletePrivatePhoto(drive,row.media_drive_file_id,http).catch(()=>{});
+        return json({ok:true});
       }
       if (req.method === 'GET' && path.startsWith('/photo/')) {
         const p=await activeProfile(actor.id), reportId=requireUuid(path.slice('/photo/'.length));
