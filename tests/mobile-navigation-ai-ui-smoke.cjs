@@ -39,7 +39,7 @@ async function run(browser,width){
    '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},'/api/app/offers':{offers:[]},
    '/api/app/my-partner':{partner:null},'/api/app/my-offers':{offers:[]},'/api/app/my-vouchers':{vouchers:[]},
    '/api/app/invite':{code:id(7),invited:0,rewarded:0},
-   '/api/app/group':{group:null},'/api/app/notifications':{notifications:[]},
+   '/api/app/group':{group:{id:id(8),name:'QA Group'}},'/api/app/notifications':{notifications:[]},
    '/api/app/insights':{insights:insight}
   };
   return json(r,data[p]||{},p in data?200:404);
@@ -70,6 +70,19 @@ async function run(browser,width){
  assert.equal(await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Market',exact:true}).count(),0,'Cleaning Market should not be repeated in menu');
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#temiz-mobile-menu').count(),0,'Escape should close drawer');
+ await page.locator('.mobile-nav button.cleaning-action').click();
+ await page.locator('.form-panel').waitFor();
+ const destinationField=page.locator('.form-panel label.field').filter({hasText:'Puanların nereye aktarılsın?'}).locator('select');
+ await destinationField.waitFor();
+ assert.equal(await destinationField.inputValue(),'personal','new cleanup reports default to the personal points account');
+ assert.deepEqual(await destinationField.locator('option').evaluateAll(xs=>xs.map(x=>x.value)),['personal','group'],'cleanup form exposes both personal and group destinations when membership exists');
+ assert.match(await destinationField.locator('option[value="group"]').innerText(),/QA Group/,'group destination identifies the member group');
+ await destinationField.selectOption('group');
+ assert.equal(await destinationField.inputValue(),'group','user can direct cleanup points to the group account');
+ await destinationField.selectOption('personal');
+ assert.equal(await destinationField.inputValue(),'personal','user can switch cleanup points back to the personal account');
+ await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
+ await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.locator('.mobile-nav').getByRole('button',{name:'Market',exact:true}).click();
  await page.locator('.market-page').waitFor();
  const marketHeroImage=await page.locator('.market-hero').evaluate(el=>getComputedStyle(el).backgroundImage);
