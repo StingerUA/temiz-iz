@@ -65,3 +65,29 @@ test('public image handler only serves pictures from published approved partners
  assert.equal((await closed(new Request('https://example.supabase.co/functions/v1/eco-public/offer-photo/invalid'))).status,404);
  assert.equal(privateCalls,1);
 });
+
+
+test('guest announcement catalog is curated and returns same-origin media paths',async()=>{
+ const calls=[];
+ const proxy=createGateway(config,async(url,opts)=>{calls.push(String(url));return json([{id,title:'Community day',description:'Join us',link_url:'https://example.com',media_type:'video/mp4',sort_order:1}]);});
+ const r=await proxy(new Request('https://app.example/api/public/announcements'));
+ assert.equal(r.status,200);
+ assert.deepEqual(await r.json(),{announcements:[{id,title:'Community day',description:'Join us',link_url:'https://example.com',media_type:'video/mp4',sort_order:1,media_url:'/api/public/announcement-media/'+id}]});
+ assert.equal(calls[0],'https://example.supabase.co/rest/v1/rpc/eco_public_announcements');
+ assert.equal((await proxy(new Request('https://app.example/api/public/announcement-media/'+id,{method:'POST',headers:{Origin:'https://app.example'}}))).status,405);
+});
+test('public announcement media is served only when the announcement is active',async()=>{
+ const key='service-role-for-unit-test';
+ const drive={SUPABASE_URL:config.SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:key,GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',GOOGLE_REFRESH_TOKEN:'refresh',GOOGLE_FOLDER_ID:'testfolder01'};
+ const fake=async(url,opts)=>{const u=String(url);
+  if(u.includes('/rest/v1/eco_announcements'))return json([{active:true,media_drive_file_id:'publishedimg_123',media_type:'video/mp4',media_size:12}]);
+  if(u==='https://oauth2.googleapis.com/token')return json({access_token:'google-token'});
+  if(u.includes('www.googleapis.com/drive/v3/files/publishedimg_123'))return new Response(new Uint8Array(12).fill(1),{headers:{'Content-Type':'video/mp4'}});
+  throw Error('unexpected '+u);
+ };
+ const handler=createPublicImageHandler(drive,fake);
+ const response=await handler(new Request('https://example.supabase.co/functions/v1/eco-public/announcement-media/'+id));
+ assert.equal(response.status,200);assert.equal(response.headers.get('Content-Type'),'video/mp4');assert.equal((await response.arrayBuffer()).byteLength,12);
+ const hidden=createPublicImageHandler(drive,async(url,opts)=>{if(String(url).includes('/rest/v1/eco_announcements'))return json([{active:false,media_drive_file_id:'publishedimg_123',media_type:'video/mp4',media_size:12}]);throw Error('must not access media');});
+ assert.equal((await hidden(new Request('https://example.supabase.co/functions/v1/eco-public/announcement-media/'+id))).status,404);
+});

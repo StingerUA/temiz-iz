@@ -317,3 +317,16 @@ test('voucher issue and redemption use the verified actor and a server-computed 
  const body=calls.find(x=>x.path.endsWith('eco_redeem_voucher')).body;
  assert.equal(body.p_actor,USER);assert.match(body.p_digest,/^[0-9a-f]{64}$/);assert.notEqual(body.p_digest,'forged');
 });
+
+
+test('only administrators can read the home announcement manager',async()=>{
+ const ordinary=fake({profile:{user_id:USER,is_admin:false,is_blocked:false}});
+ const denied=await createApi(config,ordinary.fetch)(request('admin/announcements'));
+ assert.equal(denied.status,403);
+ assert.ok(!ordinary.calls.some(x=>x.path==='/rest/v1/eco_announcements'));
+ const owner=fake({user:ADMIN,profile:{user_id:ADMIN,is_admin:true,is_blocked:false}});
+ const allowed=await createApi(config,owner.fetch)(request('admin/announcements',undefined));
+ assert.equal(allowed.status,200);
+ assert.deepEqual(await allowed.json(),{announcements:[]});
+ assert.ok(owner.calls.some(x=>x.path==='/rest/v1/eco_announcements'));
+});

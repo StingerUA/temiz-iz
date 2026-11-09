@@ -2,6 +2,7 @@ import {readPrivatePhoto} from './drive.mjs';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES=5*1024*1024;
+const MAX_MEDIA_BYTES=50*1024*1024;
 const response=(message,status)=>new Response(message,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 // Only published, in-stock offers belonging to approved partners can be shown.
 // No database write, arbitrary file-id query, or private report-photo route exists.
@@ -12,6 +13,36 @@ export function createPublicImageHandler(config,http=fetch){
  return async function handle(req){
   if(req.method!=='GET'&&req.method!=='HEAD')return response('Method not allowed',405);
   const path=new URL(req.url).pathname.replace(/^.*\/eco-public(?=\/|$)/,'');
+  if(path==='/announcements'){
+   try{
+    const result=await http(base+'/rest/v1/rpc/eco_public_announcements',{headers:{apikey:key,Authorization:'Bearer '+key,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(12000)});
+    if(!result.ok)return response('Unavailable',503);
+    const rows=await result.json();
+    if(!Array.isArray(rows)||rows.length>12)return response('Unavailable',503);
+    const announcements=rows.map(row=>({id:row.id,title:row.title,description:row.description,link_url:row.link_url,media_type:row.media_type,media_url:'/api/public/announcement-media/'+row.id}));
+    return new Response(JSON.stringify({announcements}),{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'}});
+   }catch{return response('Unavailable',503);}
+  }
+  const announcement=/^\/announcement-media\/([0-9a-f-]{36})$/i.exec(path);
+  if(announcement&&UUID.test(announcement[1])){
+   try{
+    const url=new URL(base+'/rest/v1/eco_announcements');
+    url.searchParams.set('select','media_drive_file_id,media_type,media_size,active');
+    url.searchParams.set('id','eq.'+announcement[1]);url.searchParams.set('limit','1');
+    const result=await http(url,{headers:{apikey:key,Authorization:'Bearer '+key},redirect:'manual',signal:AbortSignal.timeout(12000)});
+    if(!result.ok)return response('Unavailable',503);
+    const rows=await result.json(),row=Array.isArray(rows)?rows[0]:null;
+    if(!row?.active||!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(row.media_type)||!Number.isSafeInteger(row.media_size)||row.media_size<1||row.media_size>MAX_MEDIA_BYTES)return response('Not found',404);
+    const headers={'Content-Type':row.media_type,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"};
+    if(req.method==='HEAD')return new Response(null,{status:200,headers});
+    const media=await readPrivatePhoto(drive,row.media_drive_file_id,http);
+    const declared=Number(media.headers.get('content-length'));
+    if(Number.isFinite(declared)&&declared>MAX_MEDIA_BYTES)return response('Unavailable',503);
+    const bytes=new Uint8Array(await media.arrayBuffer());
+    if(bytes.length!==row.media_size||bytes.length===0||bytes.length>MAX_MEDIA_BYTES)return response('Unavailable',503);
+    return new Response(bytes,{headers});
+   }catch{return response('Unavailable',503);}
+  }
   const match=/^\/offer-photo\/([0-9a-f-]{36})$/i.exec(path);
   if(!match||!UUID.test(match[1]))return response('Not found',404);
   try{

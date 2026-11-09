@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modules/playwright'));
 async function run(browser,viewport){
- const context=await browser.newContext({viewport}),page=await context.newPage();let privateRequests=0,publicRequests=0,writeRequests=0;
+ const context=await browser.newContext({viewport}),page=await context.newPage();let privateRequests=0,publicRequests=0,announcementRequests=0,writeRequests=0;
  await page.route('**/api/auth/session',r=>r.fulfill({status:401,contentType:'application/json',body:'{"authenticated":false}'}));
  await page.route('**/api/auth/refresh',r=>r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'}));
  await page.route('**/api/auth/providers',r=>r.fulfill({status:200,contentType:'application/json',body:'{"google":false}'}));
  await page.route('**/api/assistant-status',r=>r.fulfill({status:200,contentType:'application/json',body:'{"available":false}'}));
- await page.route('**/api/public/**',r=>{publicRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{}'});});
+ await page.route('**/api/public/**',r=>{if(new URL(r.request().url()).pathname==='/api/public/announcements'){announcementRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{\"announcements\":[]}'});}publicRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{}'});});
  await page.route('**/api/app/**',r=>{privateRequests++;if(r.request().method()!=='GET')writeRequests++;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'});});
  const navigate=async label=>{
   if(viewport.width<=790){
@@ -64,7 +64,8 @@ async function run(browser,viewport){
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
  assert.equal(await boxes.nth(1).locator('input[type=checkbox]').first().isChecked(),false);
  assert.equal(privateRequests,0,'guest browsing and actions must not call private endpoints');
- assert.equal(publicRequests,0,'guest data should be synthetic and local');
+ assert.equal(publicRequests,0,'guest demo data should be synthetic and local');
+ assert.equal(announcementRequests,2,'the public announcement feed should load once per page visit');
  assert.equal(writeRequests,0,'guest actions must not write data');
  await context.close();console.log('Guest demo journeys passed',viewport.width);
 }
