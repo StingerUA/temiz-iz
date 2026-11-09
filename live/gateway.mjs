@@ -133,7 +133,7 @@ export function createGateway(config,http=fetch) {
    }
    // Public product photos are served only if their offer is active and its
    // partner approved. The separate Edge Function never accepts a Drive file ID.
-   if(path.startsWith('/api/public/offer-photo/')){
+   if(path.startsWith('/api/public/offer-photo/')||path.startsWith('/api/public/announcement-media/')){
     if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
     const id=path.slice('/api/public/offer-photo/'.length);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:'not_found'},404);
@@ -142,7 +142,7 @@ export function createGateway(config,http=fetch) {
     });
     if(!result.ok)return json({error:'public_photo_unavailable'},result.status===404?404:503);
     const mime=result.headers.get('Content-Type');
-    if(!['image/png','image/jpeg','image/webp'].includes(mime||''))return json({error:'invalid_public_photo'},503);
+    if(!(announcement?['image/png','image/jpeg','image/webp','video/mp4','video/webm']:['image/png','image/jpeg','image/webp']).includes(mime||''))return json({error:'invalid_public_photo'},503);
     return new Response(req.method==='HEAD'?null:result.body,{status:200,headers:{
       'Content-Type':mime,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff',
       'Content-Security-Policy':"default-src 'none'; sandbox"
@@ -150,9 +150,9 @@ export function createGateway(config,http=fetch) {
    }
    // Public discovery returns only a curated, read-only list. Never use
    // service-role credentials or relax the authenticated application routes.
-   if(path==='/api/public/offers'||path==='/api/public/spots'){
+   if(path==='/api/public/offers'||path==='/api/public/spots'||path==='/api/public/announcements'){
     if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'method_not_allowed'},405);
-    const rpcName=path==='/api/public/offers'?'eco_public_catalog':'eco_public_spots';
+    const rpcName=path==='/api/public/offers'?'eco_public_catalog':path==='/api/public/spots'?'eco_public_spots':'eco_public_announcements';
     const source=await http(`${base}/rest/v1/rpc/${rpcName}`,{
      method:'GET',headers:{apikey:key,Accept:'application/json'},
      redirect:'manual',signal:AbortSignal.timeout(12000)
@@ -160,7 +160,7 @@ export function createGateway(config,http=fetch) {
     if(!source.ok)return json({error:'public_catalog_unavailable'},503);
     const value=await source.json();
     if(!Array.isArray(value)||value.length>500)return json({error:'invalid_public_result'},503);
-    return json(path==='/api/public/offers'?{offers:value}:{spots:value});
+    return json(path==='/api/public/offers'?{offers:value}:path==='/api/public/spots'?{spots:value}:{announcements:value.map(row=>({...row,media_url:'/api/public/announcement-media/'+row.id}))});
    }
    if(path.startsWith('/api/app/')){
     if(!['GET','HEAD','POST'].includes(req.method))return json({error:'method_not_allowed'},405);
