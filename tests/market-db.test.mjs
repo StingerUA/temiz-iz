@@ -131,6 +131,51 @@ test('full factory cleanup journey: moderation -> shared credit -> admin purchas
  }finally{await db.close();}
 });
 
+test('moderation credits personal and group destinations independently with matching notifications',async()=>{
+ const db=await setup();try{
+  await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
+  const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
+  const invite=(await db.query("select invite_code from public.eco_groups where id=$1",[team])).rows[0].invite_code;
+  await db.query('select public.eco_join_group($1,$2)',[member,invite]);
+  const addReport=async(id,nonce,destination,groupId,photoSuffix)=>{
+   await db.query(
+    "insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status,points_destination,points_group_id) values($1,$2,$3,'Adana',2,'unavailable',$4,$5)",
+    [id,member,nonce,destination,groupId]);
+   for(const [i,kind] of ['before','after','disposal'].entries())
+    await db.query("insert into public.eco_report_photos(report_id,kind,drive_file_id,media_type) values($1,$2,$3,'image/jpeg')",
+     [id,kind,`qa-${photoSuffix}-${i}`]);
+  };
+  const personalReport=U(160),groupReport=U(161);
+  await addReport(personalReport,U(162),'personal',null,'personal');
+  await addReport(groupReport,U(163),'group',team,'group');
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),0,
+   'pending personal and group reports grant no points');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0);
+  await db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,personalReport]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),5,
+   'approved personal report credits the member personal balance');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),0,
+   'personal reward does not leak into the group balance');
+  await db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,groupReport]);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),5,
+   'group reward does not change the personal balance');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),5,
+   'approved group report credits only the selected group');
+  const notices=(await db.query('select kind,halfpoints,seen_at from public.eco_notifications where user_id=$1 order by kind',[member])).rows;
+  assert.deepEqual(notices.map(n=>[n.kind,Number(n.halfpoints),n.seen_at]),[
+   ['cleanup',5,null],['group_cleanup',5,null]
+  ],'each destination produces its matching unseen notification');
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_ledger where user_id=$1 and event_type='cleanup'",[member])).rows[0].n),2);
+  assert.equal(Number((await db.query("select count(*) as n from public.eco_group_ledger where group_id=$1 and event_type='cleanup'",[team])).rows[0].n),1);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,personalReport]),/already_decided/);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,groupReport]),/already_decided/);
+  assert.equal(Number((await db.query('select public.eco_user_balance($1) as n',[member])).rows[0].n),5,
+   'retrying moderation cannot duplicate personal rewards');
+  assert.equal(Number((await db.query('select public.eco_group_balance($1,$2) as n',[owner,team])).rows[0].n),5,
+   'retrying moderation cannot duplicate group rewards');
+ }finally{await db.close();}
+});
+
 test('cleanup points respect the destination selected when the report was submitted',async()=>{
  const db=await setup();try{
   const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
