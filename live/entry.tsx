@@ -105,7 +105,7 @@ function App(){
  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [googleAvailable,setGoogleAvailable]=useState<boolean|null>(null);
   const [announcements,setAnnouncements]=useState<Announcement[]>([]);
- const [showOnboarding,setShowOnboarding]=useState(()=>{try{return localStorage.getItem('temiz-onboarding-complete')!=='true';}catch{return false;}});
+ const [showOnboarding,setShowOnboarding]=useState(()=>{try{if(localStorage.getItem('temiz-onboarding-complete')==='true')return false;const returningVisitor=!!(localStorage.getItem('temiz-ui-language')||localStorage.getItem('temiz-ui-city'));if(returningVisitor){localStorage.setItem('temiz-onboarding-complete','true');return false;}return true;}catch{return false;}});
  const [authError,setAuthError]=useState(()=>new URLSearchParams(window.location.search).get('auth_error')==='1');
  const [openPhoto,setOpenPhoto]=useState<{src:string;label:string}|null>(null);
  const photoDialog=useRef<HTMLDialogElement>(null);
