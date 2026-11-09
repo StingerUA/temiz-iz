@@ -5,6 +5,7 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
 
 async function run(browser){
  const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();
+ await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
  let releasePrevious,seenPrevious;
  const held=new Promise(resolve=>{releasePrevious=resolve;}),seen=new Promise(resolve=>{seenPrevious=resolve;});
  let visible=true,releaseVisibility,seenVisibility;
