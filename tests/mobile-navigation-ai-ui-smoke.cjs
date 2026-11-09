@@ -6,6 +6,7 @@ const insight={opted_in:true,country:'TR',streak_days:3,best_streak_days:5,appro
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:740},acceptDownloads:true}),page=await context.newPage();
  await page.addInitScript(()=>{
+  localStorage.setItem('temiz-onboarding-complete','true');
   window.__shareGradientCount=0;window.__shareDrawAlphas=[];
   const gradient=CanvasRenderingContext2D.prototype.createLinearGradient;
   CanvasRenderingContext2D.prototype.createLinearGradient=function(...args){
