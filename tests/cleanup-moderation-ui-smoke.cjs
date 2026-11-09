@@ -27,7 +27,7 @@ async function scenario(browser,destination,viewport){
    if(p==='/api/app/notification-read'&&method==='POST'){
     state.notifications=[];return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});
    }
-   const report={id:reportId,city:'Adana',claimed_count:2,approved_count:null,status:'pending',ai_status:'unavailable',votes:[]};
+   const report={id:reportId,city:'Adana',claimed_count:1,approved_count:null,status:'pending',ai_status:'unavailable',votes:[]};
    const data={
     '/api/app/me':{profile:{user_id:actor==='admin'?adminId:memberId,display_name:actor==='admin'?'Moderator':'Cleanup member',city:'Adana',is_admin:actor==='admin'},balance_halfpoints:actor==='member'?state.balance:0},
     '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},'/api/app/offers':{offers:[]},
