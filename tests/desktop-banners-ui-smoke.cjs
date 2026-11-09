@@ -6,6 +6,7 @@ const json=(r,d,status=200)=>r.fulfill({status,contentType:'application/json',bo
 async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
  await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:false}));
  await page.route('**/api/app/**',r=>{
@@ -24,7 +25,20 @@ async function run(browser,width){
  const invite=page.locator('.invite-panel .desktop-banner-art');
  assert.equal(await invite.evaluate(e=>getComputedStyle(e).objectFit),width>790?'contain':'fill');
  if(width>790){assert.equal(await invite.isVisible(),true);assert.equal(await page.locator('.invite-panel .copy-link input').count(),1,'invitation link must remain available');}
- else assert.equal(await invite.isVisible(),false,'mobile invitation design remains unchanged');
+ else{
+  const panel=page.locator('.invite-panel');
+  await page.waitForFunction(()=>document.querySelector('.invite-panel')?.classList.contains('has-mobile-art'));
+  const art=panel.locator('.mobile-banner-art'),avatar=panel.locator('.invite-icon .user-avatar'),heading=panel.locator('.invite-content h2');
+  assert.equal(await art.isVisible(),true,'mobile invite artwork is visible');
+  assert.equal(await art.evaluate(e=>getComputedStyle(e).position),'absolute','artwork stays behind the overlay');
+  assert.equal(await avatar.isVisible(),true,'the current member avatar is overlaid on the banner');
+  assert.equal(await heading.isVisible(),true,'invite text is overlaid on the banner');
+  assert.equal(await panel.locator('.invite-content .copy-link input').isVisible(),true,'invite link remains available');
+  const pb=await panel.boundingBox(),ab=await avatar.boundingBox(),hb=await heading.boundingBox(),cb=await panel.locator('.copy-link').boundingBox();
+  assert.ok(pb&&ab&&hb&&cb&&ab.y>=pb.y&&ab.y+ab.height<pb.y+pb.height/2,'avatar sits in the upper half of the banner');
+  assert.ok(hb.y>=pb.y&&hb.y+hb.height<pb.y+pb.height/2,'invite text sits in the upper half of the banner');
+  assert.ok(cb.y>=pb.y&&cb.y+cb.height<pb.y+pb.height/2,'invite action stays in the reserved upper half');
+ }
  if(width<=790)await page.locator('.mobile-menu-toggle').click();
  if(width<=790)await page.locator('#temiz-mobile-menu .mobile-menu-profile').click();
  else await page.locator('.side-nav').getByRole('button',{name:'Profilim',exact:true}).click();

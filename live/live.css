@@ -580,3 +580,60 @@ body{background:var(--ti-mist);color:var(--ti-text)}
   width:100%!important;min-width:0!important;padding:0!important;margin:0!important;box-sizing:border-box!important;
  }
 }
+
+
+/* Mobile invite banner: place the member avatar and invitation copy in the
+   intentionally empty upper area of the supplied artwork. */
+@media(max-width:790px){
+ .invite-panel.has-mobile-art{
+  position:relative!important;display:grid!important;grid-template-columns:clamp(48px,16%,64px) minmax(0,1fr)!important;
+  grid-template-rows:auto!important;align-content:start!important;align-items:start!important;
+  gap:8px 10px!important;width:100%;height:auto!important;min-height:0!important;aspect-ratio:3/4;
+  box-sizing:border-box!important;padding:7% 7% 0!important;margin:0;overflow:hidden!important;
+  border:0!important;border-radius:14px!important;background:transparent!important;
+ }
+ .invite-panel.has-mobile-art>.mobile-banner-art{
+  position:absolute!important;inset:0!important;z-index:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;
+  align-self:auto!important;border-radius:14px!important;pointer-events:none;
+ }
+ .invite-panel.has-mobile-art>.invite-icon{
+  position:relative!important;inset:auto!important;z-index:2!important;grid-column:1!important;grid-row:1!important;
+  display:grid!important;place-items:center!important;width:100%!important;height:auto!important;aspect-ratio:1;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:#fff!important;
+  box-shadow:0 3px 12px #143c2530!important;
+ }
+ .invite-panel.has-mobile-art>.invite-icon .user-avatar{
+  width:100%!important;height:100%!important;border:3px solid #fff!important;box-sizing:border-box;
+  box-shadow:0 2px 8px #143c2530!important;
+ }
+ .invite-panel.has-mobile-art>.invite-content{
+  position:relative!important;inset:auto!important;z-index:2!important;grid-column:2!important;grid-row:1!important;
+  display:block!important;width:auto!important;min-width:0!important;padding:0!important;margin:0!important;
+  box-sizing:border-box!important;color:#173d29;text-shadow:0 1px 2px #ffffffa8;
+ }
+ .invite-panel.has-mobile-art .invite-content h2{
+  margin:0 0 4px!important;font-size:clamp(13px,3.8vw,16px)!important;line-height:1.15!important;
+  font-weight:850;color:#123d27;
+ }
+ .invite-panel.has-mobile-art .invite-content p{
+  margin:0!important;font-size:clamp(9px,2.7vw,11px)!important;line-height:1.28!important;
+  color:#214b32;
+ }
+ .invite-panel.has-mobile-art .invite-content .copy-link{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:5px!important;
+  margin:7px 0 4px!important;min-width:0;
+ }
+ .invite-panel.has-mobile-art .invite-content .copy-link input{
+  min-width:0!important;width:0!important;flex:1 1 auto!important;padding:6px 7px!important;
+  font-size:9px!important;line-height:1.2!important;
+ }
+ .invite-panel.has-mobile-art .invite-content .copy-link button{
+  flex:none!important;justify-content:center!important;gap:4px!important;padding:6px 7px!important;
+  font-size:9px!important;line-height:1.2!important;white-space:nowrap;
+ }
+ .invite-panel.has-mobile-art .invite-content>small{
+  display:block;margin:0!important;font-size:8px!important;line-height:1.25!important;color:#315c3c;
+ }
+}
