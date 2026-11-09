@@ -120,6 +120,7 @@ function App(){
   if(p.is_admin){const [ar,ap]=await Promise.all([appRequest('/admin/reports'),appRequest('/admin/partners')]);setAdminReports(ar.reports as Report[]);setPartners(ap.partners as Partner[]);}
   setStage('ready');
  },[]);
+ useEffect(()=>{let live=true;fetch('/api/public/announcements',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('announcements');return r.json() as Promise<{announcements?:Announcement[]}>;}).then(data=>{if(live)setAnnouncements(Array.isArray(data.announcements)?data.announcements:[]);}).catch(()=>{if(live)setAnnouncements([]);});return()=>{live=false;};},[]);
  useEffect(()=>{try{
   localStorage.setItem('temiz-ui-language',lang);
   localStorage.setItem('temiz-ui-city',preferredCity);
