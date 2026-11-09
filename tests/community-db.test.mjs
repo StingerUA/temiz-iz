@@ -7,12 +7,12 @@ create table public.eco_reports(user_id uuid,status text,approved_count int,deci
 insert into eco_profiles values('${A}','Ayşe','Adana',false),('${B}','Mehmet','İzmir',false),('${C}','Hidden','Aydın',false);`);
 await db.exec(await readFile(new URL('../supabase/migrations/20261106221325_eco_community_insights.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/migrations/20261106221921_eco_lifetime_streak.sql',import.meta.url),'utf8'));return db;}
 test('community reports, streaks and opt-in rankings count only verified earned activity',async()=>{const db=await setup();try{
- await db.query("insert into eco_reports values($1,'approved',3,now()),($1,'pending',100,now()),($2,'approved',2,now())",[A,B]);
+ await db.query("insert into eco_reports values($1,'approved',3,now()),($1,'pending',100,now()),($1,'rejected',200,now()),($2,'approved',2,now())",[A,B]);
  await db.query("insert into eco_ledger values($1,'cleanup',15,now()),($1,'adjustment',-15,now()),($1,'voucher',-4,now()),($1,'review',2,now()-interval '1 day'),($2,'cleanup',10,now()),($3,'cleanup',999,now())",[A,B,C]);
  await db.query("insert into eco_ledger values($1,'review',2,now()-interval '10 days'),($1,'review',2,now()-interval '11 days'),($1,'review',2,now()-interval '12 days')",[A]);
  assert.equal((await db.query('select public.eco_lifetime_streak($1) v',[A])).rows[0].v,3);
  let data=(await db.query('select public.eco_community_insights($1) v',[A])).rows[0].v;
- assert.equal(data.approved_items,3);assert.equal(data.approved_reports,1);assert.equal(data.streak_days,2);assert.equal(data.opted_in,false);assert.equal(data.periods.day.items,3);
+ assert.equal(data.approved_items,3);assert.equal(data.approved_reports,1);assert.equal(data.streak_days,2);assert.equal(data.opted_in,false);assert.equal(data.periods.day.items,3);assert.equal(data.periods.day.reports,1,'pending and rejected reports are not successful cleanups');assert.equal(data.periods.day.items,3,'claimed items from pending and rejected reports are excluded');
  assert.deepEqual((await db.query("select * from public.eco_community_leaderboard($1,'week','world')",[A])).rows,[]);
  await db.query('select public.eco_community_visibility($1,true)',[A]);await db.query('select public.eco_community_visibility($1,true)',[B]);
  const ranks=(await db.query("select * from public.eco_community_leaderboard($1,'month','tr')",[A])).rows;
