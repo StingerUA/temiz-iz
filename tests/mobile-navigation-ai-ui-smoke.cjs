@@ -39,7 +39,7 @@ async function run(browser,width){
    '/api/app/my-reports':{reports:[]},'/api/app/review-queue':{reports:[]},'/api/app/offers':{offers:[]},
    '/api/app/my-partner':{partner:null},'/api/app/my-offers':{offers:[]},'/api/app/my-vouchers':{vouchers:[]},
    '/api/app/invite':{code:id(7),invited:0,rewarded:0},
-   '/api/app/group':{group:null},'/api/app/notifications':{notifications:[]},
+   '/api/app/group':{group:{id:id(5),name:'QA Team',is_owner:false,invite_code:null,balance_halfpoints:20,members:[{name:'QA Tester',city:'Adana',is_owner:true}]}},'/api/app/notifications':{notifications:[]},
    '/api/app/insights':{insights:insight}
   };
   return json(r,data[p]||{},p in data?200:404);
@@ -63,6 +63,14 @@ async function run(browser,width){
  assert.equal(await page.locator('.mobile-nav button').count(),5);
  assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true);
  assert.equal(await page.locator('.ai-fab').isVisible(),false,'the mobile floating AI shortcut must not duplicate the dock');
+ await page.locator('.mobile-nav').getByRole('button',{name:'Temizlik',exact:true}).click();
+ const pointsDestination=page.locator('.content-narrow form select').first();
+ await pointsDestination.waitFor();
+ assert.equal(await pointsDestination.locator('option[value="personal"]').count(),1,'cleanup form offers personal points');
+ assert.equal(await pointsDestination.locator('option[value="group"]').count(),1,'cleanup form offers group points for a member');
+ await pointsDestination.selectOption('group');
+ assert.equal(await pointsDestination.inputValue(),'group','group points destination can be selected');
+ await pointsDestination.selectOption('personal');
  await page.locator('.mobile-menu-toggle').click();
  await page.locator('#temiz-mobile-menu').waitFor();
  assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').count(),1);
