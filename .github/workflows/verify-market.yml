@@ -40,6 +40,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5174/live/ >/dev/null && break; sleep 1; done
           node tests/market-ui-smoke.cjs
           node tests/cleanup-moderation-ui-smoke.cjs
+          node tests/cleanup-rejection-ui-smoke.cjs
           node tests/guest-ui-smoke.cjs
           node tests/profile-ui-smoke.cjs
           node tests/mobile-navigation-ai-ui-smoke.cjs
