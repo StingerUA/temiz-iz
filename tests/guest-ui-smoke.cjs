@@ -22,6 +22,17 @@ async function run(browser,viewport){
  };
  const checkAuth=async button=>{await button.click();await page.locator('.guest-auth-overlay').waitFor();await page.getByRole('button',{name:'Hesap oluşturmadan gez'}).click();assert.equal(await page.locator('.guest-auth-overlay').count(),0);};
  await page.goto('http://127.0.0.1:5174/live/',{waitUntil:'domcontentloaded'});
+ await page.locator('.onboarding-overlay').waitFor();
+ assert.equal(await page.getByRole('heading',{name:'The Power to Clean the World Is in Your Hands!'}).count(),1);
+ assert.equal(await page.locator('.onboarding-card > p').innerText(),'Every small step creates a big change. Clean your surroundings, contribute to nature, and take action for a more sustainable future.');
+ await page.getByRole('button',{name:'Continue →',exact:true}).click();
+ assert.equal(await page.getByRole('heading',{name:'Every Cleanup Makes a Difference!'}).count(),1);
+ assert.equal(await page.locator('.onboarding-card > p').innerText(),'Take photos of waste around you, complete the cleanup process, and earn Temizpuan through our AI-powered verification system!');
+ await page.getByRole('button',{name:'Continue →',exact:true}).click();
+ assert.equal(await page.getByRole('heading',{name:'See Your Impact, Discover Your Rewards!'}).count(),1);
+ assert.equal(await page.locator('.onboarding-card > p').innerText(),'Explore the Cleaning Marketplace with your earned Temizpuan, track your achievements, join communities, and see the positive impact you create for nature!');
+ await page.getByRole('button',{name:'Get Started →',exact:true}).click();
+ assert.equal(await page.locator('.onboarding-overlay').count(),0);
  await page.locator('.demo-banner').waitFor();
  assert.equal(await page.locator('.topbar .language').count(),0,'top header must not show language controls');
  assert.match(await page.locator('.demo-banner').innerText(),/örnektir/);
@@ -59,6 +70,7 @@ async function run(browser,viewport){
  await page.getByRole('heading',{name:'Настройки',level:1}).waitFor();
  await boxes.nth(1).locator('input[type=checkbox]').first().uncheck();
  await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('.onboarding-overlay').count(),0,'completed onboarding must not show again');
  await page.locator('.demo-banner').waitFor();
  await navigate('Настройки');
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
