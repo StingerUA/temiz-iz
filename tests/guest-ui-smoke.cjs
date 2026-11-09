@@ -26,7 +26,7 @@ async function run(browser,viewport){
  assert.equal(await page.locator('.topbar .language').count(),0,'top header must not show language controls');
  assert.match(await page.locator('.demo-banner').innerText(),/örnektir/);
  assert.equal(await page.locator('input[type=password]').count(),0);
- assert.equal(await page.locator('.impact-card').count(),5,'home impact summary should remain visible');
+ assert.equal(await page.locator('.impact-card').count(),0,'homepage must not show the removed environmental impact cards');
  assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
  if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','Temiz AI'],'five mobile tabs with central Cleaning and final AI');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
