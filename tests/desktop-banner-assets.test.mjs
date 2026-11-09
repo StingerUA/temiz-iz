@@ -11,7 +11,7 @@ const expected = [
 ];
 
 function gitBlobSha(buffer){
-  return createHash('sha1').update(Buffer.from(`blob ${buffer.length}\\0`)).update(buffer).digest('hex');
+  return createHash('sha1').update(Buffer.from(`blob ${buffer.length}\0`)).update(buffer).digest('hex');
 }
 function jpegDimensions(buffer){
   let i=2;
