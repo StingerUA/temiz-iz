@@ -41,6 +41,9 @@ async function run(browser,width){
   const main=hero.locator('.profile-hero-main'),avatar=main.locator('.user-avatar-xl'),name=main.locator('h1'),city=main.locator('p').first();
   assert.equal(await art.isVisible(),true,'account page uses its dedicated mobile artwork');
   assert.equal(await art.evaluate(e=>getComputedStyle(e).position),'absolute','account artwork sits behind the profile content');
+  assert.equal(await hero.evaluate(e=>getComputedStyle(e).aspectRatio),'3 / 2','mobile account banner is cropped to a compact 3:2 frame');
+  assert.equal(await art.evaluate(e=>getComputedStyle(e).objectFit),'cover','mobile account artwork fills the compact frame');
+  assert.equal(await art.evaluate(e=>getComputedStyle(e).objectPosition),'50% 100%','mobile account crop removes the unused upper part of the artwork');
   assert.equal(await main.evaluate(e=>getComputedStyle(e).position),'absolute','profile content overlays the account artwork');
   assert.equal(await avatar.isVisible(),true,'profile avatar overlays the account artwork');
   assert.equal(await name.isVisible(),true,'profile name overlays the account artwork');
