@@ -16,7 +16,7 @@ async function setup(){
  await db.exec(`create function public.eco_create_report_geo(p_actor uuid,p_nonce uuid,p_city text,p_count integer,p_file_ids text[],p_media_types text[],p_hashes text[],p_type text,p_lat numeric,p_lng numeric,p_geo jsonb) returns table(report_id uuid,created boolean) language sql as 'select gen_random_uuid(), true';`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261108190000_cleanup_points_destination.sql',import.meta.url),'utf8'));
  for(const id of [owner,member,friend,partner])await db.query('insert into auth.users values ($1)',[id]);
- for(const id of [owner,member,friend,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
+ for(const id of [owner,member,partner])await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Test','Adana')",[id]);
  await db.query("insert into public.eco_partners(id,owner_id,name,city,status) values($1,$2,'Shop','Adana','approved')",[partnerId,partner]);
  await db.query("insert into public.eco_offers(id,partner_id,title,available,active,price_halfpoints) values($1,$2,'Bottle',2,true,5)",[offer,partnerId]);
  return db;
@@ -242,6 +242,7 @@ test('rejecting personal and group cleanup reports grants no points or reward no
 test('moderation rewards only reviewers whose votes match the final decision',async()=>{
  const db=await setup();try{
   await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
+  await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Reviewer','Adana')",[friend]);
   const blocked=U(5);
   await db.query('insert into auth.users(id) values($1)',[blocked]);
   await db.query("insert into public.eco_profiles(user_id,display_name,city,is_blocked) values($1,'Blocked reviewer','Adana',true)",[blocked]);
@@ -263,7 +264,7 @@ test('moderation rewards only reviewers whose votes match the final decision',as
   await db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,approved]);
   await db.query("select public.eco_moderate_report($1,$2,'rejected',2)",[owner,rejected]);
   const rewarded=(await db.query(
-   "select user_id,source_id,halfpoints from public.eco_ledger where event_type='review' order by source_id,user_id")).rows;
+   "select l.user_id,v.report_id as source_id,l.halfpoints from public.eco_ledger l join public.eco_votes v on v.id=l.source_id where l.event_type='review' order by v.report_id,l.user_id")).rows;
   assert.deepEqual(rewarded.map(x=>[x.user_id,x.source_id,Number(x.halfpoints)]),[
    [friend,approved,2],
    [friend,rejected,2]
