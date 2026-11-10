@@ -237,3 +237,42 @@ test('rejecting personal and group cleanup reports grants no points or reward no
   assert.equal(Number((await db.query('select count(*) as n from public.eco_notifications where user_id=$1',[member])).rows[0].n),0);
  }finally{await db.close();}
 });
+
+
+test('moderation rewards only reviewers whose votes match the final decision',async()=>{
+ const db=await setup();try{
+  await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
+  await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Reviewer','Adana')",[friend]);
+  const blocked=U(5);
+  await db.query('insert into auth.users(id) values($1)',[blocked]);
+  await db.query("insert into public.eco_profiles(user_id,display_name,city,is_blocked) values($1,'Blocked reviewer','Adana',true)",[blocked]);
+  const addReport=async(id,nonce,suffix)=>{
+   await db.query(
+    "insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,$3,'Adana',2,'unavailable')",
+    [id,member,nonce]);
+   for(const [i,kind] of ['before','after','disposal'].entries())
+    await db.query("insert into public.eco_report_photos(report_id,kind,drive_file_id,media_type) values($1,$2,$3,'image/jpeg')",
+     [id,kind,`qa-review-${suffix}-${i}`]);
+  };
+  const approved=U(180),rejected=U(181);
+  await addReport(approved,U(182),'approved');
+  await addReport(rejected,U(183),'rejected');
+  await db.query("insert into public.eco_votes(report_id,reviewer_id,choice) values($1,$2,'yes'),($1,$3,'no'),($1,$4,'yes')",
+   [approved,friend,owner,blocked]);
+  await db.query("insert into public.eco_votes(report_id,reviewer_id,choice) values($1,$2,'no'),($1,$3,'yes')",
+   [rejected,friend,owner]);
+  await db.query("select public.eco_moderate_report($1,$2,'approved',1)",[owner,approved]);
+  await db.query("select public.eco_moderate_report($1,$2,'rejected',2)",[owner,rejected]);
+  const rewarded=(await db.query(
+   "select l.user_id,v.report_id as source_id,l.halfpoints from public.eco_ledger l join public.eco_votes v on v.id=l.source_id where l.event_type='review' order by v.report_id,l.user_id")).rows;
+  assert.deepEqual(rewarded.map(x=>[x.user_id,x.source_id,Number(x.halfpoints)]),[
+   [friend,approved,2],
+   [friend,rejected,2]
+  ].sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0])),
+   'matching yes votes earn review points on approval, matching no votes earn them on rejection, and dissenting or blocked reviewers earn none');
+  assert.equal(Number((await db.query("select count(*) n from public.eco_ledger where event_type='review' and user_id=$1",[blocked])).rows[0].n),0,
+   'blocked reviewers never receive review points');
+  assert.equal(Number((await db.query("select count(*) n from public.eco_ledger where event_type='review' and user_id=$1",[member])).rows[0].n),0,
+   'the report owner receives no review points unless they actually reviewed another report');
+ }finally{await db.close();}
+});
