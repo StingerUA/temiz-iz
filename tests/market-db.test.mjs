@@ -265,6 +265,24 @@ test('rejecting personal and group cleanup reports grants no points or reward no
 });
 
 
+test('moderation rejects unauthorized actors, invalid counts and incomplete evidence without changing reports',async()=>{
+ const db=await setup();try{
+  const admin=owner,reporter=member,nonAdmin=friend;
+  await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[admin]);
+  await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Member','Adana')",[nonAdmin]);
+  const complete=U(193),incomplete=U(194);
+  for(const [id,nonce] of [[complete,U(195)],[incomplete,U(196)]]) await db.query("insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,ai_status) values($1,$2,$3,'Adana',2,'unavailable')",[id,reporter,nonce]);
+  for(const [i,kind] of ['before','after','disposal'].entries()) await db.query("insert into public.eco_report_photos(report_id,kind,drive_file_id,media_type) values($1,$2,$3,'image/jpeg')",[complete,kind,'qa-mod-guard-'+i]);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[nonAdmin,complete]),/forbidden/);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[U(198),complete]),/forbidden/);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'unknown',1)",[admin,complete]),/invalid_verdict/);
+  for(const count of [-1,3]) await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',$3)",[admin,complete,count]),/invalid_count/);
+  await assert.rejects(()=>db.query("select public.eco_moderate_report($1,$2,'approved',1)",[admin,incomplete]),/incomplete_photos/);
+  for(const id of [complete,incomplete]){const row=(await db.query("select status,approved_count,decided_at from public.eco_reports where id=$1",[id])).rows[0];assert.equal(row.status,'pending');assert.equal(row.approved_count,null);assert.equal(row.decided_at,null);}
+  assert.equal(Number((await db.query("select count(*) n from public.eco_ledger where event_type='cleanup'")).rows[0].n),0);
+ }finally{await db.close();}
+});
+
 test('moderation rewards only reviewers whose votes match the final decision',async()=>{
  const db=await setup();try{
   await db.query("update public.eco_profiles set is_admin=true where user_id=$1",[owner]);
