@@ -56,6 +56,32 @@ test('group credits, referrals, redemption, retries and privacy are transactiona
  }finally{await db.close();}
 });
 
+
+test('cleanup voting enforces eligibility, pending status and one vote per reviewer',async()=>{
+ const db=await setup();try{
+  await db.query("insert into public.eco_profiles(user_id,display_name,city) values($1,'Reviewer','Adana')",[friend]);
+  const blocked=U(5);
+  await db.query('insert into auth.users(id) values($1)',[blocked]);
+  await db.query("insert into public.eco_profiles(user_id,display_name,city,is_blocked) values($1,'Blocked reviewer','Adana',true)",[blocked]);
+  const addReport=async(id,actor,status='pending')=>db.query(
+   "insert into public.eco_reports(id,user_id,client_nonce,city,claimed_count,status,ai_status) values($1,$2,$3,'Adana',2,$4,'unavailable')",
+   [id,actor,U(Number(id.slice(-4))+300),status]);
+  const pending=U(190),own=U(191),decided=U(192);
+  await addReport(pending,member);
+  await addReport(own,friend);
+  await addReport(decided,member,'approved');
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'invalid')",[friend,pending]),/invalid_vote/);
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'yes')",[blocked,pending]),/forbidden/);
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'yes')",[friend,own]),/vote_not_allowed/);
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'yes')",[friend,decided]),/vote_not_allowed/);
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'yes')",[friend,U(199)]),/vote_not_allowed/);
+  await db.query("select public.eco_record_vote($1,$2,'yes')",[friend,pending]);
+  await assert.rejects(()=>db.query("select public.eco_record_vote($1,$2,'no')",[friend,pending]),/duplicate key|unique constraint/i);
+  assert.deepEqual((await db.query("select reviewer_id,choice from public.eco_votes where report_id=$1",[pending])).rows,
+   [{reviewer_id:friend,choice:'yes'}]);
+ }finally{await db.close();}
+});
+
 test('two different group purchases cannot spend the same balance',async()=>{
  const db=await setup();try{
   const team=(await db.query("select public.eco_create_group($1,'Factory') as id",[owner])).rows[0].id;
