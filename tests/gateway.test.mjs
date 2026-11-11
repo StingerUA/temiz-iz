@@ -139,3 +139,65 @@ test('API proxy forwards only the session cookie as bearer, not a forged identit
  const req=new Request('https://app.example/api/app/vote',{method:'POST',headers:{Origin:'https://app.example',Cookie:'__Host-ti_access=ey.example.token',Authorization:'Bearer attacker','X-User-Id':'forged','Content-Type':'application/json'},body:'{}'});
  const r=await gateway(req);assert.equal(r.status,200);assert.equal(captured.opts.headers.get('Authorization'),'Bearer ey.example.token');assert.equal(captured.opts.headers.get('X-User-Id'),null);
 });
+
+
+test('refresh rotates both HttpOnly session cookies and never exposes tokens',async()=>{
+ const rotated={...session,access_token:'ey.rotated.access',refresh_token:'rotated-refresh'};
+ let captured;
+ const gateway=createGateway(config,async(url,opts)=>{captured={url:String(url),opts};return result(rotated);});
+ const response=await gateway(post('/api/auth/refresh',{}, {Cookie:'__Host-ti_refresh=old-refresh'}));
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{authenticated:true});
+ assert.equal(captured.url,'https://example.supabase.co/auth/v1/token?grant_type=refresh_token');
+ assert.deepEqual(JSON.parse(captured.opts.body),{refresh_token:'old-refresh'});
+ const cookies=response.headers.getSetCookie();
+ assert.equal(cookies.length,3);
+ assert.match(cookies[0],/__Host-ti_access=ey.rotated.access/);
+ assert.match(cookies[1],/__Host-ti_refresh=rotated-refresh/);
+ assert.ok(cookies.every(value=>/HttpOnly/.test(value)&&/Secure/.test(value)));
+ assert.ok(!JSON.stringify(await response.clone().json()).includes('rotated'));
+});
+
+test('session endpoint rejects expired, unverified and malformed upstream identities',async()=>{
+ for(const [user,status] of [
+  [{id:'user-id',email:'test@example.com',email_confirmed_at:null},401],
+  [{email:'test@example.com',email_confirmed_at:'2026-01-01'},401],
+  [{id:'user-id',email:'test@example.com',email_confirmed_at:'2026-01-01'},200]
+ ]){
+  const gateway=createGateway(config,async(url,opts)=>{
+   assert.equal(String(url),'https://example.supabase.co/auth/v1/user');
+   assert.equal(opts.headers.Authorization,'Bearer ey.example.token');
+   return result(user);
+  });
+  const response=await gateway(new Request('https://app.example/api/auth/session',{headers:{Cookie:'__Host-ti_access=ey.example.token'}}));
+  assert.equal(response.status,status);
+  if(status===200)assert.deepEqual(await response.json(),{authenticated:true,user:{id:'user-id',email:'test@example.com'}});
+  else assert.deepEqual(await response.json(),{authenticated:false});
+ }
+ const noCookie=createGateway(config,async()=>{throw Error('must not call Supabase without a cookie');});
+ assert.equal((await noCookie(new Request('https://app.example/api/auth/session'))).status,401);
+});
+
+test('signup rejects weak passwords and malformed requests before contacting Supabase',async()=>{
+ let calls=0;const gateway=createGateway(config,async()=>{calls++;return result({id:'unexpected'});});
+ for(const data of [
+  {email:'not-an-email',password:'very-long-password'},
+  {email:'test@example.com',password:'short'},
+  {email:'test@example.com',password:'x'.repeat(129)},
+  {email:'x'.repeat(250)+'@example.com',password:'very-long-password'},
+  {email:'test@example.com'}
+ ]){
+  const response=await gateway(post('/api/auth/signup',data));
+  assert.equal(response.status,400);
+  assert.deepEqual(await response.json(),{error:'invalid_input'});
+ }
+ assert.equal(calls,0);
+});
+
+test('logout clears all authentication cookies even when Supabase logout fails',async()=>{
+ const gateway=createGateway(config,async()=>new Response('unavailable',{status:503}));
+ const response=await gateway(post('/api/auth/logout',{}, {Cookie:'__Host-ti_access=ey.example.token; __Host-ti_refresh=refresh-secret; __Host-ti_pkce=verifier'}));
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{authenticated:false});
+ const cookies=response.headers.getSetCookie();
+ assert.equal(cookies.length,3);
+ assert.ok(cookies.every(value=>/Max-Age=0/.test(value)&&/HttpOnly/.test(value)&&/Secure/.test(value)));
+});
