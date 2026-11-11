@@ -24,7 +24,7 @@ function mock({offerRow=null,announcementRow=null,media=jpeg,mediaLength=media.l
     if(url.hostname==='example.supabase.co'&&url.pathname==='/rest/v1/eco_announcements')return json(announcementRow?[announcementRow]:[]);
     if(url.hostname==='oauth2.googleapis.com')return json({access_token:'temporary'});
     if(url.hostname==='www.googleapis.com'&&url.pathname.startsWith('/drive/v3/files/')) {
-      return new Response(media,{headers:{'Content-Type':'image/jpeg','Content-Length':String(mediaLength)}});
+      return new Response(media,{headers:mediaLength===null?{'Content-Type':'image/jpeg'}:{'Content-Type':'image/jpeg','Content-Length':String(mediaLength)}});
     }
     throw new Error('unexpected request '+url.href);
   };
@@ -72,4 +72,24 @@ test('inactive announcement media is never exposed',async()=>{
   const result=await m.handler(new Request('https://example.com/eco-public/announcement-media/'+ANNOUNCEMENT));
   assert.equal(result.status,404);
   assert.ok(!m.calls.some(x=>x.url.hostname==='www.googleapis.com'));
+});
+
+test('chunked oversized offer image is stopped without Content-Length',async()=>{
+  const m=mock({
+    offerRow:{image_drive_file_id:FILE,image_media_type:'image/jpeg',active:true,available:2,partner:{status:'approved'}},
+    media:new Uint8Array(5*1024*1024+1),
+    mediaLength:null
+  });
+  const result=await m.handler(new Request('https://example.com/eco-public/offer-photo/'+OFFER));
+  assert.equal(result.status,503);
+});
+
+test('announcement media must match its declared size while streaming',async()=>{
+  const m=mock({
+    announcementRow:{media_drive_file_id:FILE,media_type:'image/jpeg',media_size:jpeg.length-1,active:true},
+    media:jpeg,
+    mediaLength:null
+  });
+  const result=await m.handler(new Request('https://example.com/eco-public/announcement-media/'+ANNOUNCEMENT));
+  assert.equal(result.status,503);
 });
