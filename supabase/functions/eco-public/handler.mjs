@@ -4,6 +4,26 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const MAX_BYTES=5*1024*1024;
 const MAX_MEDIA_BYTES=50*1024*1024;
 const response=(message,status)=>new Response(message,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+// Read untrusted upstream bodies incrementally; never allocate beyond the configured cap.
+async function readBounded(response,limit,expectedSize=null){
+ const reader=response.body?.getReader();
+ if(!reader)throw new Error('media_body_missing');
+ const chunks=[];let total=0;
+ try{
+  for(;;){
+   const {value,done}=await reader.read();if(done)break;
+   total+=value.byteLength;
+   if(total>limit||(expectedSize!==null&&total>expectedSize)){
+    await reader.cancel();throw new Error('media_too_large');
+   }
+   chunks.push(value);
+  }
+ }catch(error){try{await reader.cancel();}catch{}throw error;}
+ if(total===0||(expectedSize!==null&&total!==expectedSize))throw new Error('media_size_mismatch');
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ return bytes;
+}
 // Only published, in-stock offers belonging to approved partners can be shown.
 // No database write, arbitrary file-id query, or private report-photo route exists.
 export function createPublicImageHandler(config,http=fetch){
@@ -38,8 +58,7 @@ export function createPublicImageHandler(config,http=fetch){
     const media=await readPrivatePhoto(drive,row.media_drive_file_id,http);
     const declared=Number(media.headers.get('content-length'));
     if(Number.isFinite(declared)&&declared>MAX_MEDIA_BYTES)return response('Unavailable',503);
-    const bytes=new Uint8Array(await media.arrayBuffer());
-    if(bytes.length!==row.media_size||bytes.length===0||bytes.length>MAX_MEDIA_BYTES)return response('Unavailable',503);
+    const bytes=await readBounded(media,MAX_MEDIA_BYTES,row.media_size);
     return new Response(bytes,{headers});
    }catch{return response('Unavailable',503);}
   }
@@ -59,8 +78,7 @@ export function createPublicImageHandler(config,http=fetch){
    const photo=await readPrivatePhoto(drive,row.image_drive_file_id,http);
    const declaredSize=Number(photo.headers.get('content-length'));
    if(Number.isFinite(declaredSize)&&declaredSize>MAX_BYTES)return response('Unavailable',503);
-   const bytes=new Uint8Array(await photo.arrayBuffer());
-   if(bytes.length===0||bytes.length>MAX_BYTES)return response('Unavailable',503);
+   const bytes=await readBounded(photo,MAX_BYTES);
    return new Response(bytes,{headers:{'Content-Type':row.image_media_type,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
   }catch{return response('Unavailable',503);}
  };
