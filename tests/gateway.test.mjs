@@ -146,7 +146,7 @@ test('refresh rotates both HttpOnly session cookies and never exposes tokens',as
  let captured;
  const gateway=createGateway(config,async(url,opts)=>{captured={url:String(url),opts};return result(rotated);});
  const response=await gateway(post('/api/auth/refresh',{}, {Cookie:'__Host-ti_refresh=old-refresh'}));
- assert.equal(response.status,200);assert.deepEqual(await response.json(),{authenticated:true});
+ assert.equal(response.status,200);const payload=await response.json();assert.deepEqual(payload,{authenticated:true});
  assert.equal(captured.url,'https://example.supabase.co/auth/v1/token?grant_type=refresh_token');
  assert.deepEqual(JSON.parse(captured.opts.body),{refresh_token:'old-refresh'});
  const cookies=response.headers.getSetCookie();
@@ -154,7 +154,7 @@ test('refresh rotates both HttpOnly session cookies and never exposes tokens',as
  assert.match(cookies[0],/__Host-ti_access=ey.rotated.access/);
  assert.match(cookies[1],/__Host-ti_refresh=rotated-refresh/);
  assert.ok(cookies.every(value=>/HttpOnly/.test(value)&&/Secure/.test(value)));
- assert.ok(!JSON.stringify(await response.clone().json()).includes('rotated'));
+ assert.ok(!JSON.stringify(payload).includes('rotated'));
 });
 
 test('session endpoint rejects expired, unverified and malformed upstream identities',async()=>{
