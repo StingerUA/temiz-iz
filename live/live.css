@@ -642,12 +642,14 @@ body{background:var(--ti-mist);color:var(--ti-text)}
 .home-announcement-copy p{margin-top:6px;color:#647b6a;font-size:11px;line-height:1.55;white-space:pre-wrap}
 .home-announcement-copy a{display:inline-flex;gap:6px;align-items:center;margin-top:10px;color:#207248;font-size:11px;font-weight:800;text-decoration:none}
 .home-announcement-copy a:hover{text-decoration:underline}
-.home-announcements-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
-.home-announcement-arrow{display:grid;place-items:center;width:30px;height:30px;border:1px solid #dce8dc;border-radius:50%;background:#fff;color:#286b47;cursor:pointer}
-.home-announcement-arrow:hover{background:#eef7ed}
-.home-announcement-dots{display:flex;align-items:center;justify-content:center;gap:8px}
-.home-announcement-dot{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#c8d8c9;cursor:pointer;transition:transform .2s,background .2s}
-.home-announcement-dot.active{background:#26764b;transform:scale(1.45)}
+.home-announcements-controls{display:flex;align-items:center;justify-content:center;margin-top:11px}
+.home-announcement-dots{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.home-announcement-dot{width:8px;height:8px;flex:none;padding:0;border:0;border-radius:50%;background:#c8d8c9;cursor:pointer;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .28s,box-shadow .28s}
+.home-announcement-dot.active{background:#26764b;transform:scale(1.55);box-shadow:0 0 0 3px #26764b20}
+.home-announcement-dot:focus-visible{outline:2px solid #26764b;outline-offset:4px}
+.home-announcement-card{animation:home-announcement-slide-left .42s cubic-bezier(.22,.72,.25,1) both;will-change:transform,opacity}
+@keyframes home-announcement-slide-left{from{opacity:.45;transform:translateX(34px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.home-announcement-card{animation:none}.home-announcement-dot{transition:none}}
 .redesign-hero{min-height:205px}
 .redesign-hero-content{padding:24px clamp(22px,3.5vw,40px)}
 .redesign-hero h2{font-size:clamp(25px,3.1vw,37px);margin:10px 0}
