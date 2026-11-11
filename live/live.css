@@ -725,3 +725,10 @@ body{background:var(--ti-mist);color:var(--ti-text)}
  .onboarding-progress{margin:18px 0 15px}
  .onboarding-next{min-height:47px}
 }
+
+
+/* Language switch on the three-screen introduction */
+.onboarding-language{position:absolute;top:20px;right:20px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 11px;border:1px solid #d7e6d5;border-radius:999px;background:#fff;color:#286341;font:700 11px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px #1c56300b}
+.onboarding-language:hover{background:#edf6e8;border-color:#a9cda3}
+.onboarding-language:focus-visible{outline:3px solid #8dbb71;outline-offset:3px}
+@media(max-width:600px){.onboarding-language{top:13px;right:13px;min-height:32px;padding:6px 9px}.onboarding-brand{padding-top:5px}}
