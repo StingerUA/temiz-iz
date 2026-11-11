@@ -115,7 +115,7 @@ function App(){
   if(!p){setProfile(null);setStage('profile');return;}
   setProfile(p);setCity(p.city);setName(p.display_name);setAccountEmail(typeof me.email==='string'?me.email:'');setBalance(Number(me.balance_halfpoints||0)/2);
   const [own,review,allOffers,company,ownOffers,ownedVouchers,team,invite]=await Promise.all([
-   appRequest('/my-reports'),appRequest('/review-queue'),appRequest('/offers'),appRequest('/my-partner'),appRequest('/my-offers'),appRequest('/my-vouchers'),appRequest('/group'),appRequest('/invite')
+   appRequest('/my-reports'),appRequest('/review-queue'),appRequest('/offers'),appRequest('/my-partner'),appRequest('/my-offers'),appRequest('/my-vouchers'),appRequest('/group'),post('/invite',{})
   ]);
   setReports(own.reports as Report[]);setQueue(review.reports as Report[]);setOffers(allOffers.offers as Offer[]);setPartner(company.partner as Partner|null);setMyOffers(ownOffers.offers as Offer[]);setVouchers(ownedVouchers.vouchers as Voucher[]);
   setGroup(team.group as Group|null);setInvitation(invite as Invitation);try{localStorage.removeItem('temiz-pending-ref');}catch{}setPendingReferral('');
