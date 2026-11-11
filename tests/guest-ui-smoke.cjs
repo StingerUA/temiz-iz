@@ -34,7 +34,7 @@ async function run(browser,viewport){
  await page.getByRole('button',{name:'Продолжить →',exact:true}).click();
  assert.equal(await page.getByRole('heading',{name:'Следи за своим вкладом и получай награды!'}).count(),1);
  assert.equal(await page.locator('.onboarding-card > p').innerText(),'Используй заработанные баллы TEMİZ на Маркете наград, отслеживай достижения, вступай в сообщества и смотри, как меняется мир благодаря тебе.');
- await page.getByRole('button',{name:'Türkçe diline geç'}).click();
+ await page.getByRole('button',{name:'Переключить на турецкий'}).click();
  assert.equal(await page.getByRole('heading',{name:'Etkini Gör, Ödüllerini Keşfet!'}).count(),1,'switching back translates the third card');
  await page.getByRole('button',{name:'Başlayalım →',exact:true}).click();
  assert.equal(await page.locator('.onboarding-overlay').count(),0);
