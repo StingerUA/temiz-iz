@@ -218,7 +218,7 @@ export function createApi(config, http = fetch) {
         const rows=await db('eco_offers',{params:{select:'id,title,value_kurus,price_halfpoints,available,terms,description,image_drive_file_id,active,created_at',partner_id:`eq.${partner.id}`,order:'created_at.desc',limit:'100'}});
         return json({offers:(rows || []).map(({image_drive_file_id,...offer})=>({...offer,has_image:!!image_drive_file_id}))});
       }
-      if (req.method === 'GET' && path === '/invite') {
+      if (req.method === 'POST' && path === '/invite') {
         await activeProfile(actor.id);
         const code=await rpc('eco_invite_code',{p_actor:actor.id});
         if(typeof code!=='string'||!UUID.test(code))fail('request_failed',503);
