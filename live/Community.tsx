@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Award,BarChart3,CheckCircle2,Flame,Globe2,Leaf,LockKeyhole,MessageCircle,Send,Share2,Sparkles,TreePine,Trophy} from 'lucide-react';
 import {EcoWorld} from './EcoWorld';
-import shareArt from './art/market-reference.webp';
 
 type Lang='tr'|'ru'|'en';type Request=(path:string,options?:RequestInit)=>Promise<Record<string,unknown>>;
 type Period={items:number;reports:number;earned_halfpoints:number;reviews:number};
@@ -50,7 +49,7 @@ function ImpactReport({data,lang}:{data:Insights;lang:Lang}){
 }
 function WorldPanels({data,lang}:{data:Insights;lang:Lang}){const t=words[lang];return <div className="world-grid"><section className="eco-card eco-world"><div><span className="eco-kicker">3D · TEMİZ</span><h2><TreePine size={20}/> {t.tree}</h2><p>{t.treeHelp}</p></div><EcoWorld kind="tree" items={data.approved_items} lang={lang}/><strong>{f(data.approved_items)} {t.items}</strong></section><section className="eco-card eco-world"><div><span className="eco-kicker">3D · TEMİZ</span><h2><Globe2 size={20}/> {t.planet}</h2><p>{t.planetHelp}</p></div><EcoWorld kind="world" items={data.approved_items} lang={lang}/><strong>{f(data.approved_items)} {t.items}</strong></section></div>}
 async function imageBlob(name:string,title:string,value:string,unit:string,lang:Lang,artwork?:string){const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
- const image=new Image();image.src=artwork||shareArt;await image.decode().catch(()=>{});
+ const image=new Image();if(artwork){image.src=artwork;await image.decode().catch(()=>{});}
  ctx.fillStyle='#063218';ctx.fillRect(0,0,1080,1080);
  if(image.complete&&image.naturalWidth&&image.naturalHeight){
   // Draw the original artwork at full opacity across the export without a dark/green overlay.
