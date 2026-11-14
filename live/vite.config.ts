@@ -12,6 +12,7 @@ const gatewayPreview={name:'temiz-api-preview',async configureServer(server:any)
   if(fixtures&&await fixtures(req,res))return;
   // Match the Cloudflare static-asset route when previewing original banner art locally.
   if(req.url?.startsWith('/desktop-art/')){req.url='/banner-art/'+req.url.slice('/desktop-art/'.length);return next();}
+  if(req.url?.startsWith('/mobile-art/')){req.url='/banner-art/'+req.url.slice('/mobile-art/'.length);return next();}
   if(!req.url?.startsWith('/api/')&&!req.url?.startsWith('/auth/callback'))return next();
   try{
    const gateway=createGateway({SUPABASE_URL:'https://uqgeyeqoyoopikhjtgxi.supabase.co',SUPABASE_PUBLISHABLE_KEY:process.env.TEMIZ_SUPABASE_PUBLISHABLE_KEY});
