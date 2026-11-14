@@ -95,9 +95,13 @@ async function run(browser,width){
  await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
  await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.locator('.invite-panel').waitFor();
- const inviteStyle=await page.locator('.invite-panel').evaluate(el=>({image:getComputedStyle(el).backgroundImage,fade:getComputedStyle(el,'::before').content}));
- assert.ok(inviteStyle.image.includes('invite-reference')&&!inviteStyle.image.includes('gradient('),'invite banner keeps original unshaded artwork');
- assert.equal(inviteStyle.fade,'none','invite fade overlay is removed');
+ const invite=page.locator('.invite-panel'),inviteArt=invite.locator('.mobile-banner-art');
+ await page.waitForFunction(()=>document.querySelector('.invite-panel')?.classList.contains('has-mobile-art'));
+ assert.equal(await inviteArt.isVisible(),true,'invite banner shows its dedicated mobile artwork');
+ assert.equal(await inviteArt.getAttribute('src'),'/mobile-art/friends-mobile.png','invite banner loads the supplied mobile artwork');
+ assert.equal(await inviteArt.evaluate(el=>getComputedStyle(el).objectFit),'contain','invite artwork is fully visible');
+ assert.equal(await invite.evaluate(el=>getComputedStyle(el).backgroundImage),'none','invite banner has no CSS background overlay');
+ assert.equal(await invite.evaluate(el=>getComputedStyle(el,'::before').content),'none','invite fade overlay is removed');
  await page.locator('.top-actions .avatar-link').click();
  await page.locator('.profile-hero h1').getByText('QA Tester').waitFor();
  const profileHero=page.locator('.profile-hero');
