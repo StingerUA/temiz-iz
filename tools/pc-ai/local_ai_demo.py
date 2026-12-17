@@ -1,7 +1,7 @@
 """View unverified object suggestions on one locally selected photo.
 
 The image and drawn annotations remain in memory. Only model weights may be
-downloaded on first use; this program does not contact the Temiz Iz backend.
+downloaded on first use; this program does not contact the YULA backend.
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def main() -> int:
                    max(240, min(700, root.winfo_screenheight() - 200)))
         result_image = render_overlay(data, result['suggestions'], maximum)
         rendered = ImageTk.PhotoImage(result_image, master=root)
-        root.title('Temiz Iz - Local AI test')
+        root.title('YULA - Local AI test')
         root.deiconify()
         tk.Label(root, text='AI suggestions only. People must review the photos.', wraplength=maximum[0]).pack(padx=12, pady=8)
         image_label = tk.Label(root, image=rendered)

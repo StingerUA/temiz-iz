@@ -1,4 +1,4 @@
-# TEMİZ private working release
+# YULA private working release
 
 Source baseline: `StingerUA/temiz-iz`, main commit `3506179f8f2b8033669a3049a2fbf1e91c06af07`.
 The existing Sites project and its owner-only audience are preserved.
@@ -23,4 +23,4 @@ WebGL was unavailable in the managed test browser; a static fallback was verifie
 
 ## Guest demonstration
 
-Visitors can browse all ordinary sections without signing into TEMİZ. A prominent localized banner identifies names, points, rankings, group, marketplace, map markers and impact metrics as fictional. The profile is generated in memory once per page session and stays consistent between sections. No demo values are sent to the database or counted toward a real balance; data-changing actions and sharing require account sign-in. Administrative tools remain protected. After sign-in, the actual account's existing reports, group, balances and offers replace the demo. `TEMIZ_QA_FIXTURES=guest` enables isolated Vite-only guest fixtures for local testing.
+Visitors can browse all ordinary sections without signing into YULA. A prominent localized banner identifies names, points, rankings, group, marketplace, map markers and impact metrics as fictional. The profile is generated in memory once per page session and stays consistent between sections. No demo values are sent to the database or counted toward a real balance; data-changing actions and sharing require account sign-in. Administrative tools remain protected. After sign-in, the actual account's existing reports, group, balances and offers replace the demo. `TEMIZ_QA_FIXTURES=guest` enables isolated Vite-only guest fixtures for local testing.

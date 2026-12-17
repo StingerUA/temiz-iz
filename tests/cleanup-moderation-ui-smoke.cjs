@@ -57,7 +57,7 @@ async function scenario(browser,destination,viewport){
  await member.getByRole('heading',{name:'Поздравляем!'}).waitFor();
  const dialog=member.locator('.earned-card');
  const text=await dialog.innerText();
- assert.match(text,/2,5/,'approved report notification shows the correct 2.5 TEMİZ points');
+ assert.match(text,/2,5/,'approved report notification shows the correct 2.5 YULA points');
  if(destination==='group')assert.match(text,/начислено вашей группе/,'group reward notification identifies the group destination');
  else assert.doesNotMatch(text,/начислено вашей группе/,'personal reward notification must not claim points went to a group');
  assert.equal(state.moderations,1);

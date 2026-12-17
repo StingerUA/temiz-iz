@@ -1,4 +1,4 @@
-# Temiz İz — partner demonstration and pilot draft
+# YULA — partner demonstration and pilot draft
 
 Working name for a cleanup and partner-rewards application for Adana, Aydın and İzmir. This repository is independent of City Guide. `reference/city-guide` contains a source snapshot of `StingerUA/city-guide-istanbul` at `1a1048a649f043f5228d9102e56cf3a70ec2670c`; its Git metadata, Site identity, deployment workflow, environment example and Wrangler deployment configuration were deliberately excluded. The snapshot is reference code, not the running application.
 

@@ -1,7 +1,7 @@
 """Offline inference benchmark for the owner's Windows PC; no photos are uploaded.
 
 The first run downloads a pinned, checksummed test model. This program does not
-connect to Temiz İz, Google Drive, or Supabase and does not award any points.
+connect to YULA, Google Drive, or Supabase and does not award any points.
 """
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def report_status(report: dict) -> str:
 
 
 def main() -> int:
-    report = {"purpose": "Temiz Iz hardware compatibility test", "os": platform.system(), "os_release": platform.release()}
+    report = {"purpose": "YULA hardware compatibility test", "os": platform.system(), "os_release": platform.release()}
     if platform.system() != "Windows":
         report.update(status="wrong_os", note="Run in native Windows, not in WSL.")
         print(json.dumps(report, indent=2))

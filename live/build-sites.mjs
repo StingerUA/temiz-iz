@@ -18,4 +18,4 @@ await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
 await writeFile('dist/server/index.js',gateway+'\n'+assistant+'\n'+handler+'\nconst handle=createSiteHandler('+JSON.stringify({html,assets})+');\nexport default {fetch:handle};\n');
 await writeFile('dist/.openai/hosting.json',await readFile('.openai/hosting.json'));
-console.log('Private TEMİZ Worker built from the current live application.');
+console.log('Private YULA Worker built from the current live application.');
