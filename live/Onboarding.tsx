@@ -1,5 +1,7 @@
 import {useState} from 'react';
-import {Camera,Gift,Globe,Leaf} from 'lucide-react';
+import {Camera,Gift,Globe} from 'lucide-react';
+import brandSymbol from './yula-symbol.webp';
+import brandWordmark from './yula-wordmark.webp';
 
 type OnboardingLang='tr'|'ru';
 const screens={
@@ -23,7 +25,7 @@ export function Onboarding({onComplete,lang,onLanguageChange}:{onComplete:()=>vo
  return <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label={lang==='tr'?'YULA tanıtımı':'Знакомство с YULA'}>
   <section className="onboarding-card">
    <button type="button" className="onboarding-language" onClick={()=>onLanguageChange(nextLanguage)} aria-label={lang==='tr'?'Русский diline geç':'Переключить на турецкий'}><Globe size={15}/>{lang==='tr'?'Русский':'Türkçe'}</button>
-   <div className="onboarding-brand"><span><Leaf size={19}/></span>YULA</div>
+   <div className="onboarding-brand"><img src={brandSymbol} alt=""/><img src={brandWordmark} alt="YULA"/></div>
    <div className="onboarding-art" aria-hidden="true"><div className="onboarding-orbit orbit-one"/><div className="onboarding-orbit orbit-two"/><div className="onboarding-icon"><Icon size={58} strokeWidth={1.55}/></div><span className="onboarding-leaf leaf-one"><Leaf size={20}/></span><span className="onboarding-leaf leaf-two"><Leaf size={15}/></span></div>
    <div className="onboarding-count">0{step+1} <span>/ 03</span></div>
    <h1>{active.title}</h1>

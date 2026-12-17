@@ -3,6 +3,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {Camera,Gift,MapPin,Users,ArrowRight,Leaf,ShieldCheck,LogIn,SlidersHorizontal,Globe,Eye,Settings2,Compass} from 'lucide-react';
 import {PROVINCE_NAMES,PROVINCE_CENTERS} from './provinces';
+import brandSymbol from './yula-symbol.webp';
+import brandWordmark from './yula-wordmark-white.webp';
 
 export type GuestLang='tr'|'ru'|'en';
 const localized={
@@ -14,7 +16,7 @@ type Spot={id:string;city:string;latitude:number;longitude:number;waste_type:str
 const centers=PROVINCE_CENTERS;
 const wasteNames={tr:{plastic:'Plastik',glass:'Cam',metal:'Metal',paper:'Kağıt',mixed:'Karışık',other:'Diğer'},ru:{plastic:'Пластик',glass:'Стекло',metal:'Металл',paper:'Бумага',mixed:'Смешанный',other:'Другое'},en:{plastic:'Plastic',glass:'Glass',metal:'Metal',paper:'Paper',mixed:'Mixed',other:'Other'}};
 export function GuestHome({lang,onMarket,onMap,onCleanup,onGroups}:{lang:GuestLang;onMarket:()=>void;onMap:()=>void;onCleanup:()=>void;onGroups:()=>void}){
- const t=localized[lang];return <div className="guest-home"><section className="guest-hero"><div className="guest-eyebrow"><Leaf size={17}/> YULA</div><h1>{t.welcome}</h1><p>{t.intro}</p><div className="guest-buttons"><button className="primary-button" onClick={onMarket}><Gift size={17}/>{t.explore}<ArrowRight size={16}/></button><button className="guest-secondary" onClick={onMap}><MapPin size={17}/>{t.map}</button></div></section><div className="guest-cards">
+ const t=localized[lang];return <div className="guest-home"><section className="guest-hero"><div className="guest-eyebrow"><img src={brandSymbol} alt=""/><img src={brandWordmark} alt="YULA"/></div><h1>{t.welcome}</h1><p>{t.intro}</p><div className="guest-buttons"><button className="primary-button" onClick={onMarket}><Gift size={17}/>{t.explore}<ArrowRight size={16}/></button><button className="guest-secondary" onClick={onMap}><MapPin size={17}/>{t.map}</button></div></section><div className="guest-cards">
  <button type="button" onClick={onMap}><MapPin size={24}/><strong>{t.featureMap}</strong><p>{t.featureMapText}</p><ArrowRight size={16}/></button>
  <button type="button" onClick={onMarket}><Gift size={24}/><strong>{t.featureRewards}</strong><p>{t.featureRewardsText}</p><ArrowRight size={16}/></button>
  <button type="button" onClick={onGroups}><Users size={24}/><strong>{t.featureTeams}</strong><p>{t.featureTeamsText}</p><ArrowRight size={16}/></button>

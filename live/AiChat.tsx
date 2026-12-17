@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Bot,LockKeyhole,Send,Sparkles,UserRound} from 'lucide-react';
+import brandSymbol from './yula-symbol.webp';
 
 type Lang='tr'|'ru'|'en';
 type ChatMessage={id:number;role:'user'|'assistant';text:string};
@@ -34,7 +35,7 @@ export function AiChatPage({lang,demo=false,onRequireAuth}:{lang:Lang;demo?:bool
   }finally{setSending(false);}
  }
  return <div className="ai-chat-page">
-  <header className="ai-chat-hero"><div className="ai-chat-hero-symbol"><Sparkles size={29}/></div><div><span>AI · YULA</span><h1>{t.title}</h1><p>{t.subtitle}</p></div></header>
+  <header className="ai-chat-hero"><div className="ai-chat-hero-symbol"><img src={brandSymbol} alt=""/></div><div><span>AI · YULA</span><h1>{t.title}</h1><p>{t.subtitle}</p></div></header>
   <section className="ai-chat-shell" aria-label={t.title}>
    <div className="ai-chat-thread" aria-live="polite" aria-relevant="additions text">
     <article className="ai-chat-message assistant"><div className="ai-chat-message-icon"><Bot size={20}/></div><p>{t.greeting}</p></article>

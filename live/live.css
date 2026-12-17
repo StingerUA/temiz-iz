@@ -754,3 +754,12 @@ body{background:var(--ti-mist);color:var(--ti-text)}
 .sidebar .live-brand .brand-symbol{width:70px;height:58px;padding:7px;box-sizing:content-box;background:#f5f9f2;border-radius:13px;filter:none}
 .sidebar .live-brand .brand-wordmark-light{display:none}
 .sidebar .live-brand .brand-wordmark-dark{display:block;width:104px;max-height:24px}
+
+/* Supplied YULA artwork for all introductory and assistant brand lockups. */
+.onboarding-brand{gap:12px;letter-spacing:0}
+.onboarding-brand img:first-child{display:block;width:32px;height:32px;object-fit:contain}
+.onboarding-brand img:last-child{display:block;width:96px;height:auto;object-fit:contain}
+.guest-eyebrow{gap:10px;letter-spacing:0}
+.guest-eyebrow img:first-child{display:block;width:28px;height:28px;padding:4px;box-sizing:border-box;border-radius:8px;background:#f4f8f1;object-fit:contain}
+.guest-eyebrow img:last-child{display:block;width:88px;height:auto;object-fit:contain}
+.ai-chat-hero-symbol img{display:block;width:38px;height:38px;padding:5px;box-sizing:border-box;object-fit:contain;border-radius:10px;background:#f4f8f1}
