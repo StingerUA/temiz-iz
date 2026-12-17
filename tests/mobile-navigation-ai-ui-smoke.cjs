@@ -125,7 +125,7 @@ async function run(browser,width){
  const downloaded=page.waitForEvent('download',{timeout:15000});
  await page.getByRole('button',{name:'Görseli paylaş / indir'}).click();
  const achievement=await downloaded;
- assert.equal(achievement.suggestedFilename(),'temiz-impact.png');
+ assert.equal(achievement.suggestedFilename(),'yula-impact.png');
  const composition=await page.evaluate(()=>({gradients:window.__shareGradientCount,alphas:window.__shareDrawAlphas}));
  assert.equal(composition.gradients,0,'social achievement export must not draw any darkening gradient');
  assert.ok(composition.alphas.length>0&&composition.alphas.every(a=>a===1),'achievement artwork must draw at full opacity');
