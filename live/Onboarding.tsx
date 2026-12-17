@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Camera,Gift,Globe} from 'lucide-react';
+import {Camera,Gift,Globe,Leaf} from 'lucide-react';
 import brandSymbol from './yula-symbol.webp';
 import brandWordmark from './yula-wordmark.webp';
 
