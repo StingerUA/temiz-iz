@@ -32,12 +32,12 @@ async function exercise(browser,width){
  });
  assert.equal(state.overflow,false,`header must not create page-wide overflow at ${width}: ${JSON.stringify(state)}`);
  assert.equal(state.imgs.every(i=>i.complete&&i.naturalWidth>0),true,`all images must decode at ${width}`);
- assert.ok(state.imgs.some(i=>i.src?.includes('temiz-favicon')),`brand icon must use new file ${width}`);
- assert.ok(state.imgs.some(i=>i.src?.includes('temiz-wordmark')),`wordmark must use new file ${width}`);
+ assert.ok(state.imgs.some(i=>i.src?.includes('yula-symbol')),`brand icon must use new file ${width}`);
+ assert.ok(state.imgs.some(i=>i.src?.includes('yula-wordmark')),`wordmark must use new file ${width}`);
  if(width<=790){
   assert.ok(state.iconVisible&&state.mobileVisible,`mobile pair missing at ${width}: ${JSON.stringify(state)}`);
   assert.equal(state.centerVisible,false,'desktop-centered wordmark must be hidden on mobile');
-  assert.ok(state.icon.right<state.mobile.x+1,'mobile symbol must come before TEMIZ wordmark');
+  assert.ok(state.icon.right<state.mobile.x+1,'mobile symbol must come before YULA wordmark');
   assert.ok(state.mobile.right<state.header.right-40,'mobile logo must leave space for account controls');
   assert.equal(state.sidebarVisible,false,'desktop sidebar should be hidden on mobile');
  }else{
@@ -47,7 +47,7 @@ async function exercise(browser,width){
   assert.ok(Math.abs((c.x+c.width/2)-(h.x+h.width/2))<3,'wordmark must be centered in desktop header');
   assert.ok(state.side.x<100&&state.side.y<100,'favicon should be at top-left of desktop');
  }
- console.log('TEMIZ header logos verified',width,state.imgs.map(x=>x.naturalWidth));
+ console.log('YULA header logos verified',width,state.imgs.map(x=>x.naturalWidth));
  await context.close();
 }
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined,args:['--no-sandbox']});try{for(const w of [1280,390,320])await exercise(browser,w);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

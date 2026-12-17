@@ -30,10 +30,10 @@ async function run(browser,viewport){
  assert.equal(await page.locator('.onboarding-card > p').innerText(),'Даже небольшой шаг может многое изменить. Убирай мусор вокруг себя, помогай природе и участвуй в создании более устойчивого будущего.');
  await page.getByRole('button',{name:'Продолжить →',exact:true}).click();
  assert.equal(await page.getByRole('heading',{name:'Каждая уборка имеет значение!'}).count(),1);
- assert.equal(await page.locator('.onboarding-card > p').innerText(),'Фотографируй мусор вокруг себя, завершай уборку и получай баллы TEMİZ после проверки с помощью искусственного интеллекта.');
+ assert.equal(await page.locator('.onboarding-card > p').innerText(),'Фотографируй мусор вокруг себя, завершай уборку и получай баллы YULA после проверки с помощью искусственного интеллекта.');
  await page.getByRole('button',{name:'Продолжить →',exact:true}).click();
  assert.equal(await page.getByRole('heading',{name:'Следи за своим вкладом и получай награды!'}).count(),1);
- assert.equal(await page.locator('.onboarding-card > p').innerText(),'Используй заработанные баллы TEMİZ на Маркете наград, отслеживай достижения, вступай в сообщества и смотри, как меняется мир благодаря тебе.');
+ assert.equal(await page.locator('.onboarding-card > p').innerText(),'Используй заработанные баллы YULA на Маркете наград, отслеживай достижения, вступай в сообщества и смотри, как меняется мир благодаря тебе.');
  await page.getByRole('button',{name:'Переключить на турецкий'}).click();
  assert.equal(await page.getByRole('heading',{name:'Etkini Gör, Ödüllerini Keşfet!'}).count(),1,'switching back translates the third card');
  await page.getByRole('button',{name:'Başlayalım →',exact:true}).click();
@@ -44,7 +44,7 @@ async function run(browser,viewport){
  assert.equal(await page.locator('input[type=password]').count(),0);
  assert.equal(await page.locator('.impact-card').count(),0,'homepage must not show the removed environmental impact cards');
  assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
- if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','Temiz AI'],'five mobile tabs with central Cleaning and final AI');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
+ if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','YULA AI'],'five mobile tabs with central Cleaning and final AI');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
  const name=await page.locator('.profile-hero h1').innerText();
  assert.ok(name.length>2,'a demo identity is shown');

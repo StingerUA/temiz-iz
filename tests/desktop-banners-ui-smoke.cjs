@@ -81,10 +81,10 @@ async function run(browser,width){
   assert.equal(await wallet.isVisible(),true,'mobile Market keeps the live points counter');
   assert.equal(await wallet.locator('span').isVisible(),false,'mobile Market hides the extra balance caption');
   assert.equal(await wallet.locator('strong').innerText(),'10','mobile counter shows the current account balance');
-  assert.equal(await wallet.locator('small').innerText(),'TEMİZ puan','mobile counter keeps only the TEMİZ puan label');
+  assert.equal(await wallet.locator('small').innerText(),'YULA puan','mobile counter keeps only the YULA puan label');
   const hb=await hero.boundingBox(),wb=await wallet.boundingBox(),nb=await wallet.locator('strong').boundingBox(),lb=await wallet.locator('small').boundingBox();
   assert.ok(hb&&wb&&wb.y+wb.height/2>hb.y+hb.height/2,'mobile points counter sits slightly below banner center');
-  assert.ok(nb&&lb&&nb.x+nb.width<=lb.x+1,'mobile points number sits to the left of TEMİZ puan');
+  assert.ok(nb&&lb&&nb.x+nb.width<=lb.x+1,'mobile points number sits to the left of YULA puan');
  }
  await context.close();console.log('Desktop art and mobile fallback checked',width);
 }
