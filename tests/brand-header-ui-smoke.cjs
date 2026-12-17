@@ -32,8 +32,8 @@ async function exercise(browser,width){
  });
  assert.equal(state.overflow,false,`header must not create page-wide overflow at ${width}: ${JSON.stringify(state)}`);
  assert.equal(state.imgs.every(i=>i.complete&&i.naturalWidth>0),true,`all images must decode at ${width}`);
- assert.ok(state.imgs.some(i=>i.src?.includes('temiz-favicon')),`brand icon must use new file ${width}`);
- assert.ok(state.imgs.some(i=>i.src?.includes('temiz-wordmark')),`wordmark must use new file ${width}`);
+ assert.ok(state.imgs.some(i=>i.src?.includes('yula-symbol')),`brand icon must use new file ${width}`);
+ assert.ok(state.imgs.some(i=>i.src?.includes('yula-wordmark')),`wordmark must use new file ${width}`);
  if(width<=790){
   assert.ok(state.iconVisible&&state.mobileVisible,`mobile pair missing at ${width}: ${JSON.stringify(state)}`);
   assert.equal(state.centerVisible,false,'desktop-centered wordmark must be hidden on mobile');
