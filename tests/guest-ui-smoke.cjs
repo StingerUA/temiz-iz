@@ -92,7 +92,7 @@ async function run(browser,viewport){
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
  assert.equal(await boxes.nth(1).locator('input[type=checkbox]').first().isChecked(),false);
  assert.equal(privateRequests,0,'guest browsing and actions must not call private endpoints');
- assert.equal(publicRequests,2,'guests should load only the real public offer catalogue and approved map locations');
+ assert.equal(publicRequests,4,'each of three guest page loads should fetch only the real public offer catalogue, plus one approved-location map fetch');
  assert.equal(announcementRequests,3,'the public announcement feed should load once per page visit');
  assert.equal(writeRequests,0,'guest actions must not write data');
  await context.close();console.log('Guest demo journeys passed',viewport.width);
