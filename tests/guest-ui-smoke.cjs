@@ -69,7 +69,8 @@ async function run(browser,viewport){
  assert.equal(await page.locator('.ranking-table').count(),0,'guest leaderboard must not show fictional people');
  await page.getByRole('button',{name:'Türkiye',exact:true}).click();
  await page.getByRole('button',{name:'Bu ay',exact:true}).click();
- assert.match(await page.locator('.ranking-table').innerText(),new RegExp(name));
+ await page.getByText('Henüz sıralamaya katılan yok.',{exact:true}).waitFor();
+ assert.equal(await page.locator('.ranking-table').count(),0,'filter changes must not reveal a fictional guest ranking row');
  await checkAuth(page.getByRole('button',{name:'Görseli paylaş / indir'}));
  await navigate('Harita');
  assert.equal(await page.locator('.guest-map-canvas').count(),1);
