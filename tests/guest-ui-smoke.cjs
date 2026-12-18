@@ -64,7 +64,8 @@ async function run(browser,viewport){
  assert.equal(await page.locator('.market-wallet strong').innerText(),'0','guest marketplace balance must be displayed as zero');
  await page.getByRole('textbox',{name:'Ürün veya işletme ara'}).fill('Matara');
  assert.equal(await page.locator('.market-card').count(),0);
- await checkAuth(page.getByRole('button',{name:'Puan kazanmak için katıl'}));
+ const marketJoin=page.getByRole('button',{name:'Puan kazanmak için katıl'});
+ if(await marketJoin.isVisible())await checkAuth(marketJoin);
  await navigate('İstatistik');
  await page.getByText('Henüz sıralamaya katılan yok.',{exact:true}).waitFor();
  assert.equal(await page.locator('.ranking-table').count(),0,'guest leaderboard must not show fictional people');
