@@ -1,0 +1,192 @@
+# biodiversity | Biyoçeşitlilik ve Ekosistemlerin Korunması | Türler, yaşam alanları ve aralarındaki görünmez bağlar.
+V Arılar olmasaydı | Tozlaşmanın yaşamımızdaki yeri.
+## Yaşam ağı: Biyoçeşitlilik neden önemli?
+> Bir ormanda ağaç, mantar, böcek ve kuş birbirine bağlıdır. İplerden birini çekersen bütün ağ titrer.
+h Çeşitliliğin üç düzeyi
+p Biyoçeşitlilik yalnızca tür sayısı değildir. Aynı tür içindeki genetik farklılıkları, farklı türleri ve orman, sulak alan, deniz gibi farklı ekosistemleri kapsar. Genetik çeşitlilik, bir türün hastalığa ya da kuraklığa uyum sağlama şansını artırır.
+h Doğanın bize sundukları
+p Sağlıklı ekosistemler suyu süzer, toprağı tutar, karbon depolar ve seli yavaşlatır. Arılar, kelebekler ve diğer tozlayıcılar birçok meyve, sebze ve kuruyemişin oluşmasına yardım eder. Bu yararlara ekosistem hizmetleri denir.
+! IPBES'in küresel değerlendirmesine göre yaklaşık 1 milyon hayvan ve bitki türü yok olma tehdidi altında. Karaların yaklaşık yüzde 75'i insan etkisiyle önemli ölçüde değişti.
+h Neden kaybediyoruz?
+p Bilim insanları beş doğrudan neden sayıyor: arazi ve deniz kullanımındaki değişim, türlerin aşırı avlanması ve toplanması, iklim değişikliği, kirlilik ve istilacı yabancı türler. Bunlar çoğu zaman birbirini güçlendirir.
+~ Türkiye'de Akdeniz kıyılarına yumurta bırakan Caretta caretta yavruları, denizin yansıttığı ışığa yönelir. Sahildeki yapay ışıklar yönlerini şaşırtabilir. Yuvalama kumsallarında gece ışığını azaltmak hayat kurtarır.
++ Biyoçeşitlilik gen, tür ve ekosistem çeşitliliğidir. Bize temiz su, gıda ve korunma sağlar. En büyük tehdit, yaşam alanlarının kaybıdır.
+@ IPBES Küresel Değerlendirme Raporu (2019)
+? choice | Hangisi biyoçeşitliliğin düzeylerinden biri değildir? | Genetik çeşitlilik ; Tür çeşitliliği ; Ekosistem çeşitliliği ; *Bina çeşitliliği | Biyoçeşitlilik gen, tür ve ekosistem düzeylerinde incelenir.
+? tf | Yapay ışıklar deniz kaplumbağası yavrularının yönünü şaşırtabilir. | doğru | Yavrular aydınlık ufka yönelir. Sahil ışıkları onları denizden uzaklaştırabilir.
+## Ekosistemleri korumak ve onarmak
+> Doğayı korumak yalnızca uzaktaki millî parkların işi değil. Balkonundaki bir saksı bile bu ağın parçası olabilir.
+h Korumak, onarmaktan kolaydır
+p Yaşlı bir orman ya da sulak alan kaybedildiğinde, onu geri getirmek onlarca yıl sürebilir. Bu yüzden ilk öncelik, sağlıklı alanları korumaktır. Ardından bozulmuş alanların onarımı gelir.
+h Doğru yere doğru tür
+p Ağaç dikmek değerlidir; ama her yere her ağaç dikilmez. Yerel türler bölgenin iklimine ve canlılarına uyumludur. Bozkır ya da sulak alan gibi ağaçsız ekosistemler de kendi başına değerlidir.
+! Evcil balık, kaplumbağa ya da bitkileri doğaya bırakma. Yabancı türler yerli canlıların besinini ve alanını ele geçirebilir.
+h Şehirde doğaya yer aç
+* Balkona yerel ve çiçekli bitkiler koy. ; Böcek ilacı kullanımını azalt. ; Yabani hayvanları besleme, uzaktan izle. ; Doğada işaretli patikadan ayrılma.
+p Küçük yeşil alanlar, kuş ve böceklerin bir bölgeden diğerine geçebildiği basamak taşları oluşturur. Park, bahçe ve balkonlar birleşince şehirde yaşam koridorları ortaya çıkar.
+~ Lavanta, kekik ve adaçayı hem az su ister hem arıları çeker. Güneşli bir pencere önü başlangıç için yeter.
++ Önce koru, sonra onar. Yerel türleri seç, yabancı türleri doğaya bırakma, şehirde küçük yaşam alanları oluştur.
+@ Birleşmiş Milletler Ekosistem Restorasyonu On Yılı; Biyolojik Çeşitlilik Sözleşmesi
+? scenario | Akvaryumundaki balıklara artık bakamıyorsun. En doğrusu? | Dereye bırakmak ; Denize bırakmak ; *Bakabilecek birine ya da akvaryumcuya vermek ; Göle bırakmak | Doğaya bırakılan yabancı türler yerli canlılara zarar verebilir.
+? image | Tozlaşmaya yardım eden canlı hangisi? | 🐟 Balık ; *🐝 Arı ; 🐢 Kaplumbağa ; 🐌 Salyangoz | Arılar çiçekten çiçeğe polen taşıyarak bitkilerin meyve ve tohum oluşturmasına yardım eder.
+### TEST
+? choice | IPBES'e göre yaklaşık kaç tür yok olma tehdidi altında? | 1.000 ; 10.000 ; 100.000 ; *1 milyon | 2019 değerlendirmesi yaklaşık 1 milyon hayvan ve bitki türünden söz ediyor.
+? tf | Bozkıra ağaç dikmek her zaman doğaya yararlıdır. | yanlış | Bozkır kendine özgü canlıları olan bir ekosistemdir. Yanlış yere dikilen ağaç zarar verebilir.
+? match | Ekosistemi sağladığı yararla eşleştir. | Sulak alan = Seli yavaşlatır, suyu süzer ; Orman = Karbon depolar ; Çiçekli çayır = Tozlayıcıları besler | Her ekosistemin farklı ve yeri kolay doldurulamayan işlevleri vardır.
+? choice | Hangisi biyoçeşitlilik kaybının doğrudan nedenlerindendir? | Kuş gözlemi ; *İstilacı yabancı türler ; Yerel bitki dikmek ; Doğa fotoğrafçılığı | İstilacı türler beş ana doğrudan nedenden biridir.
+? scenario | Yürüyüşte yavru bir yaban hayvanı gördün, yaralı görünmüyor. Ne yaparsın? | Eve götürürüm ; Ekmek veririm ; Kucağıma alırım ; *Uzaktan izler, dokunmadan uzaklaşırım | Annesi çoğu zaman yakındadır. Yaralıysa ilgili kuruma haber verilir.
+
+# waste | Atık Yönetimi ve Döngüsel Ekonomi | Azalt, yeniden kullan, dönüştür: Çöpü kaynağa çeviren bakış.
+V Atığın ikinci hayatı | Ayrıştırma kutusundan yeni ürüne.
+## Atık piramidi: Önce önle
+> Geri dönüşüm harika bir şey. Ama piramidin tepesinde o yok. Peki önce ne geliyor?
+h Öncelik sırası
+p Atık yönetiminde en iyi seçenek, atığın hiç oluşmamasıdır. Sonra yeniden kullanım, ardından geri dönüşüm gelir. Enerji geri kazanımı ve depolama ise son seçeneklerdir. Yukarı çıktıkça daha az enerji, su ve ham madde harcanır.
+* 1. Önle: Gerçekten ihtiyacım var mı? ; 2. Yeniden kullan: Onarabilir, paylaşabilir miyim? ; 3. Geri dönüştür: Doğru kutuya atıyor muyum? ; 4. Geri kazan ; 5. Depola
+h Doğru ayrıştırma
+p Kâğıt, plastik, metal ve cam yeniden ham maddeye dönüşebilir. Ambalajı boşaltmak çoğu zaman yeter; çok yağlı ya da yemekli kâğıt ise diğer kâğıtları da kirletir. Kutu renkleri ve kurallar belediyeye göre değişebilir, bu yüzden üzerindeki yazıyı oku.
+! Pil, elektronik eşya, ilaç ve atık yağ normal çöpe ya da lavaboya atılmaz. Pil ve elektronik için toplama noktalarını, atık yağ için belediyeni, eski ilaçlar için eczaneni ya da belediyeni sor.
+h Cam ve metalin gücü
+p Cam ve alüminyum, özelliklerini büyük ölçüde koruyarak defalarca geri dönüştürülebilir. Geri dönüştürülmüş alüminyum üretmek, cevherden üretime göre yaklaşık yüzde 95 daha az enerji ister.
+~ Pizza kutusunun temiz kapağını koparıp kâğıt kutusuna at; yağlı altını ayır. Tek hareketle yarısını kurtardın.
++ Önce önle, sonra yeniden kullan, en son dönüştür. Tehlikeli atıkları ayrı topla, kutudaki yazıyı oku.
+@ AB Atık Çerçeve Direktifi atık hiyerarşisi; International Aluminium Institute
+? choice | Atık piramidinde ilk sırada ne vardır? | Geri dönüşüm ; Yakma ; *Önleme ; Depolama | En iyi atık, hiç oluşmayan atıktır.
+? image | Hangisi normal çöpe atılmaz? | 🍎 Elma koçanı ; *🔋 Pil ; 🧻 Kullanılmış peçete ; 🥚 Yumurta kabuğu | Piller toprağa ve suya karışabilen ağır metaller içerebilir. Ayrı toplama kutusuna atılır.
+## Döngüsel ekonomi: Çöp diye bir şey yok
+> Ormanda düşen yaprak çöp değildir; toprağı besler. Ekonomi de böyle çalışabilir mi?
+h Al-yap-at düzeninden döngüye
+p Alışılmış doğrusal düzende ham madde çıkarılır, ürün yapılır, kullanılır ve atılır. Döngüsel ekonomide ürünler uzun ömürlü, onarılabilir ve parçalanabilir tasarlanır. Malzeme olabildiğince uzun süre kullanımda kalır.
+h Onarım ve paylaşım
+p Bir matkabı yılda birkaç kez kullanan on komşunun on matkaba ihtiyacı yoktur. Kütüphane, kiralama, ikinci el ve onarım hizmetleri aynı ihtiyacı daha az üretimle karşılar. Satın alırken "Bu ürün onarılabilir mi?" diye sormak üreticiye de mesaj verir.
+! Türkiye'de Sıfır Atık Projesi 2017'de başlatıldı. Amaç israfı önlemek, atığı kaynağında ayrı toplamak ve yeniden ekonomiye kazandırmak.
+h Organik atıktan toprağa
+p Mutfak atığının önemli bir bölümü organiktir. Kompostta mikroorganizmalar bu atığı, toprağı zenginleştiren bir maddeye çevirir. Sebze ve meyve kabukları, kahve telvesi ve kuru yaprak uygundur; et, süt ürünü ve yağ evsel kompost için uygun değildir.
+~ Okulda bir takas günü düzenle: Herkes kullanmadığı bir kitap ya da oyunu getirsin, başka bir şeyle değiş tokuş etsin. Sıfır üretim, çok mutluluk.
++ Döngüsel ekonomi atığı tasarım aşamasında önler. Onar, paylaş, ikinci eli seç ve organik atığı toprağa döndür.
+@ Ellen MacArthur Foundation; Sıfır Atık Projesi
+? match | Davranışı döngüsel ekonomi ilkesiyle eşleştir. | Bisikleti tamir etmek = Onarım ; Kitabı kütüphaneden almak = Paylaşım ; Kabukları kompostlamak = Doğaya geri kazandırma | Her biri malzemeyi döngüde tutmanın farklı bir yoludur.
+? tf | Et ve yağlı yemek artıkları evsel kompost için idealdir. | yanlış | Koku yapar ve zararlı çekerler. Meyve-sebze kabuğu, kahve telvesi ve kuru yaprak daha uygundur.
+### TEST
+? scenario | Kahve almaya gidiyorsun. Atık piramidine göre en iyi seçenek? | Karton bardağı geri dönüşüme atmak ; *Kendi termosunu götürmek ; Plastik bardak istemek ; İki bardak kullanmak | Termos, atığın hiç oluşmamasını sağlar. Önleme her zaman ilk sıradadır.
+? tf | Cam defalarca geri dönüştürülebilir. | doğru | Cam, kalitesini büyük ölçüde koruyarak yeniden eritilebilir.
+? match | Atığı doğru yere eşleştir. | Bitmiş pil = Pil toplama kutusu ; Kızartma yağı = Atık yağ toplama ; Boş cam şişe = Cam kumbarası | Yanlış yere atılan atık hem geri kazanılamaz hem zarar verebilir.
+? choice | Döngüsel ekonominin temel düşüncesi? | Daha hızlı tüketmek ; *Malzemeyi olabildiğince uzun süre kullanımda tutmak ; Her şeyi yakmak ; Yalnızca kâğıt toplamak | Tasarım, onarım, paylaşım ve dönüşüm malzemeyi döngüde tutar.
+? tf | Atık yağı lavaboya dökmek zararsızdır. | yanlış | Yağ boruları tıkar, suyu kirletir ve arıtmayı zorlaştırır. Ayrı toplanmalıdır.
+
+# energy | Yenilenebilir Enerji ve Sürdürülebilirlik | Güneşten rüzgâra: Temiz enerjiyi ve verimliliği tanı.
+V Rüzgâr elektriğe nasıl dönüşür? | Bir türbinin içine bakış.
+## Güneş, rüzgâr, su: Enerjinin yeni yüzü
+> Her gün Dünya'ya ulaşan güneş enerjisi, insanlığın kullandığından kat kat fazla. Mesele onu yakalayıp doğru zamanda kullanmak.
+h Yenilenebilir ne demek?
+p Güneş, rüzgâr, su, jeotermal ve biyokütle doğal olarak yenilenen kaynaklardır. Kömür, petrol ve doğal gaz ise milyonlarca yılda oluşur; biz onları çok daha hızlı tüketiyoruz ve yakarken karbondioksit salıyoruz.
+= Dünyada elektrik üretimi, 2025 (%) | Yenilenebilir: 33,8 ; Kömür: 33,0
+! 2025'te yenilenebilir kaynaklar dünya elektrik üretiminde kömürü geçti ve payları ilk kez üçte biri aştı.
+h Nasıl çalışırlar?
+p Güneş panelindeki hücreler ışığı doğrudan elektriğe çevirir. Rüzgâr türbininde kanatlar bir jeneratörü döndürür. Barajda bu işi akan su yapar. Jeotermal santral ise yer altının ısısını kullanır; Aydın, Denizli ve Manisa çevresi bu kaynak bakımından zengindir.
+h Peki zorluklar?
+p Güneş gece parlamaz, rüzgâr her zaman esmez. Bu yüzden bataryalar, güçlü şebekeler ve farklı kaynakların birlikte kullanımı gerekir. Her santral gibi bunların da doğaya etkisi vardır; doğru yer seçimi bu etkiyi azaltır.
+~ Türkiye'de 2025'te elektriğin yaklaşık yüzde 22'si rüzgâr ve güneşten üretildi. Evdeki beş lambadan birinin onlarla yandığını düşün.
++ Yenilenebilir kaynaklar kendini yeniler ve üretim sırasında çok az salım yapar. Depolama ve iyi planlama, kesintili üretimi dengeler.
+@ Ember Global Electricity Review 2026; Ember Türkiye Electricity Review 2026
+? image | Hangisi yenilenebilir bir enerji kaynağıdır? | 🛢️ Petrol ; *☀️ Güneş ; 🔥 Doğal gaz ; ⛽ Benzin | Güneş doğal olarak yenilenir. Diğerleri fosil yakıttır ya da fosil yakıttan elde edilir.
+? tf | Güneş panelleri çalışırken karbondioksit salar. | yanlış | Elektrik üretirken salım yapmazlar. Üretim ve taşınmalarında ise sınırlı bir salım oluşur.
+## Enerji verimliliği: En temiz enerji
+> Harcanmayan enerjinin santrali, kablosu ve dumanı yoktur. Verimlilik, aynı işi daha az enerjiyle yapmaktır.
+h Tasarruf ile verimlilik
+p Boş odada ışığı kapatmak tasarruftur. Aynı aydınlığı daha az elektrikle veren LED ampul kullanmak ise verimliliktir. İkisi birlikte en iyi sonucu verir. LED ampuller, akkor ampullere göre yaklaşık yüzde 75 ve daha fazla az enerji kullanır.
+h Evde enerji nereye gider?
+p Birçok evde en büyük pay ısıtma ve soğutmanındır. Pencere kenarından sızan hava, açık bırakılan klima ya da yalıtımsız duvar bu payı büyütür. Bu nedenle yalıtım, çoğu zaman en etkili adımdır.
+* Kışın gündüz perdeleri aç, gece kapat. ; Yazın güneş alan pencereyi gölgele. ; Klimayı 24–26 °C civarında tut. ; Buzdolabının kapısını açık bırakma. ; Çamaşır ve bulaşık makinesini dolu çalıştır.
+! Enerji etiketindeki A sınıfı en verimli, G sınıfı en az verimli ürünü gösterir. Etiketteki yıllık tüketim değeri, ürünleri karşılaştırmanın en kolay yoludur.
+h Adil bir dönüşüm
+p Temiz enerjiye geçişten herkesin yararlanması gerekir. Enerjiye erişimi olmayanlara ulaşmak ve kömür bölgelerinde çalışanlara yeni iş olanakları sunmak, sürdürülebilirliğin toplumsal yanıdır.
+~ Bir akşam evde enerji dedektifi ol: Kapalı görünen ama ışığı yanan kaç cihaz var? Listeyi ailenle paylaş.
++ Verimlilik aynı işi daha az enerjiyle yapmaktır. Isıtma ve soğutmaya odaklan, etiketi oku, israfı kes.
+@ Uluslararası Enerji Ajansı; AB enerji etiketi; ABD Enerji Bakanlığı (LED)
+? choice | Hangisi enerji verimliliğine örnektir? | Karanlıkta oturmak ; *Akkor yerine LED ampul kullanmak ; Televizyonu hiç açmamak ; Evi ısıtmamak | Verimlilik, aynı hizmeti daha az enerjiyle almaktır.
+? scenario | Yazın klima çok elektrik harcıyor. İlk olarak ne yaparsın? | Sıcaklığı 18 °C yaparım ; Pencereyi açıp klimayı da çalıştırırım ; *Güneşi perdeyle keser, klimayı 24–26 °C'ye ayarlarım ; İkinci klimayı takarım | Gölgeleme ısının içeri girmesini önler. Ilımlı ayar ise tüketimi azaltır.
+### TEST
+? match | Santrali enerji kaynağıyla eşleştir. | Türbin kanatları = Rüzgâr ; Baraj = Akan su ; Panel = Güneş ışığı ; Yer altı buharı = Jeotermal | Her teknoloji farklı bir doğal kaynağı elektriğe çevirir.
+? tf | 2025'te yenilenebilir kaynaklar dünya elektriğinin üçte birinden fazlasını üretti. | doğru | Ember verilerine göre payları yüzde 33,8 oldu.
+? choice | Güneş ve rüzgârın değişken üretimini dengelemeye hangisi yardım eder? | Daha çok kömür ; *Bataryalar ve güçlü şebeke ; Geceleri elektriği kesmek ; Panelleri kapatmak | Depolama ve şebeke, üretimle tüketimi buluşturur.
+? choice | Enerji etiketinde en verimli sınıf hangisidir? | G ; D ; *A ; Z | Ölçek A'dan G'ye gider ve A en verimlisidir.
+? tf | Birçok evde enerjinin en büyük bölümü telefon şarjına gider. | yanlış | En büyük pay çoğunlukla ısıtma ve soğutmanındır.
+
+# water | Su Kaynaklarının Korunması | Mavi gezegende tatlı su neden kıymetli? Suyun yolculuğunu izle.
+V Bir damlanın yolculuğu | Buluttan musluğa su döngüsü.
+## Mavi gezegenin kıt hazinesi
+> Dünya'ya uzaydan bakınca her yer su gibi görünür. Ama içebildiğimiz kısmı şaşırtıcı derecede küçüktür.
+h Ne kadar tatlı su var?
+p Dünyadaki suyun büyük çoğunluğu tuzludur. Tatlı suyun çoğu da buzullarda ya da derin yer altındadır. Kullanılabilir ve erişilebilir tatlı su, toplamın yaklaşık yüzde 0,5'i kadardır.
+! 2024'te 2,2 milyar insan güvenli biçimde yönetilen içme suyundan yoksundu.
+h Suyu en çok kim kullanıyor?
+p Dünyada çekilen tatlı suyun yaklaşık yüzde 70'i tarımda kullanılır. Türkiye'de bu pay daha da yüksektir: kullanılan suyun yaklaşık dörtte üçü tarıma gider. Damla sulama, suyu doğrudan köke vererek kaybı azaltır.
+= Türkiye'de kişi başına yıllık kullanılabilir su (m³) | 2000: 1652 ; 2009: 1544 ; 2020: 1346 ; 2024: 1308
+h Türkiye su zengini mi?
+p Hayır. Kişi başına yılda 1.000–1.700 metreküp su düşen ülkeler genellikle su stresi yaşayan ülkeler arasında sayılır. Türkiye yaklaşık 1.300 metreküple bu aralıktadır. Nüfus artışı ve kuraklık baskıyı artırır.
+~ Bir günde kullandığın suyu düşün: içme, duş, sifon, çamaşır. Şimdi buna yediğin ekmeğin ve giydiğin kotun suyunu ekle.
++ Kullanılabilir tatlı su çok azdır. En büyük kullanıcı tarımdır. Türkiye su stresi yaşayan ülkeler arasındadır.
+@ BM Sürdürülebilir Kalkınma Hedefleri Raporu; FAO; DSİ verileri
+? choice | Dünyadaki suyun yaklaşık ne kadarı kullanılabilir tatlı sudur? | Yüzde 50 ; Yüzde 25 ; Yüzde 10 ; *Yüzde 0,5 | Suyun çoğu tuzludur. Tatlı suyun büyük bölümü de buzullarda ve derin yer altındadır.
+? tf | Türkiye su zengini bir ülkedir. | yanlış | Kişi başına yaklaşık 1.300 m³ ile su stresi yaşayan ülkeler arasındadır.
+## Her damlayı korumak
+> Suyu korumanın iki yolu var: daha az kullanmak ve kirletmemek. İkisi de mutfakta ve banyoda başlar.
+h Evde su nerede harcanır?
+p Banyo ve tuvalet, evdeki su kullanımının önemli bir bölümünü oluşturur. Duşu kısaltmak, sızdıran sifonu onarmak ve musluğu diş fırçalarken kapatmak kolay adımlardır. Damlayan bir musluk, bir yılda binlerce litre suyu boşa akıtabilir.
+* Duşu kısa tut. ; Çamaşır ve bulaşık makinesini dolu çalıştır. ; Sebzeyi akan suda değil, kapta yıka. ; Bitkileri sabah ya da akşam serinliğinde sula.
+h Kirletmemek de tasarruftur
+p Kirlenen suyu temizlemek enerji ve para ister. İlaç, boya, yağ ve ıslak mendil lavaboya ya da tuvalete atılmaz. Islak mendillerin çoğu plastik lif içerir ve kanalizasyonu tıkar.
+! Dünyada evsel atık suyun yalnızca yarıdan biraz fazlası güvenli biçimde arıtılıyor. Suya karışan her madde, bir sonraki kullanıcının sorunu olur.
+h Yağmuru ve gri suyu değerlendirmek
+p Çatıdan toplanan yağmur suyu bahçe sulamasında kullanılabilir. Sebze yıkanan su saksılara dökülebilir. Yeni binalarda duş ve lavabo suyunu arıtıp sifonda kullanan gri su sistemleri de yaygınlaşıyor.
+~ Duşun ısınmasını beklerken akan suyu bir kovada topla. Bitkileri sulamak ya da yerleri silmek için hazır suyun var.
++ Az kullan, kirletme, yeniden değerlendir. Sızıntıları hemen onar; küçük damlalar yıl boyunca büyür.
+@ UN-Water; Birleşmiş Milletler SKH 6 göstergeleri
+? scenario | Evde bir musluk damlıyor. En doğru davranış? | Altına bardak koyup unutmak ; *Bir yetişkine söyleyip contayı değiştirtmek ; Daha çok sıkıp bırakmak ; Önemsememek | Küçük sızıntılar yılda binlerce litreye ulaşabilir. Kalıcı çözüm onarımdır.
+? image | Hangisi tuvalete atılabilir? | *🧻 Tuvalet kâğıdı ; 🧴 Islak mendil ; 💊 İlaç ; 🛢️ Yağ | Islak mendil boruları tıkar, ilaç ve yağ suyu kirletir. Tuvalet kâğıdı ise suda dağılacak biçimde üretilir.
+### TEST
+? choice | Dünyada tatlı suyu en çok hangi sektör kullanır? | Evler ; Sanayi ; *Tarım ; Turizm | Çekilen tatlı suyun yaklaşık yüzde 70'i tarımda kullanılır.
+? match | Yöntemi yararıyla eşleştir. | Damla sulama = Suyu doğrudan köke verir ; Yağmur hasadı = Bahçe için su biriktirir ; Gri su sistemi = Duş suyunu sifonda kullanır | Her yöntem temiz içme suyuna olan baskıyı azaltır.
+? tf | Islak mendiller tuvalet kâğıdı gibi suda kolayca dağılır. | yanlış | Çoğu plastik lif içerir ve kanalizasyonu tıkar.
+? scenario | Yazın bahçeyi sulayacaksın. En iyi zaman? | Öğle sıcağında ; *Sabah erken ya da akşam serinliğinde ; Yağmur yağarken ; Fark etmez | Serin saatlerde daha az su buharlaşır, köke daha çok su ulaşır.
+? tf | Dişlerini fırçalarken musluğu kapatmak su tasarrufu sağlar. | doğru | Açık musluktan dakikada birkaç litre su akar.
+
+# cities | Sürdürülebilir Şehirler ve Geleceğin Çevresi | Daha serin, yeşil ve yaşanabilir şehirler nasıl kurulur?
+V Geleceğin mahallesi | Yürünebilir, yeşil ve dayanıklı bir mahalle.
+## Şehirler neden kilit rolde?
+> Dünyanın geleceği büyük ölçüde sokaklarda, otobüslerde ve binalarda belirleniyor. Çünkü insanların çoğu kentlerde ve kasabalarda yaşıyor.
+h Sorunun da çözümün de merkezi
+p Birleşmiş Milletler'e göre 2025'te dünya nüfusunun yüzde 45'i şehirlerde yaşıyor; 1950'de bu oran yüzde 20'ydi. Kentsel alanlar küresel karbondioksit salımının yaklaşık yüzde 70'inden sorumlu tutuluyor. Ulaşım ve binalar en büyük kaynaklar arasında.
+= Dünya nüfusunda şehirlerin payı (%) | 1950: 20 ; 2025: 45
+h Isı adası
+p Asfalt ve beton gün boyu ısıyı depolar, gece yavaşça geri verir. Ağaç azsa ve bina çoksa şehir, çevresindeki kırsaldan birkaç derece daha sıcak olabilir. Buna kentsel ısı adası denir. Ağaçlar gölge ve buharlaşmayla mahalleyi serinletir.
+! Aşırı sıcakta en çok yaşlılar, bebekler, hastalar ve dışarıda çalışanlar etkilenir. Sıcak dalgasında bol su iç, öğle saatlerinde gölgede kal ve yalnız yaşayan komşunu ara.
+h İnsana göre şehir
+p Güvenli kaldırım, bisiklet yolu ve düzenli toplu taşıma, otomobile olan ihtiyacı azaltır. Dolu bir otobüs onlarca otomobilin yerini alabilir. Böylece hem hava temizlenir hem sokakta çocuklara ve ağaçlara yer açılır.
+~ Evinden çıkıp 15 dakika yürüsen hangi ihtiyaçlarını karşılayabilirsin? Market, okul, park? Bu soru şehir plancılarının da sorusu.
++ Şehirler salımın büyük bölümünün kaynağıdır; bu yüzden çözümün de merkezindedir. Ağaç, toplu taşıma ve yürünebilir sokaklar üç güçlü araçtır.
+@ UN DESA World Urbanization Prospects 2025; UNEP (SKH 11)
+? choice | Kentsel ısı adası nedir? | Sıcak bir tatil adası ; *Şehrin çevresinden daha sıcak olması ; Klima satan mağaza ; Volkanik bölge | Beton ve asfalt ısıyı depolar. Yeşil alan azaldıkça fark artar.
+? scenario | Mahallende sıcağı azaltmak için hangisini önerirsin? | Parkı otoparka çevirmek ; *Sokağa ağaç dikip gölge alanlar oluşturmak ; Daha çok asfalt dökmek ; Ağaçları budayıp küçültmek | Ağaçlar gölge sağlar ve buharlaşmayla havayı serinletir.
+## Geleceği birlikte tasarlamak
+> Gelecek, başımıza gelecek bir şey değil; birlikte kurduğumuz bir yer. Peki o yerde ne olsun istiyoruz?
+h Dayanıklı şehir
+p İklim değişse de yaşamı sürdürebilen şehirlere dayanıklı denir. Yağmur suyunu emen geçirgen zeminler, dere kenarında bırakılan boş alanlar ve erken uyarı sistemleri sel riskini azaltır. Doğayla birlikte çalışan bu yaklaşımlara doğa temelli çözümler denir.
+h Yeşil dönüşümün meslekleri
+p Güneş paneli teknisyeni, şehir plancısı, ekolog, onarım ustası, veri analisti… Çevre yalnızca biyologların alanı değil. Yazılım, tasarım, hukuk ve iletişim bilenler de bu dönüşümün parçası.
+! Birleşmiş Milletler'in 17 Sürdürülebilir Kalkınma Amacı'ndan 11'incisi, şehirleri kapsayıcı, güvenli, dayanıklı ve sürdürülebilir kılmayı hedefler. Hedef yılı 2030'dur.
+h Öğrendiklerini birleştir
+p On modül boyunca sorunları tanıdın, etkini ölçtün, alışkanlık kurmayı ve sesini duyurmayı öğrendin. Şimdi bir proje seç: okul bahçesine ağaç, sınıfa ayrıştırma kutusu ya da mahalleye temizlik ekibi. Küçük başla, ölç, paylaş, büyüt.
+* Sorunu seç ve ölç. ; Ekip kur. ; Küçük bir deneme yap. ; Sonucu paylaş ve geliştir.
+~ 2050'de yaşadığın sokağı çiz. Nerede ağaç var, insanlar nasıl ulaşıyor, çöp nereye gidiyor? Çizimindeki tek bir şeyi bu yıl başlatabilir misin?
++ Dayanıklı şehir doğayla birlikte çalışır. Çevre her mesleğin konusudur. Öğrendiklerini küçük bir projeye dönüştür.
+@ UN-Habitat World Cities Report 2024; BM Sürdürülebilir Kalkınma Amaçları
+? match | Çözümü karşılaştığı sorunla eşleştir. | Geçirgen zemin = Sel ; Sokak ağaçları = Aşırı sıcak ; Toplu taşıma = Hava kirliliği | Doğa temelli ve toplumsal çözümler birden çok soruna aynı anda iyi gelir.
+? tf | Çevre alanında yalnızca biyologlar çalışabilir. | yanlış | Yazılımcıdan hukukçuya, ustadan tasarımcıya birçok meslek bu dönüşümde yer alır.
+### TEST
+? choice | Kentsel alanlar küresel karbondioksit salımının yaklaşık ne kadarından sorumlu tutuluyor? | Yüzde 5 ; Yüzde 20 ; Yüzde 40 ; *Yüzde 70 | Ulaşım ve binalar bu payın en büyük kaynakları arasındadır.
+? tf | Asfalt ve beton, şehirlerin geceleri serinlemesini hızlandırır. | yanlış | Gün boyu depoladıkları ısıyı gece geri verir, serinlemeyi yavaşlatırlar.
+? image | Aynı sayıda yolcuyu en az alan ve yakıtla hangisi taşır? | 🚗 Otomobil ; *🚌 Dolu otobüs ; 🏎️ Spor araba ; 🚕 Taksi | Dolu bir otobüs onlarca otomobilin yerini alabilir.
+? choice | Doğa temelli çözüme örnek hangisidir? | Daha yüksek beton duvar ; *Yağmuru emen yeşil alan ; Daha güçlü klima ; Geniş otopark | Yeşil alanlar suyu emer, serinletir ve canlılara yaşam alanı sağlar.
+? scenario | Okulunda bir çevre projesi başlatacaksın. İlk adım? | Büyük bir bütçe beklemek ; Hemen her sınıfı değiştirmek ; *Bir sorunu seçip ölçmek ve küçük ekip kurmak ; Yalnızca afiş asmak | Ölçülen ve küçük başlayan projeler daha kolay gelişir ve başkalarını ikna eder.

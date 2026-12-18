@@ -1,0 +1,7 @@
+import {createEducation} from './handler.mjs';
+const env=k=>Deno.env.get(k);
+Deno.serve(createEducation({
+  SUPABASE_URL:env('SUPABASE_URL'),SUPABASE_SERVICE_ROLE_KEY:env('SUPABASE_SERVICE_ROLE_KEY'),
+  GOOGLE_CLIENT_ID:env('GOOGLE_CLIENT_ID'),GOOGLE_CLIENT_SECRET:env('GOOGLE_CLIENT_SECRET'),
+  GOOGLE_REFRESH_TOKEN:env('GOOGLE_REFRESH_TOKEN'),GOOGLE_FOLDER_ID:env('GOOGLE_FOLDER_ID')
+}));

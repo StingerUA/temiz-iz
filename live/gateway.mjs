@@ -173,14 +173,17 @@ export function createGateway(config,http=fetch) {
     const suffix=path.slice('/api/app'.length);
     if(!/^\/[a-z0-9/-]+$/i.test(suffix))return json({error:'not_found'},404);
     const insights=/^\/(?:insights|ranking-(?:week|month)-(?:world|tr)|ranking-visibility|ai-claim)$/.test(suffix);
-    const destination=new URL(`${base}/functions/v1/${insights?'eco-insights':'eco-api'}${suffix}`);
+    const education=/^\/edu(?:\/|$)/.test(suffix);
+    const destination=new URL(`${base}/functions/v1/${education?'eco-edu':insights?'eco-insights':'eco-api'}${suffix}`);
     if(suffix.startsWith('/photo/') && target.searchParams.has('kind')) destination.searchParams.set('kind',target.searchParams.get('kind'));
     const headers=new Headers({apikey:key,Authorization:`Bearer ${token}`});
     const type=req.headers.get('Content-Type');if(type)headers.set('Content-Type',type);
+    // iOS plays lesson videos only when byte ranges are supported.
+    const media=suffix.startsWith('/edu/media/'),range=req.headers.get('Range');if(media&&range)headers.set('Range',range);
     const result=await http(destination,{method:req.method,headers,body:req.method==='POST'?req.body:undefined,redirect:'manual',signal:AbortSignal.timeout(60000)});
     if(result.status>=300&&result.status<400)return json({error:'upstream_redirect'},502);
-    const out=new Headers();for(const name of ['Content-Type','Content-Security-Policy','X-Content-Type-Options']){const v=result.headers.get(name);if(v)out.set(name,v);}
-    out.set('Cache-Control','private, no-store');return new Response(result.body,{status:result.status,headers:out});
+    const out=new Headers();for(const name of ['Content-Type','Content-Security-Policy','X-Content-Type-Options',...(media?['Content-Range','Accept-Ranges','Content-Length']:[])]){const v=result.headers.get(name);if(v)out.set(name,v);}
+    out.set('Cache-Control',media&&result.ok?'private, max-age=3600':'private, no-store');return new Response(result.body,{status:result.status,headers:out});
    }
    return null;
   } catch {return json({error:'service_unavailable'},503);}

@@ -60,3 +60,13 @@ The public Worker may enable the assistant and share artwork by setting `TEMIZ_A
 ## Production Worker releases
 
 `wrangler.temiz.jsonc` targets only `temiz-iz-app`; it keeps the pre-existing Worker compatibility date and workers.dev URL, turns off unrequested preview URLs, and binds `TEMIZ_AI_HELPER` to the private `temiz-iz-ai-helper` Worker. `TEMIZ_AI_ENABLED` is a non-secret feature flag. The Cloudflare Builds environment supplies `TEMIZ_PUBLIC_PILOT=true` and the existing Supabase *publishable* key (stored as a masked build variable); no Supabase service-role secret belongs in Git, the browser, or the public Worker. Deployments run from `main` after GitHub CI validates the bundle with a Wrangler dry run. Confirm Cloudflare deployment success, the live `TEMIZ_AI_HELPER` binding, guest navigation, and the authenticated AI flow before inviting production users. Do not confuse the separate public demo and Sites builds with this Worker.
+
+## Education centre (Eğitim)
+
+Ten Turkish modules with articles, activities, module tests, video slots, streaks, badges and an administration screen (Yönetim → Eğitim Yönetimi). Learner screens are in `live/education/`, the API in `supabase/functions/eco-edu/`, the rules (locks, grading, one-time points, server-clock time) in `supabase/migrations/20261218010000_education_center.sql`.
+
+- Starter content is written in `education/*.txt`; `node education/build.mjs` regenerates the SQL seed and the signed-out preview. After the first release edit content in the administration screen; the seed never overwrites edited rows.
+- Points: 20 per article, 10 per video, 20 per module, recorded in `eco_ledger` as `education`. Each source pays once per person. They always go to the personal balance and do not count in the cleanup leaderboard.
+- Videos stay drafts until an administrator adds a YouTube link or a file (up to 50 MB, stored in the private Drive folder).
+- Backend release, in this order: both `20261218*` migrations, then the `eco-edu` Edge Function (JWT verification on; it reuses the existing project secrets). Until then signed-in users see the lessons with a notice that progress is not saved.
+- Tests: `tests/education.test.mjs`, `tests/education-voucher.test.mjs` (every migration, lesson to redeemed voucher) and `tests/education-ui-smoke.cjs`.

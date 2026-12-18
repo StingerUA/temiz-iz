@@ -66,7 +66,7 @@ async function run(browser,width){
  await page.locator('.mobile-menu-toggle').click();
  await page.locator('#temiz-mobile-menu').waitFor();
  assert.equal(await page.locator('#temiz-mobile-menu .mobile-menu-profile').count(),1);
- assert.deepEqual((await page.locator('#temiz-mobile-menu .mobile-menu-link').allInnerTexts()).slice(0,4),['Harita','Gruplar','İncele','İşletmeler']);
+ assert.deepEqual((await page.locator('#temiz-mobile-menu .mobile-menu-link').allInnerTexts()).slice(0,5),['Eğitim','Harita','Gruplar','İncele','İşletmeler']);
  assert.equal(await page.locator('#temiz-mobile-menu').getByRole('button',{name:'Market',exact:true}).count(),0,'Cleaning Market should not be repeated in menu');
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('#temiz-mobile-menu').count(),0,'Escape should close drawer');

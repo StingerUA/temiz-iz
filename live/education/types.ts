@@ -1,0 +1,14 @@
+export type Lang='tr'|'ru'|'en';
+export type Request=(path:string,options?:RequestInit)=>Promise<Record<string,unknown>>;
+export type Kind='choice'|'tf'|'match'|'image'|'scenario';
+export type Block={t:'h'|'p'|'info'|'example'|'summary'|'source';x:string}|{t:'list';items:string[]}|{t:'chart';x:string;items:[string,number][]}|{t:'img';media:string;x:string};
+export type LessonInfo={id:string;kind:'article'|'video';title:string;intro:string;cover_id:string|null;points:number;done:boolean};
+export type Module={id:string;title:string;summary:string;icon:string;cover_id:string|null;points:number;state:'done'|'open'|'locked';percent:number;earned:number;questions:number;lessons:LessonInfo[]};
+export type Stats={modules_done:number;modules_total:number;articles:number;videos:number;tests:number;points:number;seconds:number;percent:number;streak:{current:number;best:number};goal:number;today:number;week:{day:string;lessons:number}[]};
+export type Question={id:string;kind:Kind;prompt:string;media_id:string|null;solved:boolean;options?:{text:string;icon?:string}[];left?:string[]|null;right?:string[]|null};
+export type Lesson=LessonInfo&{module_id:string;blocks:Block[];video_url:string|null;video_id:string|null;questions:Question[]};
+export type Answer=number|boolean|string[];
+export type Graded={correct:boolean;solution:Answer;explanation:string};
+export const media=(id:string)=>'/api/app/edu/media/'+id;
+export const youtubeId=(url:string|null)=>url?.match(/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/)?.[1]??null;
+export const send=(request:Request,path:string,body:unknown)=>request('/edu'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

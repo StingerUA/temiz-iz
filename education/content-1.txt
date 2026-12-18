@@ -1,0 +1,190 @@
+# awareness | Çevresel Sorunlara İlişkin Farkındalık | Çevremizde neler değişiyor? Temel sorunları tanı, izlerini kendi sokağında fark et.
+V Gezegenimizin durumu | Başlıca çevre sorunlarına kısa bir bakış.
+## İklim değişikliği: Isınan bir gezegen
+> Hava durumu her gün değişir; iklim ise onlarca yılın ortalamasıdır. Bugün değişen yalnızca hava değil, iklimin kendisi.
+h Hava durumu ile iklim aynı şey değil
+p Bir günün soğuk geçmesi iklimin ısınmadığı anlamına gelmez. Hava durumu bugün yanına şemsiye alıp almayacağını söyler; iklim ise bir bölgede genellikle nasıl giyinildiğini anlatır. Bilim insanları iklimi değerlendirirken tek bir güne değil, genellikle en az otuz yıllık ölçümlere bakar.
+h Isınmanın nedeni
+p Güneşten gelen enerji Dünya'yı ısıtır, Dünya da bu ısının bir bölümünü uzaya geri verir. Karbondioksit ve metan gibi sera gazları bu ısının bir kısmını tutar. Bu doğal etki olmasaydı gezegenimiz yaşam için fazla soğuk olurdu. Sorun, kömür, petrol ve gaz yaktıkça ve ormanları yok ettikçe bu gazları hızla artırmamız.
+= Havadaki karbondioksit (milyonda parçacık) | 2004: 377,5 ; 2025: 426,8
+! 2016–2025 döneminin ortalama sıcaklığı, 1850–1900 ortalamasından yaklaşık 1,26 °C daha yüksekti. Bu artışın neredeyse tamamı insan kaynaklıdır.
+h Küçük görünen artışın büyük sonuçları
+p Bir iki derece az görünebilir. Ancak bu bir ortalamadır: bazı günler ve bazı bölgeler çok daha fazla ısınır. Sonuçta sıcak hava dalgaları sıklaşır, kuraklık ve şiddetli yağış riski artar, buzullar eridikçe ve okyanus suyu ısınıp genleştikçe deniz seviyesi yükselir.
+~ Yaz gecelerinde odanın eskisine göre daha zor serinlediğini fark ettin mi? Sıcak geceler, ısınmanın şehirlerde en çok hissedilen izlerinden biridir.
++ İklim, uzun dönemli ortalamadır. Sera gazları arttıkça ısı daha fazla tutulur. Isınmanın nedeni biziz; bu, çözümün de bizde olduğu anlamına gelir.
+@ WMO Sera Gazı Bülteni (2026); Küresel İklim Değişikliği Göstergeleri 2025 (Forster ve ark.); IPCC AR6
+? tf | Çok soğuk geçen tek bir kış günü, iklimin ısınmadığını kanıtlar. | yanlış | İklim, uzun yılların ortalamasıdır. Tek bir gün yalnızca hava durumunu gösterir.
+? choice | Sera gazları Dünya'yı nasıl ısıtır? | *Isının bir bölümünü atmosferde tutarak ; Güneş'i büyüterek ; Rüzgârı durdurarak ; Geceleri kısaltarak | Sera gazları Dünya'nın yaydığı ısının bir kısmını tutar. Miktarları arttıkça tutulan ısı da artar.
+## Kirlilik: Gözümüzün önündeki ve görünmeyen izler
+> Yere atılan bir şişeyi görürüz. Ama egzoz dumanındaki ince parçacıkları ya da sudaki mikroplastikleri görmeyiz. Kirliliğin iki yüzünü de tanıyalım.
+h Plastik: Kısa kullanım, uzun ömür
+p Plastik hafif, ucuz ve dayanıklıdır. Onu sorun hâline getiren de bu dayanıklılıktır: birkaç dakika kullandığımız bir ambalaj doğada çok uzun süre kalabilir. Güneş ve dalgalarla parçalanan plastik yok olmaz; beş milimetreden küçük parçalara, yani mikroplastiklere dönüşür.
+= Dünyada plastik atıkların sonu, 2019 (%) | Düzenli depolama: 50 ; Kontrolsüz atık: 22 ; Yakma: 19 ; Geri dönüşüm: 9
+h Soluduğumuz hava
+p Trafik, ısınma ve sanayi havaya ince parçacıklar bırakır. PM2.5 denen parçacıklar saç telinden onlarca kat incedir ve akciğerlerin derinlerine ulaşabilir. Dünya Sağlık Örgütü'ne göre dünya nüfusunun neredeyse tamamı, sağlık için önerilen sınırların aşıldığı yerlerde yaşıyor.
+! Geri dönüşüm önemlidir ama tek başına yetmez. Dünyada plastik atıkların yalnızca yüzde 9'u gerçekten geri dönüştürülüyor. En etkili adım, gereksiz plastiği hiç kullanmamaktır.
+h Su ve toprak da etkilenir
+p Yağmur, sokaktaki çöpü mazgallara, oradan derelere ve denize taşır. Toprağa sızan yağ, pil ya da kimyasallar ise yer altı suyuna karışabilir. Bu yüzden bir bölgede başlayan kirlilik çoğu zaman orada kalmaz.
+~ Okul yolunda iki dakika dur ve yere bak: Kaç izmarit, kaç ambalaj görüyorsun? YULA haritasına işaretlediğin her nokta, görünmeyeni görünür kılar.
++ Kirlilik havada, suda ve toprakta birbirine bağlıdır. Plastik yok olmaz, küçülür. En iyi atık, hiç oluşmayan atıktır.
+@ OECD Global Plastics Outlook (2022); Dünya Sağlık Örgütü hava kalitesi verileri
+? image | Hangisi doğada en uzun süre kalır? | 🍌 Muz kabuğu ; 🍂 Kuru yaprak ; *🧴 Plastik şişe ; 📰 Gazete kâğıdı | Muz kabuğu, yaprak ve kâğıt mikroorganizmalarca ayrıştırılır. Plastik ise uzun yıllar boyunca küçük parçalara ayrılarak kalır.
+? match | Kirlilik türünü kaynağıyla eşleştir. | Hava kirliliği = Egzoz dumanı ; Su kirliliği = Arıtılmamış atık su ; Toprak kirliliği = Doğaya atılan pil | Her kirlilik türünün farklı kaynakları vardır ve çoğu zaman birinden diğerine geçer.
+### TEST
+? choice | Mikroplastik nedir? | *5 milimetreden küçük plastik parçası ; Geri dönüştürülmüş plastik ; Bitkiden yapılan poşet ; Plastiği yiyen bir bakteri | Mikroplastikler, 5 milimetreden küçük plastik parçalarıdır. Büyük plastikler parçalandıkça da oluşurlar.
+? tf | Dünyadaki plastik atıkların yarısından fazlası geri dönüştürülüyor. | yanlış | 2019 verilerine göre geri dönüşen oran yalnızca yüzde 9.
+? choice | Hangisi iklimi tanımlar? | Yarınki yağmur tahmini ; *Uzun yılların hava ortalaması ; Bu sabahki sis ; Öğlen sıcaklığı | İklim için genellikle en az 30 yıllık ortalamalara bakılır.
+? scenario | Arkadaşın "Yere attığım izmaritin denizle ne ilgisi var?" diyor. En doğru yanıt hangisi? | Deniz uzaksa hiçbir ilgisi yok ; İzmarit suda hemen erir ; *Yağmur onu mazgala, oradan derelere ve denize taşıyabilir ; İzmarit yalnızca toprağa zarar verir | Sokak atıkları yağmur suyuyla su yollarına taşınır. İzmarit filtreleri de plastik içerir.
+? tf | Sera etkisi tamamen insan yapımıdır; doğada bulunmaz. | yanlış | Doğal sera etkisi yaşam için gereklidir. Sorun, insan etkinliklerinin bu etkiyi güçlendirmesidir.
+
+# impact | Çevresel Etkileri Anlama ve Bilgi | Ayak izi, yaşam döngüsü ve neden-sonuç ilişkileri: Seçimlerimizin ardındaki hikâyeyi öğren.
+V Bir tişörtün yolculuğu | Bir ürünün tarladan dolabına uzanan etkisi.
+## Ayak izimiz: Görünmeyen tüketim
+> Kumda yürürken iz bırakırsın. Yediğin, giydiğin ve kullandığın her şey de gezegende bir iz bırakır.
+h Karbon ayak izi nedir?
+p Karbon ayak izi, bir etkinliğin, ürünün ya da kişinin yol açtığı sera gazı salımının toplamıdır. Araba kullanmak doğrudan salıma örnektir. Bir gömleğin üretilip taşınması ise senin görmediğin, dolaylı bir salımdır. İkisi de hesaba katılır.
+h Su ayak izi ve sanal su
+p Musluktan akan su, kullandığımız suyun küçük bir bölümüdür. Yiyeceklerin ve giysilerin üretiminde harcanan suya sanal su denir. Örneğin pamuk tarlada, kumaş boyahanede su ister. Bir tişörtün üretimi binlerce litre su gerektirebilir.
+! Bir ürünü uzun süre kullanmak, ayak izini yıllara böler. Dolabındaki tişörtü iki kat uzun giymek, çoğu zaman yeni bir "çevreci" tişört almaktan daha iyidir.
+h En büyük kalemler
+p Kişisel ayak izinde genellikle üç alan öne çıkar: ulaşım, evde kullanılan enerji ve beslenme. Bu yüzden ışığı kapatmak güzel bir alışkanlıktır; ama kısa mesafeleri yürümek, evi iyi yalıtmak ve yiyeceği çöpe atmamak çoğu zaman çok daha fazla fark yaratır.
+~ Dün neler yaptığını düşün: Nasıl yolculuk ettin, ne yedin, tabağında ne kaldı? Bu üç yanıt, günlük ayak izinin büyük bölümünü anlatır.
++ Ayak izi yalnızca gördüğümüz tüketimi değil, üretim ve taşımayı da kapsar. En büyük etkiyi ulaşım, enerji ve beslenme seçimlerinde yaratırsın.
+@ IPCC AR6 WGIII; Water Footprint Network; UNEP
+? choice | "Sanal su" neyi anlatır? | Bilgisayar oyunundaki suyu ; *Ürünlerin üretiminde harcanan suyu ; Yağmur suyunu ; Arıtılmış deniz suyunu | Sanal su, bir ürünün üretim zincirinde harcanan ve bizim doğrudan görmediğimiz sudur.
+? scenario | Tişörtünün düğmesi koptu. Ayak izi en küçük seçenek hangisi? | Yenisini sipariş etmek ; Çöpe atmak ; *Düğmeyi dikip giymeye devam etmek ; Organik pamuktan yenisini almak | Elindeki ürünü onarıp daha uzun kullanmak, yeni üretimin su ve enerji harcamasını önler.
+## Beşikten mezara: Ürünlerin yaşam döngüsü
+> Bir ürünün hikâyesi markette başlamaz, çöp kutusunda da bitmez. Bütün yolu görünce doğru karar vermek kolaylaşır.
+h Beş durak
+p Çoğu ürün beş aşamadan geçer: ham maddenin çıkarılması, üretim, taşıma, kullanım ve kullanım sonu. Yaşam döngüsü değerlendirmesi, bu aşamaların her birinde harcanan enerji ve suyu, oluşan atık ve salımı hesaplayan bilimsel bir yöntemdir.
+h Etki her üründe başka yerde
+p Bir akıllı telefonun etkisinin büyük bölümü üretimde oluşur. Bu yüzden telefonu birkaç yıl daha kullanmak çok değerlidir. Eski ve verimsiz bir buzdolabında ise etkinin büyüğü, yıllarca çektiği elektriktedir. Kısacası "en iyi seçenek" ürüne göre değişir.
+! Bez çanta, ancak çok kez kullanıldığında avantajlıdır. Dolapta biriken on bez çanta çevreci değildir; her gün kullanılan bir tanesi öyledir.
+h Yeşil badanaya dikkat
+p Bazı ürünler, kanıt göstermeden "doğa dostu" olduğunu söyler. Buna yeşil badana (greenwashing) denir. Kendine üç soru sor: İddia açık mı? Bağımsız bir belge var mı? Ürünün yalnızca küçük bir özelliği mi öne çıkarılıyor?
+~ Evdeki bir ambalajı eline al. Üzerinde yaprak resmi ya da "eko" sözcüğü var mı? Altında bunu açıklayan somut bir bilgi bulabiliyor musun?
++ Ürünleri tüm yaşam döngüsüyle değerlendir. Uzun kullan, iddiaları sorgula, kanıt iste.
+@ ISO 14040 yaşam döngüsü yaklaşımı; UNEP Life Cycle Initiative
+? match | Yaşam döngüsü aşamasını örneğiyle eşleştir. | Ham madde = Pamuğun yetiştirilmesi ; Üretim = Kumaşın dikilmesi ; Kullanım = Tişörtün yıkanması ; Kullanım sonu = Geri dönüşüm | Bir tişörtün etkisi tarladan başlar, geri dönüşüme ya da çöpe kadar sürer.
+? tf | Üzerinde yaprak resmi olan her ürün çevre dostudur. | yanlış | Görseller kanıt değildir. Açık bilgi ve bağımsız belge aramak gerekir.
+### TEST
+? choice | Kişisel karbon ayak izinde genellikle en büyük payı hangileri alır? | Kalem, silgi, defter ; *Ulaşım, ev enerjisi, beslenme ; Telefon mesajları ; Yalnızca poşetler | Bu üç alan çoğu kişinin ayak izinde öne çıkar. En büyük kazanç da buradadır.
+? tf | Bir ürünü daha uzun süre kullanmak, yıllık çevresel etkisini azaltır. | doğru | Üretimdeki etki, kullanım yıllarına bölünür.
+? choice | Yeşil badana nedir? | Duvarı yeşile boyamak ; Ağaç dikme kampanyası ; *Kanıtsız çevrecilik iddiasıyla yanıltmak ; Geri dönüşüm işareti | Yeşil badana, bir ürün ya da kurumu olduğundan daha çevreci göstermektir.
+? scenario | Telefonun çalışıyor ama yeni model çıktı. Çevresel açıdan en iyi seçenek? | Yenisini alıp eskisini çekmeceye koymak ; *Mevcut telefonu kullanmaya devam etmek ; İkisini birden kullanmak ; Eskisini çöpe atmak | Telefonun etkisinin büyük bölümü üretimindedir. Uzun kullanım en etkili adımdır.
+? tf | Musluktan akan su, toplam su kullanımımızın tamamıdır. | yanlış | Yiyecek ve giysilerin üretiminde harcanan sanal su çok daha büyüktür.
+
+# responsibility | Çevresel Sorumluluk ve Korumaya Yönelik Tutum | Çevreyi korumak kimin işi? Değerlerini, sorumluluğunu ve etki gücünü keşfet.
+V Sorumluluk kimde? | Bireyin, kurumların ve devletin rolü.
+## Ortak varlıklar, ortak sorumluluk
+> Hava, deniz ve park kimsenin özel malı değildir. Peki herkesin olan bir şeyi kim korur?
+h Ortak malların zorluğu
+p Herkesin kullandığı bir merayı düşün. Her çoban bir hayvan daha getirirse kısa vadede kazanır, ama sonunda mera tükenir. Ortak kaynaklarda kişisel kazanç ile toplumsal zarar çatışabilir. Temiz hava, balık stokları ve iklim de böyledir.
+p İyi haber şu: Tükenme kaçınılmaz değildir. Nobel ödüllü siyaset bilimci Elinor Ostrom, birçok topluluğun açık kurallar koyup birbirini izleyerek ortak kaynaklarını nesiller boyu koruduğunu gösterdi.
+h Seyirci kalma etkisi
+p Kalabalıkta herkes "Nasılsa biri ilgilenir" diye düşünebilir. Psikolojide buna seyirci etkisi denir. Bu döngüyü kırmak için çoğu zaman tek bir kişinin ilk adımı atması yeter. Yerdeki çöpü alan ilk kişi, davranışı görünür ve normal hâle getirir.
+! Türkiye Cumhuriyeti Anayasası'nın 56. maddesine göre herkes sağlıklı ve dengeli bir çevrede yaşama hakkına sahiptir. Çevreyi korumak devletin ve vatandaşların ödevidir.
+h Kuşaklar arası adalet
+p Bugün kullandığımız kaynaklar, bizden sonra doğacakların da hakkıdır. Sürdürülebilirlik, bugünün ihtiyaçlarını gelecek kuşakların ihtiyaçlarını tehlikeye atmadan karşılamaktır.
+~ Sınıfta ışık açık kaldı ve herkes çıkıyor. Düğmeye basan kişi olmak iki saniye sürer. Ertesi gün bunu bir başkası yapar.
++ Ortak varlıklar ancak ortak kurallarla korunur. İlk adımı atan kişi, başkalarının davranışını da değiştirir.
+@ T.C. Anayasası md. 56; Brundtland Raporu (1987); E. Ostrom, Governing the Commons
+? choice | Seyirci etkisi nedir? | Maç izlemenin çevreye etkisi ; *Kalabalıkta herkesin başkasının harekete geçmesini beklemesi ; Doğayı uzaktan izlemek ; Reklamların etkisi | Sorumluluk kalabalığa dağılınca kimse harekete geçmeyebilir. İlk adım bu döngüyü kırar.
+? tf | Anayasaya göre çevreyi korumak yalnızca devletin ödevidir. | yanlış | 56. madde bu ödevi hem devlete hem vatandaşlara verir.
+## Umutla harekete geçmek
+> Kötü haberler bazen "Benim yaptığım neyi değiştirir ki?" dedirtir. Bu duygu çok yaygındır ve onunla başa çıkmanın yolları vardır.
+h Eko-kaygı bir zayıflık değil
+p Çevre sorunları karşısında endişe, öfke ya da üzüntü duymak anlaşılır bir tepkidir. Bu duygu önemsediğini gösterir. Onu tek başına taşımak yerine ailenle, öğretmeninle ya da arkadaşlarınla paylaşmak iyi gelir.
+h Etki çemberi
+p Her şeyi kontrol edemezsin. Ama kendi alışkanlıklarını belirleyebilir, aileni ve okulunu etkileyebilirsin. Enerjini bu çembere vermek hem daha etkili hem daha iyi hissettirir. Küçük kazanımlar biriktikçe çember de genişler.
+! Sorumluluk suçluluk demek değildir. Amaç kusursuz olmak değil, daha iyiye doğru ilerlemektir. Büyük değişim için bireysel adımlar ile kurumların ve devletlerin kararları birlikte gerekir.
+h Çözümler işe yarıyor
+p Ozon tabakasını incelten gazlar, 1987 tarihli Montreal Protokolü ile büyük ölçüde yasaklandı. Bugün ozon tabakası yavaş yavaş iyileşiyor. Bu başarı, bilim, siyaset ve toplum birlikte hareket ettiğinde küresel bir sorunun çözülebildiğini gösteriyor.
+~ Bu hafta için tek bir hedef seç: örneğin her gün kendi matarasını taşımak. Yedi gün sonra sonucu bir arkadaşınla paylaş.
++ Endişe doğaldır, eylem onu hafifletir. Etki çemberine odaklan, küçük adımları biriktir ve başkalarını da davet et.
+@ UNEP Ozon Sekretaryası; Montreal Protokolü (1987)
+? scenario | Arkadaşın çevre haberleri yüzünden çok kaygılı. Hangisi en destekleyici yaklaşım? | "Boş ver, abartıyorsun" demek ; Daha kötü haberler göstermek ; *Onu dinlemek ve birlikte küçük bir adım planlamak ; Konuyu bir daha açmamak | Dinlenmek ve birlikte harekete geçmek, çaresizlik duygusunu azaltır.
+? tf | Montreal Protokolü, küresel iş birliğinin çevre sorunlarını çözebileceğini gösteren bir örnektir. | doğru | Ozon tabakasına zarar veren gazlar büyük ölçüde bırakıldı ve tabaka iyileşmeye başladı.
+### TEST
+? choice | Sürdürülebilirlik en doğru nasıl tanımlanır? | Hiç tüketmemek ; *Bugünün ihtiyaçlarını gelecek kuşakları tehlikeye atmadan karşılamak ; Yalnızca ağaç dikmek ; Ekonomiyi durdurmak | Bu tanım, 1987 tarihli Brundtland Raporu'na dayanır.
+? tf | Ortak kaynakların tükenmesi her zaman kaçınılmazdır. | yanlış | Ostrom'un araştırmaları, toplulukların ortak kurallarla kaynaklarını koruyabildiğini gösterdi.
+? scenario | Parkta herkes yerdeki pet şişenin yanından geçiyor. Seyirci etkisini kıran davranış hangisi? | Beklemek ; Fotoğraf çekip gitmek ; *Şişeyi alıp doğru kutuya atmak ; Başkasını suçlamak | İlk adımı atan kişi, davranışı diğerleri için de normalleştirir.
+? match | Kavramı açıklamasıyla eşleştir. | Eko-kaygı = Çevre sorunlarına dair endişe ; Etki çemberi = Değiştirebildiğin alan ; Ortak mal = Herkesin kullandığı kaynak | Bu üç kavram, tutumumuzun nasıl oluştuğunu anlamaya yardım eder.
+? tf | Bireysel adımlar varsa kurumların ve devletlerin değişmesine gerek yoktur. | yanlış | Kalıcı çözüm için bireysel ve kurumsal değişim birlikte gerekir.
+
+# habits | Günlük Yaşamda Çevre Dostu Davranış | Evde, okulda, markette: Küçük ve gerçekçi alışkanlıklarla başla.
+V Çevre dostu bir gün | Sabahtan akşama kolay uygulanır öneriler.
+## Mutfaktan başla: Gıda israfı
+> Çöpe giden yalnızca yemek değildir. Onu yetiştiren su, toprak, emek ve enerji de çöpe gider.
+h Sorunun boyutu
+p Birleşmiş Milletler Çevre Programı'na göre dünyada 2022'de 1,05 milyar ton yiyecek israf edildi. Bu, tüketiciye sunulan yiyeceğin yaklaşık beşte biri. Üstelik israfın en büyük bölümü restoranlarda değil, evlerde oluşuyor.
+= Gıda israfı nerede oluşuyor? (%) | Evler: 60 ; Yemek hizmetleri: 28 ; Perakende: 12
+h Tarihleri doğru oku
+p "Son tüketim tarihi" güvenlikle ilgilidir; et ve süt gibi çabuk bozulan ürünlerde bu tarihten sonra tüketme. "Tavsiye edilen tüketim tarihi" ise kaliteyle ilgilidir. Makarna ya da bisküvi, uygun saklandıysa bu tarihten sonra da tüketilebilir durumda olabilir.
+* Alışverişe liste yaparak ve tok karnına çık. ; Yeni aldıklarını arkaya, eskileri öne koy. ; Tabağına az al, gerekirse ekle. ; Artanı kapaklı kapta sakla ya da dondur.
+! Gıda kaybı ve israfı, küresel sera gazı salımının yaklaşık yüzde 8–10'uyla ilişkilendiriliyor.
+h Kalanlar için ikinci hayat
+p Bayat ekmekten köfte, kruton ya da papara yapılabilir. Olgunlaşmış muz keke gider. Sebze kabukları ve kahve telvesi ise kompost olarak toprağa dönebilir.
+~ Bu akşam buzdolabında "önce beni ye" rafı oluştur. Tarihi yaklaşanları oraya koy; ailede herkes ilk oraya baksın.
++ İsrafın çoğu evde oluşur, bu yüzden çözüm de evdedir. Planla, doğru sakla, tarihleri anla, kalanı değerlendir.
+@ UNEP Food Waste Index Report 2024
+? choice | Dünyada gıda israfının en büyük bölümü nerede oluşuyor? | Marketlerde ; Restoranlarda ; *Evlerde ; Uçaklarda | UNEP'e göre israfın yaklaşık yüzde 60'ı evlerde oluşuyor.
+? match | İfadeyi anlamıyla eşleştir. | Son tüketim tarihi = Güvenlik sınırı ; Tavsiye edilen tüketim tarihi = Kalite göstergesi | Son tüketim tarihi geçen ürün tüketilmez. Tavsiye edilen tarih ise en iyi kaliteyi anlatır.
+## Alışkanlık nasıl kurulur?
+> Ne yapmamız gerektiğini çoğu zaman biliriz. Zor olan, onu her gün yapmaktır. İşte davranış biliminden birkaç ipucu.
+h Küçük başla, bir şeye bağla
+p Yeni bir alışkanlığı zaten yaptığın bir şeye ekle: "Dişlerimi fırçalarken musluğu kapatırım", "Çantamı hazırlarken mataramı doldururum." Tetikleyici belli olunca iradeye daha az ihtiyaç duyarsın.
+h Doğru olanı kolaylaştır
+p Bez çantayı kapının koluna as. Geri dönüşüm kutusunu çöpün hemen yanına koy. İnsanlar çoğu zaman en kolay seçeneğe yönelir; ortamı düzenlemek, kendini zorlamaktan daha etkilidir.
+* Kısa mesafede yürü ya da bisiklete bin. ; Çamaşırı düşük sıcaklıkta ve dolu makinede yıka. ; Kullanmadığın cihazı fişten çek. ; Tek kullanımlık yerine matara ve saklama kabı taşı.
+! Elektronik cihazlar kapalı görünürken de bekleme modunda elektrik harcayabilir. Anahtarlı çoklu priz, hepsini tek hareketle kapatmanı sağlar.
+h Kaçırdığın gün son değil
+p Bir gün unutmak alışkanlığı bozmaz. Önemli olan ertesi gün devam etmektir. İlerlemeni görmek motivasyonu artırır; YULA'daki günlük hedef ve seri bunun için var.
+~ Yarın için bir cümle kur: "___ yaptıktan sonra ___ yapacağım." Örneğin: "Öğle yemeğinden sonra tabağımda ne kaldığına bakacağım."
++ Alışkanlığı küçük tut, bir tetikleyiciye bağla, ortamı kolaylaştır ve ilerlemeni izle.
+@ Uluslararası Enerji Ajansı enerji tasarrufu önerileri; alışkanlık oluşumu araştırmaları
+? scenario | Bez çantanı sürekli evde unutuyorsun. En etkili çözüm? | Daha çok bez çanta almak ; Kendine kızmak ; *Çantayı kapı koluna asmak ; Vazgeçmek | Doğru davranışı kolay ve görünür yapmak, iradeye güvenmekten daha etkilidir.
+? image | Kısa bir yolda en düşük salımlı seçenek hangisi? | 🚗 Otomobil ; *🚲 Bisiklet ; 🏍️ Motosiklet ; 🚕 Taksi | Bisiklet kullanırken yakıt yakılmaz; üstelik sağlığa da iyi gelir.
+### TEST
+? choice | Tavsiye edilen tüketim tarihi geçmiş, iyi saklanmış kuru makarna için en doğrusu? | Hemen çöpe atmak ; *Kontrol edip uygunsa tüketmek ; Markete iade etmek ; Suya atmak | Bu tarih kaliteyle ilgilidir. Çabuk bozulan ürünlerdeki son tüketim tarihiyle karıştırma.
+? tf | Cihazlar bekleme modunda hiç elektrik harcamaz. | yanlış | Birçok cihaz bekleme modunda da elektrik çeker.
+? choice | Yeni bir alışkanlığı yerleştirmenin iyi yolu hangisi? | Her şeyi bir günde değiştirmek ; *Var olan bir alışkanlığa bağlamak ; Yalnızca hatırlamayı ummak ; Kimseye söylememek | Belirli bir tetikleyici, davranışı otomatikleştirmeye yardım eder.
+? scenario | Evde sık sık ekmek bayatlıyor. Önce ne yapmalı? | Daha büyük ekmek almak ; *İhtiyaç kadar alıp kalanını dondurmak ; Bayatı çöpe atmak ; Ekmeği buzdolabının üstüne koymak | Önlemek ilk adımdır. Dondurmak ekmeğin ömrünü uzatır.
+? tf | Çamaşırı düşük sıcaklıkta yıkamak enerji tasarrufu sağlar. | doğru | Makinenin harcadığı enerjinin büyük bölümü suyu ısıtmaya gider.
+
+# action | Çevresel Katılım ve Eyleme Geçme | Tek başına başla, birlikte büyüt: Temizlikten karar süreçlerine katılım.
+V Mahalleni harekete geçir | Küçük bir temizlik etkinliği nasıl düzenlenir?
+## Bir temizlik etkinliği düzenle
+> İyi bir temizlik etkinliği yalnızca çöp toplamaz. İnsanları bir araya getirir, sorunu görünür kılar ve veri üretir.
+h Önce plan
+p Küçük ve güvenli bir alan seç. Saati, buluşma noktasını ve süreyi belirle; ilk etkinlik için bir saat yeterli. Park ya da sahil gibi alanlarda belediyeye önceden haber ver; eldiven, torba ve toplanan atığın alınması konusunda destek isteyebilirsin.
+* Kalın eldiven ve kapalı ayakkabı ; Torbalar: geri dönüşüm ve karışık atık için ayrı ; Su, şapka ve ilk yardım çantası ; Katılımcı listesi ve acil durum telefonu
+h Güvenlik her şeyden önce gelir
+! İğne, kimyasal kabı, pil ya da tanımadığın bir maddeye dokunma. Yerini işaretle ve bir yetişkine ya da belediyeye bildir. Yol kenarında ve suyun içinde tek başına çalışma. 18 yaşından küçüksen yanında bir yetişkin olsun.
+h Say, ayır, paylaş
+p Topladıklarını türüne göre ayırıp saymak çok değerlidir. "Yüz yirmi izmarit, kırk şişe" demek, "çok çöp vardı" demekten daha güçlüdür. Bu bilgi, o noktaya kutu konması gibi kalıcı bir çözümün önünü açabilir.
+~ YULA'da temizliğini öncesi, sonrası ve doğru bırakma fotoğraflarıyla kaydet. Grubunla katılırsan puanlar ortak hesapta birikir.
++ Küçük ve güvenli başla, belediyeyle iletişim kur, atığı say ve sonucu paylaş. Veri, temizliği kalıcı çözüme dönüştürür.
+@ Deniz temizliği ve vatandaş bilimi uygulama rehberleri; YULA temizlik kuralları
+? scenario | Temizlik sırasında yerde bir şırınga gördün. Ne yaparsın? | Eldivenle alıp torbaya atarım ; Üstüne basarım ; *Dokunmam, yerini işaretler ve yetişkine ya da belediyeye bildiririm ; Görmezden gelirim | Kesici ve tıbbi atıklar yaralanma ve enfeksiyon riski taşır. Müdahaleyi yetkililere bırak.
+? choice | Toplanan atıkları saymak neden önemlidir? | Yarışmayı kazanmak için ; *Sorunu kanıtlayıp kalıcı çözüm istemek için ; Torbayı doldurmak için ; Zorunlu olduğu için | Sayılar, karar vericilere sorunun yerini ve boyutunu gösterir.
+## Sesini duyur: Vatandaş olarak katılım
+> Bir mahallenin geleceği yalnızca belediye binasında yazılmaz. Dilekçe, toplantı ve iyi bir öneri de iz bırakır.
+h Hangi kanalları kullanabilirsin?
+p Belediyelerin çağrı merkezleri, mobil uygulamaları ve meclis toplantıları vardır. CİMER üzerinden kamu kurumlarına başvurabilirsin. Kent konseylerinin çoğunda gençlik meclisleri bulunur. Okulunda ise çevre kulübü ya da öğrenci meclisi iyi bir başlangıçtır.
+h Etkili bir başvuru nasıl yazılır?
+* Sorunu tek cümleyle ve tam konumla anlat. ; Fotoğraf ve sayı ekle. ; Gerçekçi bir çözüm öner. ; Saygılı bir dil kullan ve yanıt iste.
+! Dilekçe hakkı Anayasa'nın 74. maddesiyle güvence altındadır. Başvurunun sonucu dilekçe sahibine yazılı olarak bildirilir.
+h Vatandaş bilimi
+p Kuş sayımı, hava ölçümü ya da atık haritası gibi projelerde gönüllüler veri toplar, bilim insanları değerlendirir. Böylece uzmanların tek başına ulaşamayacağı kadar geniş bir alan izlenebilir.
+~ "Parkın kuzey girişinde kutu yok. Salı günü 45 ambalaj saydık. İki ayrıştırma kutusu konmasını öneriyoruz." Üç cümle, net bir istek.
++ Doğru kanalı seç, kanıtını ekle, çözüm öner ve takip et. Katılım, çevreyi korumanın en güçlü yollarından biridir.
+@ T.C. Anayasası md. 74; Aarhus Sözleşmesi'nin katılım ilkeleri
+? match | Amacına uygun kanalı seç. | Bozuk çöp kutusu = Belediye çağrı merkezi ; Bakanlığa başvuru = CİMER ; Gençlerle karara katılmak = Kent konseyi gençlik meclisi | Doğru kanal, yanıt alma olasılığını artırır.
+? choice | Hangisi daha etkili bir başvurudur? | "Her yer çok kirli!" ; "Neden bir şey yapmıyorsunuz?" ; *"Okul önünde 45 ambalaj saydık, kutu konmasını öneriyoruz." ; "Şikâyetçiyim." | Konum, sayı ve öneri içeren başvuru değerlendirilebilir ve takip edilebilir.
+### TEST
+? tf | Temizlik etkinliğinde bulunan piller normal torbaya atılabilir. | yanlış | Piller ayrı toplanır. Tanımadığın ya da sızıntı yapan bir pile dokunma, yetkiliye bildir.
+? choice | Vatandaş bilimi nedir? | Bilim sınavı ; *Gönüllülerin bilimsel veri toplamaya katılması ; Yalnızca laboratuvar çalışması ; Bir televizyon programı | Gönüllülerin topladığı veriler, geniş alanların izlenmesini sağlar.
+? scenario | İlk temizlik etkinliğini planlıyorsun. En iyi başlangıç? | Otoyol kenarında gece buluşmak ; Yüz kişiyi plansız çağırmak ; *Yakındaki parkta bir saatlik, yetişkin eşliğinde etkinlik ; Tek başına dereye girmek | Küçük, güvenli ve planlı başlamak hem korur hem tekrarlamayı kolaylaştırır.
+? tf | Dilekçe hakkı Anayasa ile güvence altındadır. | doğru | Anayasa'nın 74. maddesi dilekçe hakkını düzenler.
+? match | Etkinlik adımını amacıyla eşleştir. | Eldiven = Güvenlik ; Sayım = Kanıt ; Belediyeye haber vermek = Destek ve izin | İyi planlanan bir etkinlik güvenli olur ve kalıcı sonuç doğurur.
