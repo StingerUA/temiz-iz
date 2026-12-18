@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(path.join(process.env.RUNNER_TEMP,'market-qa/node_modules/playwright'));
 async function run(browser,viewport){
- const context=await browser.newContext({viewport}),page=await context.newPage();let privateRequests=0,publicRequests=0,announcementRequests=0,writeRequests=0;
+ const context=await browser.newContext({viewport}),page=await context.newPage();let privateRequests=0,announcementRequests=0,writeRequests=0;const publicPaths=[];
  await page.route('**/api/auth/session',r=>r.fulfill({status:401,contentType:'application/json',body:'{"authenticated":false}'}));
  await page.route('**/api/auth/refresh',r=>r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'}));
  await page.route('**/api/auth/providers',r=>r.fulfill({status:200,contentType:'application/json',body:'{"google":false}'}));
  await page.route('**/api/assistant-status',r=>r.fulfill({status:200,contentType:'application/json',body:'{"available":false}'}));
- await page.route('**/api/public/**',r=>{if(new URL(r.request().url()).pathname==='/api/public/announcements'){announcementRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{\"announcements\":[]}'});}publicRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{}'});});
+ await page.route('**/api/public/**',r=>{const pathname=new URL(r.request().url()).pathname;publicPaths.push(pathname);if(pathname==='/api/public/announcements'){announcementRequests++;return r.fulfill({status:200,contentType:'application/json',body:'{\"announcements\":[]}'});}return r.fulfill({status:200,contentType:'application/json',body:'{}'});});
  await page.route('**/api/app/**',r=>{privateRequests++;if(r.request().method()!=='GET')writeRequests++;return r.fulfill({status:401,contentType:'application/json',body:'{"error":"not_signed_in"}'});});
  const navigate=async label=>{
   if(viewport.width<=790){
@@ -40,33 +40,43 @@ async function run(browser,viewport){
  assert.equal(await page.locator('.onboarding-overlay').count(),0);
  await page.locator('.demo-banner').waitFor();
  assert.equal(await page.locator('.topbar .language').count(),0,'top header must not show language controls');
- assert.match(await page.locator('.demo-banner').innerText(),/örnektir/);
+ assert.match(await page.locator('.demo-banner').innerText(),/0/);
+ assert.deepEqual(await page.locator('.redesign-stat strong').allTextContents(),['0','0','0'],'guest dashboard personal metrics must all be zero');
+ assert.equal(await page.locator('.invite-panel').count(),0,'guest dashboard must not show invented invite rewards');
+ assert.equal(await page.locator('.redesign-welcome h1').innerText(),'Merhaba 👋','guest greeting must not contain a fictitious name');
  assert.equal(await page.locator('input[type=password]').count(),0);
  assert.equal(await page.locator('.impact-card').count(),0,'homepage must not show the removed environmental impact cards');
  assert.equal(await page.getByText('Günlük görevler',{exact:true}).count()>0,true,'home must show tasks');
  if(viewport.width<=790){assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','YULA AI'],'five mobile tabs with central Cleaning and final AI');assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true,'hamburger control must be visible');}
  await navigate('Profilim');
  const name=await page.locator('.profile-hero h1').innerText();
- assert.ok(name.length>2,'a demo identity is shown');
+ assert.equal(name,'Profilim','guest profile must not invent a personal name');
+ assert.deepEqual(await page.locator('.profile-stats strong').allTextContents(),['0','0','0'],'guest profile statistics must be zero');
+ assert.equal(await page.getByText('demo@example.invalid').count(),0,'guest profile must not invent an email address');
  assert.equal(await page.locator('.impact-card').count(),0,'profile must not duplicate leaderboard impact widgets');
  await checkAuth(page.locator('.profile-section-head .profile-link').first());
  await navigate('Gruplar');
- assert.match(await page.locator('.group-page').innerText(),new RegExp(name));
+ assert.doesNotMatch(await page.locator('.group-page').innerText(),/Yeşil Gelecek Ekibi|Derya Çelik|Ali Yıldız/,'guest group page must not show invented members');
+ assert.equal(await page.locator('.group-summary').count(),0,'guest must not receive a fabricated group balance');
  await checkAuth(page.getByRole('button',{name:'Kendi grubunu oluştur'}));
  await navigate('Market');
- assert.equal(await page.locator('.market-card').count(),3);
+ assert.equal(await page.locator('.market-card').count(),0,'guest market must not show sample products');
+ assert.equal(await page.locator('.market-wallet strong').innerText(),'0','guest marketplace balance must be displayed as zero');
  await page.getByRole('textbox',{name:'Ürün veya işletme ara'}).fill('Matara');
- assert.equal(await page.locator('.market-card').count(),1);
- await checkAuth(page.getByRole('button',{name:'Puanla almak için giriş yap'}));
+ assert.equal(await page.locator('.market-card').count(),0);
+ const marketJoin=page.getByRole('button',{name:'Puan kazanmak için katıl'});
+ if(await marketJoin.isVisible())await checkAuth(marketJoin);
  await navigate('İstatistik');
- await page.locator('.ranking-table').waitFor();
- assert.match(await page.locator('.ranking-table').innerText(),new RegExp(name));
+ await page.getByText('Henüz sıralamaya katılan yok.',{exact:true}).waitFor();
+ assert.equal(await page.locator('.ranking-table').count(),0,'guest leaderboard must not show fictional people');
  await page.getByRole('button',{name:'Türkiye',exact:true}).click();
  await page.getByRole('button',{name:'Bu ay',exact:true}).click();
- assert.match(await page.locator('.ranking-table').innerText(),new RegExp(name));
+ await page.getByText('Henüz sıralamaya katılan yok.',{exact:true}).waitFor();
+ assert.equal(await page.locator('.ranking-table').count(),0,'filter changes must not reveal a fictional guest ranking row');
  await checkAuth(page.getByRole('button',{name:'Görseli paylaş / indir'}));
  await navigate('Harita');
  assert.equal(await page.locator('.guest-map-canvas').count(),1);
+ await page.getByText('Bu şehir için henüz onaylı konum yok.',{exact:true}).waitFor();
  await checkAuth(page.getByRole('button',{name:'Atık noktası ekle'}));
  for(const [section,action] of [['Temizlik','Temizlik kaydı oluştur'],['İncele','İncelemeye katıl'],['İşletmeler','İşletmeni kaydet']]){await navigate(section);await checkAuth(page.getByRole('button',{name:action,exact:true}));}
  await navigate('Ayarlar');
@@ -84,8 +94,11 @@ async function run(browser,viewport){
  assert.equal(await boxes.first().locator('select').first().inputValue(),'ru');
  assert.equal(await boxes.nth(1).locator('input[type=checkbox]').first().isChecked(),false);
  assert.equal(privateRequests,0,'guest browsing and actions must not call private endpoints');
- assert.equal(publicRequests,0,'guest demo data should be synthetic and local');
- assert.equal(announcementRequests,3,'the public announcement feed should load once per page visit');
+ const allowedPublicPaths=new Set(['/api/public/announcements','/api/public/offers','/api/public/spots']);
+ assert.deepEqual([...new Set(publicPaths.filter(p=>!allowedPublicPaths.has(p)))],[],'guests must not request any non-public or write-capable API route');
+ assert.ok(publicPaths.includes('/api/public/offers'),'guest marketplace should load only real public offers');
+ assert.ok(publicPaths.includes('/api/public/spots'),'guest map should load only approved public locations');
+ assert.ok(announcementRequests>=3,'public announcements should be loaded on each guest page visit');
  assert.equal(writeRequests,0,'guest actions must not write data');
  await context.close();console.log('Guest demo journeys passed',viewport.width);
 }

@@ -29,16 +29,7 @@ const scene = (kind: 'before' | 'after' | 'bin') => {
 export const examplePhotos = (): [string, string, string] => [scene('before'), scene('after'), scene('bin')];
 
 export function initialDemoState(): DemoState {
-  return {
-    reports: [{ id: 'sample-report', reporterId: 'demo-other', city: 'Adana', count: 3,
-      photos: examplePhotos(),
-      ai: { status: 'complete', predictions: [{ name: 'bottle', score: 0.86 }] },
-      status: 'pending', votes: [], illustrative: true }],
-    partners: [{ id: 'sample-partner', ownerId: 'demo-other', name: 'Örnek İşletme', city: 'İzmir', status: 'approved' }],
-    offers: [{ id: 'sample-offer', partnerId: 'sample-partner', name: 'Örnek alışveriş kuponu', lira: 100, points: 1000, available: 10 }],
-    pointsHalf: 0,
-    notice: null,
-  };
+  return { reports: [], partners: [], offers: [], pointsHalf: 0, notice: null };
 }
 
 export type Action =

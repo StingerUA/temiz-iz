@@ -2,21 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDemoData,createDemoRequest} from '../live/demo-data.mjs';
 
-test('guest data is fictional, varies between sessions, and stays internally consistent',()=>{
- const a=createDemoData(()=>0),b=createDemoData(()=>0.99);
- assert.notEqual(a.profile.display_name,b.profile.display_name);
- assert.notEqual(a.balance,b.balance);
- assert.equal(a.group.members[0].name,a.profile.display_name);
- assert.equal(a.insights.approved_items,a.reports.filter(r=>r.status==='approved').reduce((n,r)=>n+r.approved_count,0));
- assert.equal(a.insights.demo_metrics.length,5);
- assert.ok(a.offers.every(o=>o.id.startsWith('demo-')));
+test('guest state contains no invented identity, activity, group or marketplace products',()=>{
+ const guest=createDemoData();
+ assert.equal(guest.profile.display_name,'');
+ assert.equal(guest.profile.city,'');
+ assert.equal(guest.balance,0);
+ assert.deepEqual(guest.reports,[]);
+ assert.equal(guest.group,null);
+ assert.deepEqual(guest.offers,[]);
+ assert.deepEqual(guest.insights.demo_metrics,[0,0,0,0,0]);
+ assert.equal(guest.insights.approved_reports,0);
+ assert.equal(guest.insights.approved_items,0);
+ assert.equal(guest.insights.review_count,0);
+ for(const period of Object.values(guest.insights.periods))assert.deepEqual(period,{items:0,reports:0,earned_halfpoints:0,reviews:0});
 });
-test('guest data reader never performs writes and requests authentication instead',async()=>{
- const demo=createDemoData(()=>0.5);let prompts=0;
- const request=createDemoRequest(demo,()=>prompts++);
- assert.equal((await request('/insights')).insights,demo.insights);
- const {ranking}=await request('/ranking-month-tr');
- assert.equal(ranking.find(x=>x.is_me).display_name,demo.profile.display_name);
+test('guest reads show zero statistics and empty rankings; writes require authentication',async()=>{
+ const guest=createDemoData();let prompts=0;
+ const request=createDemoRequest(guest,()=>prompts++);
+ assert.equal((await request('/insights')).insights.approved_items,0);
+ for(const path of ['/ranking-week-world','/ranking-week-tr','/ranking-month-world','/ranking-month-tr'])assert.deepEqual((await request(path)).ranking,[]);
  await assert.rejects(request('/ranking-visibility',{method:'POST'}),/demo_requires_login/);
  await assert.rejects(request('/unknown'),/unknown_demo_request/);
  assert.equal(prompts,1);
