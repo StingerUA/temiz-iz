@@ -7,8 +7,8 @@ async function run(browser,width){
  const context=await browser.newContext({viewport:{width,height:850}}),page=await context.newPage();
  await page.addInitScript(()=>localStorage.setItem('temiz-onboarding-complete','true'));
  await page.route('**/desktop-art/**',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
- await page.route('**/mobile-art/account-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
- await page.route('**/mobile-art/friends-mobile.png',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/account-mobile.webp',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
+ await page.route('**/mobile-art/friends-mobile.webp',r=>r.fulfill({status:200,contentType:'image/png',body:tiny}));
  await page.route('**/api/auth/session',r=>json(r,{authenticated:true}));
  await page.route('**/api/assistant-status',r=>json(r,{available:false}));
  await page.route('**/api/app/**',r=>{
@@ -72,7 +72,7 @@ async function run(browser,width){
   await page.waitForFunction(()=>document.querySelector('.market-hero')?.classList.contains('has-mobile-art'));
   const mobileArt=hero.locator('.mobile-banner-art');
   assert.equal(await mobileArt.isVisible(),true,'mobile uses its dedicated clean text-free Market artwork');
-  assert.equal(await mobileArt.getAttribute('src'),'/mobile-art/market-mobile.png','mobile Market loads the supplied image');
+  assert.equal(await mobileArt.getAttribute('src'),'/mobile-art/market-mobile.webp','mobile Market loads the supplied image');
   assert.equal(await mobileArt.evaluate(e=>getComputedStyle(e).objectFit),'contain','mobile Market artwork is not cropped');
   assert.equal(await hero.evaluate(e=>getComputedStyle(e).backgroundImage),'none','mobile Market has no CSS background overlay');
   assert.equal(await page.locator('.market-eyebrow').isVisible(),false,'mobile Market hides the decorative eyebrow');

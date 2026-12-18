@@ -43,13 +43,13 @@ export default {async fetch(req,env={}){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Method not allowed',{status:405,headers});
  if(u.pathname.startsWith('/desktop-art/')){
   const file=u.pathname.slice('/desktop-art/'.length);
-  if(!['account-pc.png','friends-pc.png','market.jpeg'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});
+  if(!['account-pc.webp','friends-pc.webp','market.webp'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});
   const target=new URL(req.url);target.pathname='/'+file;target.search='';
   return env.ASSETS.fetch(new Request(target,req));
  }
  if(u.pathname.startsWith('/mobile-art/')){
   const file=u.pathname.slice('/mobile-art/'.length);
-  if(!['account-mobile.png','market-mobile.png','friends-mobile.png'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});
+  if(!['account-mobile.webp','market-mobile.webp','friends-mobile.webp'].includes(file)||!env.ASSETS)return new Response('Not found',{status:404,headers});
   const target=new URL(req.url);target.pathname='/'+file;target.search='';
   return env.ASSETS.fetch(new Request(target,req));
  }

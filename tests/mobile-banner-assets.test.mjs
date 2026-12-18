@@ -11,13 +11,13 @@ const [component,profile,market,css,worker]=await Promise.all([
 ]);
 
 test('three optional mobile banner images use stable repository asset names',()=>{
- for(const file of ['account-mobile.png','market-mobile.png','friends-mobile.png']){
+ for(const file of ['account-mobile.webp','market-mobile.webp','friends-mobile.webp']){
   assert.ok(component.includes(file),file+' is declared by the mobile artwork component');
   assert.ok(worker.includes(file),file+' is served by the Worker asset route');
  }
- assert.match(profile,/MobileBannerArt file="account-mobile\.png"/);
- assert.match(market,/MobileBannerArt file="market-mobile\.png"/);
- assert.match(market,/MobileBannerArt file="friends-mobile\.png"/);
+ assert.match(profile,/MobileBannerArt file="account-mobile\.webp"/);
+ assert.match(market,/MobileBannerArt file="market-mobile\.webp"/);
+ assert.match(market,/MobileBannerArt file="friends-mobile\.webp"/);
  // The artwork image itself must load before its parent receives has-mobile-art.
  // Lazy loading on a CSS-hidden image can defer the request indefinitely.
  assert.doesNotMatch(component,/loading="lazy"/);

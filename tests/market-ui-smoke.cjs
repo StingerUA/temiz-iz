@@ -36,14 +36,14 @@ async function run(browser,viewport){
  if(viewport.width>790){
   const art=hero.locator('.desktop-banner-art');
   assert.equal(await art.isVisible(),true,'desktop Market artwork must be visible');
-  assert.equal(await art.getAttribute('src'),'/desktop-art/market.jpeg','desktop Market must use the supplied original image');
+  assert.equal(await art.getAttribute('src'),'/desktop-art/market.webp','desktop Market must use the supplied original image');
   assert.equal(await art.evaluate(el=>getComputedStyle(el).objectFit),'contain','desktop Market artwork must not be cropped');
   assert.equal(bg,'none','desktop banner should use the supplied image element, not an overlay background');
  }else{
   await page.waitForFunction(()=>document.querySelector('.market-hero')?.classList.contains('has-mobile-art'));
   const art=hero.locator('.mobile-banner-art');
   assert.equal(await art.isVisible(),true,'mobile Market artwork must be visible');
-  assert.equal(await art.getAttribute('src'),'/mobile-art/market-mobile.png','mobile Market must use the supplied original image');
+  assert.equal(await art.getAttribute('src'),'/mobile-art/market-mobile.webp','mobile Market must use the supplied original image');
   assert.equal(await art.evaluate(el=>getComputedStyle(el).objectFit),'contain','mobile Market artwork must not be cropped');
   assert.equal(bg,'none','mobile banner should use the supplied image element, not an overlay background');
   assert.equal(await hero.locator('.desktop-banner-art').isVisible(),false,'desktop artwork must not replace the mobile banner');

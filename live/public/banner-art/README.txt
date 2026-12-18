@@ -1,2 +1,3 @@
-YULA desktop banner assets.
-Place account-pc.png, friends-pc.png and market.jpeg in this directory with the original filenames. Vite copies them unchanged into the Cloudflare static-assets directory.
+YULA banner assets (WebP, resized for the web).
+Desktop: account-pc.webp, friends-pc.webp, market.webp. Mobile: account-mobile.webp, friends-mobile.webp, market-mobile.webp.
+To replace one, export it as WebP at most 2048 px wide (1200 px for mobile) and under 300 KB, and keep the same filename.

@@ -89,7 +89,7 @@ async function run(browser,width){
  await page.waitForFunction(()=>document.querySelector('.market-hero')?.classList.contains('has-mobile-art'));
  const marketArt=marketHero.locator('.mobile-banner-art');
  assert.equal(await marketArt.isVisible(),true,'Market hero shows its dedicated clean text-free artwork');
- assert.equal(await marketArt.getAttribute('src'),'/mobile-art/market-mobile.png','Market hero loads the supplied mobile artwork');
+ assert.equal(await marketArt.getAttribute('src'),'/mobile-art/market-mobile.webp','Market hero loads the supplied mobile artwork');
  assert.equal(await marketArt.evaluate(el=>getComputedStyle(el).objectFit),'contain','mobile Market artwork is not cropped');
  assert.equal(await marketHero.evaluate(el=>getComputedStyle(el).backgroundImage),'none','mobile Market has no CSS background overlay');
  await page.locator('.mobile-nav').getByRole('button',{name:'Ana sayfa',exact:true}).click();
@@ -98,7 +98,7 @@ async function run(browser,width){
  const invite=page.locator('.invite-panel'),inviteArt=invite.locator('.mobile-banner-art');
  await page.waitForFunction(()=>document.querySelector('.invite-panel')?.classList.contains('has-mobile-art'));
  assert.equal(await inviteArt.isVisible(),true,'invite banner shows its dedicated mobile artwork');
- assert.equal(await inviteArt.getAttribute('src'),'/mobile-art/friends-mobile.png','invite banner loads the supplied mobile artwork');
+ assert.equal(await inviteArt.getAttribute('src'),'/mobile-art/friends-mobile.webp','invite banner loads the supplied mobile artwork');
  assert.equal(await inviteArt.evaluate(el=>getComputedStyle(el).objectFit),'contain','invite artwork is fully visible');
  assert.equal(await invite.evaluate(el=>getComputedStyle(el).backgroundImage),'none','invite banner has no CSS background overlay');
  assert.equal(await invite.evaluate(el=>getComputedStyle(el,'::before').content),'none','invite fade overlay is removed');
@@ -108,7 +108,7 @@ async function run(browser,width){
  await page.waitForFunction(()=>document.querySelector('.profile-hero')?.classList.contains('has-mobile-art'));
  const profileArt=profileHero.locator('.mobile-banner-art');
  assert.equal(await profileArt.isVisible(),true,'profile hero shows its dedicated mobile artwork');
- assert.equal(await profileArt.getAttribute('src'),'/mobile-art/account-mobile.png','profile hero loads the supplied account artwork');
+ assert.equal(await profileArt.getAttribute('src'),'/mobile-art/account-mobile.webp','profile hero loads the supplied account artwork');
  assert.equal(await profileArt.evaluate(el=>getComputedStyle(el).objectFit),'cover','account artwork fills the compact mobile banner');
  assert.equal(await profileHero.evaluate(el=>getComputedStyle(el).backgroundImage),'none','profile hero has no CSS background overlay');
  assert.equal(await page.locator('.profile-impact,.impact-terminal,.ranking-table').count(),0,'profile must not duplicate leaderboard');
