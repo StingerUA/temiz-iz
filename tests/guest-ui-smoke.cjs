@@ -61,6 +61,7 @@ async function run(browser,viewport){
  await checkAuth(page.getByRole('button',{name:'Kendi grubunu oluştur'}));
  await navigate('Market');
  assert.equal(await page.locator('.market-card').count(),0,'guest market must not show sample products');
+ assert.equal(await page.locator('.market-wallet strong').innerText(),'0','guest marketplace balance must be displayed as zero');
  await page.getByRole('textbox',{name:'Ürün veya işletme ara'}).fill('Matara');
  assert.equal(await page.locator('.market-card').count(),0);
  await checkAuth(page.getByRole('button',{name:'Puan kazanmak için katıl'}));
