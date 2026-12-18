@@ -42,6 +42,7 @@ const shot=process.env.EDU_SHOTS;
   }
  }
  for(const width of [1280,390]){
+  const blank=await educationServer({seed:false}),e=await open(2,width,blank);await e.go('Yönetim');await e.page.getByRole('button',{name:'Hazır 10 modülü yükle'}).click();await e.page.getByText('Hazır içerikler yüklendi.').waitFor();assert.equal((await blank.call(2,'/admin')).body.modules.length,10);assert.deepEqual(e.errors,[]);await e.close();
   const server=await educationServer(),u=await open(1,width,server),{page,go,snap,fits}=u;
   await page.locator('.edu-teaser').waitFor();await go('Eğitim');
   await page.getByRole('heading',{name:'Öğrenme yolculuğun'}).waitFor();assert.equal(await page.locator('.edu-path>li').count(),10);assert.equal(await page.locator('.edu-path li.locked button:disabled').count(),9);await fits();await snap('path');

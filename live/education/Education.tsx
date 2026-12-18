@@ -93,7 +93,7 @@ export default function Education({lang,request,guest,onRequireAuth,onPoints}:{l
  const local=useCallback(async()=>{engine.current=createPreview((await import('./content.json')).default) as Request;setData(await engine.current('/edu') as unknown as Overview);},[]);
  const load=useCallback(async()=>{
   if(guest){setOffline(false);await local();return;}
-  try{engine.current=request;setData(await request('/edu') as unknown as Overview);setOffline(false);}catch{setOffline(true);await local();}
+  try{engine.current=request;const o=await request('/edu') as unknown as Overview;if(!o.modules.length)throw Error('empty');setData(o);setOffline(false);}catch{setOffline(true);await local();}
  },[guest,request,local]);
  useEffect(()=>{setSession(null);void load();},[load]);
  const call=useCallback<Request>((path,options)=>engine.current!(path,options),[]);

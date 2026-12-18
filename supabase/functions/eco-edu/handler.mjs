@@ -83,9 +83,9 @@ async function body(req,limit){
  for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();fail('too_large',413);}parts.push(value);}
  const out=new Uint8Array(size);let at=0;for(const p of parts){out.set(p,at);at+=p.byteLength;}return out;
 }
-async function readJson(req){
+async function readJson(req,limit=MAX_JSON){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')||''))fail('invalid_content_type',415);
- const bytes=await body(req,MAX_JSON);let v;try{v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('invalid_input');}
+ const bytes=await body(req,limit);let v;try{v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('invalid_input');}
  return v&&typeof v==='object'&&!Array.isArray(v)?v:fail('invalid_input');
 }
 /** `http` is injectable so that the rules can be tested without the network. */
@@ -134,6 +134,12 @@ export function createEducation(config,http=fetch){
     const up=await uploadPrivateMedia(drive,data,http);
     try{return json({id:await rpc('admin_media',{p_actor,p_file:up.fileId,p_type:up.mimeType,p_size:data.length}),type:kind},201);}
     catch(error){await deletePrivatePhoto(drive,up.fileId,http).catch(()=>{});throw error;}
+   }
+   // One-time load of the starter lessons that ship with the app.
+   if(path==='/admin/seed'){
+    await rpc('admin',{p_actor});const p_content=(await readJson(req,512*1024)).modules;
+    if(!Array.isArray(p_content)||!p_content.length||p_content.length>50)fail('invalid_input');
+    return json({loaded:await rpc('seed',{p_content})});
    }
    const d=await readJson(req);
    if(path==='/answer'){

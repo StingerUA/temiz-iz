@@ -76,6 +76,12 @@ test('administrator manages everything, ordinary users nothing',async()=>{
  assert.equal((await s.call(2,'/admin/save',{kind:'question',row:{module_id:module,kind:'match',prompt:'m',data:{pairs:[['a','x'],['b','x']]}}})).status,400);
  await s.call(2,'/admin/delete',{kind:'module',id:module});assert.equal((await s.call(2,'/admin')).body.modules.length,10);
 });
+test('starter content is loaded once, by an administrator only',async()=>{
+ const s=await educationServer({seed:false}),modules=content();
+ assert.equal((await s.call(1,'/admin/seed',{modules})).status,403);assert.equal((await s.call(1,'/')).body.modules.length,0);
+ assert.equal((await s.call(2,'/admin/seed',{modules})).body.loaded,true);assert.equal((await s.call(2,'/admin/seed',{modules})).body.loaded,false);
+ const tree=(await s.call(2,'/admin')).body.modules;assert.equal(tree.length,10);assert.equal(tree.flatMap(m=>m.questions).length,90);
+});
 test('time, goal and streak come from the server clock',async()=>{
  const s=await educationServer();
  for(let i=0;i<5;i++)await s.call(1,'/ping',{seconds:60});

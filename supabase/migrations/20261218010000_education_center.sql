@@ -310,6 +310,31 @@ begin
   return (select jsonb_build_object('file',drive_file_id,'type',media_type,'size',media_size) from public.eco_edu_media where id=p_media);
 end $$;
 
+-- Starter content is sent once by an administrator from the app.
+create table public.eco_edu_seeded (only_row boolean primary key default true check (only_row), seeded_at timestamptz not null default now());
+alter table public.eco_edu_seeded enable row level security;
+revoke all on public.eco_edu_seeded from public,anon,authenticated;
+grant all on public.eco_edu_seeded to service_role;
+create function public.eco_edu_seed(p_content jsonb) returns boolean
+language plpgsql security invoker set search_path=pg_catalog,public as $$
+declare added integer;
+begin
+  insert into public.eco_edu_seeded default values on conflict do nothing;
+  get diagnostics added=row_count;
+  if added=0 then return false; end if;
+  insert into public.eco_edu_modules(id,position,title,summary,icon,points,published)
+    select (m->>'id')::uuid,n,m->>'title',m->>'summary',m->>'icon',(m->>'points')::integer,true from jsonb_array_elements(p_content) with ordinality x(m,n);
+  insert into public.eco_edu_lessons(id,module_id,kind,position,title,intro,blocks,points,published)
+    select (l->>'id')::uuid,(m->>'id')::uuid,l->>'kind',n,l->>'title',l->>'intro',l->'blocks',(l->>'points')::integer,(l->>'published')::boolean
+    from jsonb_array_elements(p_content) m,jsonb_array_elements(m->'lessons') with ordinality x(l,n);
+  insert into public.eco_edu_questions(id,module_id,lesson_id,kind,position,prompt,data,explanation)
+    select (q->>'id')::uuid,(m->>'id')::uuid,null,q->>'kind',n,q->>'prompt',q->'data',q->>'explanation'
+      from jsonb_array_elements(p_content) m,jsonb_array_elements(m->'questions') with ordinality x(q,n)
+    union all select (q->>'id')::uuid,(m->>'id')::uuid,(l->>'id')::uuid,q->>'kind',n,q->>'prompt',q->'data',q->>'explanation'
+      from jsonb_array_elements(p_content) m,jsonb_array_elements(m->'lessons') l,jsonb_array_elements(l->'questions') with ordinality x(q,n);
+  return true;
+end $$;
+
 -- Administration ----------------------------------------------------------
 create function public.eco_edu_admin(p_actor uuid) returns void
 language plpgsql security invoker set search_path=pg_catalog,public as $$

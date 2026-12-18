@@ -65,8 +65,8 @@ The public Worker may enable the assistant and share artwork by setting `TEMIZ_A
 
 Ten Turkish modules with articles, activities, module tests, video slots, streaks, badges and an administration screen (Yönetim → Eğitim Yönetimi). Learner screens are in `live/education/`, the API in `supabase/functions/eco-edu/`, the rules (locks, grading, one-time points, server-clock time) in `supabase/migrations/20261218010000_education_center.sql`.
 
-- Starter content is written in `education/*.txt`; `node education/build.mjs` regenerates the SQL seed and the signed-out preview. After the first release edit content in the administration screen; the seed never overwrites edited rows.
+- Starter content is written in `education/*.txt`; `node education/build.mjs` regenerates `live/education/content.json`. While the database is empty an administrator sees a button in Eğitim Yönetimi that loads it once; after that, edit content in the administration screen.
 - Points: 20 per article, 10 per video, 20 per module, recorded in `eco_ledger` as `education`. Each source pays once per person. They always go to the personal balance and do not count in the cleanup leaderboard.
 - Videos stay drafts until an administrator adds a YouTube link or a file (up to 50 MB, stored in the private Drive folder).
-- Backend release, in this order: both `20261218*` migrations, then the `eco-edu` Edge Function (JWT verification on; it reuses the existing project secrets). Until then signed-in users see the lessons with a notice that progress is not saved.
+- Backend release, in this order: the `20261218010000` migration, then the `eco-edu` Edge Function (JWT verification on; it reuses the existing project secrets). Until then signed-in users see the lessons with a notice that progress is not saved.
 - Tests: `tests/education.test.mjs`, `tests/education-voucher.test.mjs` (every migration, lesson to redeemed voucher) and `tests/education-ui-smoke.cjs`.

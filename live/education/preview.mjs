@@ -1,6 +1,7 @@
 // In-memory version of the education API for signed-out visitors. Nothing is
 // saved and no points are credited; it mirrors the responses of eco-edu.
-export function createPreview(modules){
+export function createPreview(all){
+ const modules=all.map(m=>({...m,lessons:m.lessons.filter(l=>l.published)}));
  const solved=new Set(),done=new Set(),finished=new Set();
  const lessons=modules.flatMap(m=>m.lessons.map(l=>({...l,module:m}))),questions=new Map(modules.flatMap(m=>[...m.questions,...m.lessons.flatMap(l=>l.questions)].map(q=>[q.id,q])));
  const state=m=>finished.has(m.id)?'done':m===modules[0]||finished.has(modules[modules.indexOf(m)-1].id)?'open':'locked';

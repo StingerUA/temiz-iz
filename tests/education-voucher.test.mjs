@@ -2,6 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
+import {content} from '../education/build.mjs';
 const dir=new URL('../supabase/migrations/',import.meta.url),id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 test('education points buy and redeem a voucher on the full schema, beside cleanup points',async()=>{
  const db=new PGlite();
@@ -15,6 +16,7 @@ test('education points buy and redeem a voucher on the full schema, beside clean
   insert into eco_profiles(user_id,display_name,city,is_admin) values('${id(1)}','Öğrenci','Adana',false),('${id(2)}','Yönetici','Adana',true),('${id(3)}','İşletme','Adana',false);
   insert into eco_partners(id,owner_id,name,city,status) values('${id(10)}','${id(3)}','Dükkan','Adana','approved');
   insert into eco_offers(id,partner_id,title,price_halfpoints,available,active) values('${id(11)}','${id(10)}','Matara',100,2,true);set role service_role;`);
+ await db.query('select eco_edu_seed($1::jsonb)',[JSON.stringify(content())]);
  const m=await one(`select id from eco_edu_modules order by position limit 1`);
  for(const {id:l} of (await db.query(`select id from eco_edu_lessons where module_id='${m}' and published order by position`)).rows){
   await db.query(`select eco_edu_lesson('${id(1)}','${l}')`);await db.exec(`update eco_edu_progress set opened_at=now()-interval '1 minute'`);}
