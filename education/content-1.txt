@@ -25,7 +25,7 @@ p Trafik, ısınma ve sanayi havaya ince parçacıklar bırakır. PM2.5 denen pa
 ! Geri dönüşüm önemlidir ama tek başına yetmez. Dünyada plastik atıkların yalnızca yüzde 9'u gerçekten geri dönüştürülüyor. En etkili adım, gereksiz plastiği hiç kullanmamaktır.
 h Su ve toprak da etkilenir
 p Yağmur, sokaktaki çöpü mazgallara, oradan derelere ve denize taşır. Toprağa sızan yağ, pil ya da kimyasallar ise yer altı suyuna karışabilir. Bu yüzden bir bölgede başlayan kirlilik çoğu zaman orada kalmaz.
-~ Okul yolunda iki dakika dur ve yere bak: Kaç izmarit, kaç ambalaj görüyorsun? YULA haritasına işaretlediğin her nokta, görünmeyeni görünür kılar.
+~ Okul yolunda iki dakika dur ve yere bak: Kaç izmarit, kaç ambalaj görüyorsun? TEMİZ haritasına işaretlediğin her nokta, görünmeyeni görünür kılar.
 + Kirlilik havada, suda ve toprakta birbirine bağlıdır. Plastik yok olmaz, küçülür. En iyi atık, hiç oluşmayan atıktır.
 @ OECD Global Plastics Outlook (2022); Dünya Sağlık Örgütü hava kalitesi verileri
 ? image | Hangisi doğada en uzun süre kalır? | 🍌 Muz kabuğu ; 🍂 Kuru yaprak ; *🧴 Plastik şişe ; 📰 Gazete kâğıdı | Muz kabuğu, yaprak ve kâğıt mikroorganizmalarca ayrıştırılır. Plastik ise uzun yıllar boyunca küçük parçalara ayrılarak kalır.
@@ -139,7 +139,7 @@ p Bez çantayı kapının koluna as. Geri dönüşüm kutusunu çöpün hemen ya
 * Kısa mesafede yürü ya da bisiklete bin. ; Çamaşırı düşük sıcaklıkta ve dolu makinede yıka. ; Kullanmadığın cihazı fişten çek. ; Tek kullanımlık yerine matara ve saklama kabı taşı.
 ! Elektronik cihazlar kapalı görünürken de bekleme modunda elektrik harcayabilir. Anahtarlı çoklu priz, hepsini tek hareketle kapatmanı sağlar.
 h Kaçırdığın gün son değil
-p Bir gün unutmak alışkanlığı bozmaz. Önemli olan ertesi gün devam etmektir. İlerlemeni görmek motivasyonu artırır; YULA'daki günlük hedef ve seri bunun için var.
+p Bir gün unutmak alışkanlığı bozmaz. Önemli olan ertesi gün devam etmektir. İlerlemeni görmek motivasyonu artırır; TEMİZ'deki günlük hedef ve seri bunun için var.
 ~ Yarın için bir cümle kur: "___ yaptıktan sonra ___ yapacağım." Örneğin: "Öğle yemeğinden sonra tabağımda ne kaldığına bakacağım."
 + Alışkanlığı küçük tut, bir tetikleyiciye bağla, ortamı kolaylaştır ve ilerlemeni izle.
 @ Uluslararası Enerji Ajansı enerji tasarrufu önerileri; alışkanlık oluşumu araştırmaları
@@ -163,9 +163,9 @@ h Güvenlik her şeyden önce gelir
 ! İğne, kimyasal kabı, pil ya da tanımadığın bir maddeye dokunma. Yerini işaretle ve bir yetişkine ya da belediyeye bildir. Yol kenarında ve suyun içinde tek başına çalışma. 18 yaşından küçüksen yanında bir yetişkin olsun.
 h Say, ayır, paylaş
 p Topladıklarını türüne göre ayırıp saymak çok değerlidir. "Yüz yirmi izmarit, kırk şişe" demek, "çok çöp vardı" demekten daha güçlüdür. Bu bilgi, o noktaya kutu konması gibi kalıcı bir çözümün önünü açabilir.
-~ YULA'da temizliğini öncesi, sonrası ve doğru bırakma fotoğraflarıyla kaydet. Grubunla katılırsan puanlar ortak hesapta birikir.
+~ TEMİZ'de temizliğini öncesi, sonrası ve doğru bırakma fotoğraflarıyla kaydet. Grubunla katılırsan puanlar ortak hesapta birikir.
 + Küçük ve güvenli başla, belediyeyle iletişim kur, atığı say ve sonucu paylaş. Veri, temizliği kalıcı çözüme dönüştürür.
-@ Deniz temizliği ve vatandaş bilimi uygulama rehberleri; YULA temizlik kuralları
+@ Deniz temizliği ve vatandaş bilimi uygulama rehberleri; TEMİZ temizlik kuralları
 ? scenario | Temizlik sırasında yerde bir şırınga gördün. Ne yaparsın? | Eldivenle alıp torbaya atarım ; Üstüne basarım ; *Dokunmam, yerini işaretler ve yetişkine ya da belediyeye bildiririm ; Görmezden gelirim | Kesici ve tıbbi atıklar yaralanma ve enfeksiyon riski taşır. Müdahaleyi yetkililere bırak.
 ? choice | Toplanan atıkları saymak neden önemlidir? | Yarışmayı kazanmak için ; *Sorunu kanıtlayıp kalıcı çözüm istemek için ; Torbayı doldurmak için ; Zorunlu olduğu için | Sayılar, karar vericilere sorunun yerini ve boyutunu gösterir.
 ## Sesini duyur: Vatandaş olarak katılım

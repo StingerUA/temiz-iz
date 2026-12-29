@@ -1,4 +1,4 @@
-name: Verify YULA pilot
+name: Verify Temiz Iz pilot
 on:
   push:
     branches:

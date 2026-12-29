@@ -48,17 +48,17 @@ async function run(browser,width){
  await page.getByRole('heading',{name:/Merhaba, QA/}).waitFor();
  await page.getByRole('heading',{name:'Günlük görevler',exact:true}).first().waitFor();
  assert.equal(await page.locator('.mobile-nav').isVisible(),true,'four shortcut bottom dock must be visible');
- assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','YULA AI'],'bottom dock contains five items with raised Cleaning in the middle and AI on the right');
+ assert.deepEqual(await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(x=>x.getAttribute('aria-label')||x.innerText.trim())),['Ana sayfa','İstatistik','Temizlik','Market','Temiz AI'],'bottom dock contains five items with raised Cleaning in the middle and AI on the right');
  assert.equal(await page.locator('.mobile-nav button.cleaning-action svg.lucide-camera').count(),1,'central Cleaning retains the familiar camera icon');
  const buttonBoxes=await page.locator('.mobile-nav button').evaluateAll(xs=>xs.map(el=>({top:el.getBoundingClientRect().top,x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
  assert.equal(buttonBoxes.length,5,'five mobile navigation buttons');
  assert.ok(buttonBoxes[2].top<buttonBoxes[1].top-12&&buttonBoxes[2].top<buttonBoxes[3].top-12,'Cleaning icon must be raised above adjacent navigation buttons');
  const center=buttonBoxes[2].x+buttonBoxes[2].width/2;
  assert.ok(Math.abs(center-width/2)<15,'Cleaning must be horizontally centered');
- assert.equal(await page.locator('.mobile-nav button.ai-bottom-action svg.lucide-sparkles').count(),1,'YULA AI occupies final tab');
+ assert.equal(await page.locator('.mobile-nav button.ai-bottom-action svg.lucide-sparkles').count(),1,'Temiz AI occupies final tab');
  assert.equal(await page.locator('.mobile-nav button.ai-bottom-action').evaluate(el=>getComputedStyle(el).backgroundImage),'none','AI button background matches the other ordinary tabs');
  assert.equal(await page.locator('.mobile-nav button.ai-bottom-action').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','AI button has no special badge border');
- assert.equal(await page.locator('.mobile-nav button.ai-bottom-action span').isVisible(),true,'YULA AI caption is visible');
+ assert.equal(await page.locator('.mobile-nav button.ai-bottom-action span').isVisible(),true,'Temiz AI caption is visible');
  assert.equal(await page.locator('.topbar .language').count(),0,'language picker is absent from the header');
  assert.equal(await page.locator('.mobile-nav button').count(),5);
  assert.equal(await page.locator('.mobile-menu-toggle').isVisible(),true);
@@ -113,7 +113,7 @@ async function run(browser,width){
  assert.equal(await profileHero.evaluate(el=>getComputedStyle(el).backgroundImage),'none','profile hero has no CSS background overlay');
  assert.equal(await page.locator('.profile-impact,.impact-terminal,.ranking-table').count(),0,'profile must not duplicate leaderboard');
  await page.locator('.mobile-nav button.ai-bottom-action').click();
- await page.getByRole('heading',{name:'YULA AI'}).waitFor();
+ await page.getByRole('heading',{name:'Temiz AI'}).waitFor();
  await page.locator('#temiz-ai-message').fill('Plastik nasıl ayrılır?');
  await page.locator('.ai-chat-form button[type=submit]').click();
  await page.getByText('Bu cevap canlı sohbette gösterilir.',{exact:true}).waitFor();
@@ -125,7 +125,7 @@ async function run(browser,width){
  const downloaded=page.waitForEvent('download',{timeout:15000});
  await page.getByRole('button',{name:'Görseli paylaş / indir'}).click();
  const achievement=await downloaded;
- assert.equal(achievement.suggestedFilename(),'yula-impact.png');
+ assert.equal(achievement.suggestedFilename(),'temiz-impact.png');
  const composition=await page.evaluate(()=>({gradients:window.__shareGradientCount,alphas:window.__shareDrawAlphas}));
  assert.equal(composition.gradients,0,'social achievement export must not draw any darkening gradient');
  assert.ok(composition.alphas.length>0&&composition.alphas.every(a=>a===1),'achievement artwork must draw at full opacity');

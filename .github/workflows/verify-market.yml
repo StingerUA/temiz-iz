@@ -1,4 +1,4 @@
-name: Verify YULA market and group journeys
+name: Verify TEMIZ market and group journeys
 on:
   push:
     branches: [main, fix/sidebar-logo-globe-outline-20261106]

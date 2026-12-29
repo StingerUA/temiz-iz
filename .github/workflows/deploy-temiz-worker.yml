@@ -1,4 +1,4 @@
-name: Deploy YULA pilot to Cloudflare
+name: Deploy TEMIZ pilot to Cloudflare
 
 on:
   push:

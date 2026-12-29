@@ -32,7 +32,7 @@ function Success({win,t,guest,onClose,onNext,onSignIn}:{win:Win;t:Copy;guest:boo
  return <div className="edu-success"><Confetti/><div className="edu-success-art">{m?<Art icon={m.icon} cover={m.cover_id} size={150}/>:<span className="edu-star"><Star size={78}/></span>}</div>
   <h2>{m?t.moduleDone:t.bravo}</h2><p>{m&&win.next===null?t.pathDone:t.closer}</p>
   {m&&win.first&&<p className="edu-badge-line">{t.badge}: <strong>{badgeName(m.icon)}</strong></p>}
-  {win.points>0?<p className="edu-points"><span className="sr-only">{t.won(win.points)}</span><span aria-hidden="true">+<CountUp to={win.points}/> YULA {t.points}</span></p>:guest?<p className="edu-hint">{t.signIn}</p>:<p className="edu-hint">{t.again}</p>}
+  {win.points>0?<p className="edu-points"><span className="sr-only">{t.won(win.points)}</span><span aria-hidden="true">+<CountUp to={win.points}/> TEMİZ {t.points}</span></p>:guest?<p className="edu-hint">{t.signIn}</p>:<p className="edu-hint">{t.again}</p>}
   {m&&win.first&&win.next&&<button type="button" className="edu-unlocked" onClick={()=>onNext(win.next!.id)}><Art icon={win.next.icon} size={54}/><span><small>{t.unlocked}</small><strong>{win.next.title}</strong></span><ArrowRight size={20}/></button>}
   {guest&&<button type="button" className="edu-button alt" onClick={onSignIn}>{t.signBtn}</button>}
   <button type="button" autoFocus className="edu-button" onClick={onClose}>{t.next}</button>

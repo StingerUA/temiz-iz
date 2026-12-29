@@ -51,7 +51,7 @@ const shot=process.env.EDU_SHOTS;
    await page.locator('.edu-steps button').nth(i).click();await page.locator('.edu-article h2').waitFor();if(!i){await snap('article');await page.locator('.edu-session-body').evaluate(e=>e.scrollTo(0,e.scrollHeight/2));await page.waitForFunction(()=>Number(document.querySelector('.edu-session .edu-bar').ariaValueNow||document.querySelector('.edu-session .edu-bar').getAttribute('aria-valuenow'))>15);}
    if(!i&&shot){await page.locator('.edu-chart').scrollIntoViewIfNeeded();await snap('article2');}
    await page.getByRole('button',{name:'Etkinliğe geç'}).click();await server.waited();await solve(page,!i,snap);
-   await page.getByText('+20 YULA puan kazandın').waitFor({state:'attached'});if(!i)await snap('success');await page.getByRole('button',{name:'Devam',exact:true}).click();await page.locator('.edu-session').waitFor({state:'detached'});
+   await page.getByText('+20 TEMİZ puan kazandın').waitFor({state:'attached'});if(!i)await snap('success');await page.getByRole('button',{name:'Devam',exact:true}).click();await page.locator('.edu-session').waitFor({state:'detached'});
   }
   await page.locator('.edu-steps .test').click();await page.locator('.edu-quiz').waitFor();await solve(page);
   await page.getByRole('heading',{name:'Modül tamamlandı!'}).waitFor();await page.getByText('Yeni modül açıldı').waitFor();await snap('module-done');

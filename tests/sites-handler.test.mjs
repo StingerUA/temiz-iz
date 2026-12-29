@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import {createSiteHandler} from '../live/sites-handler.mjs';
 
-const config={html:'<!doctype html><title>YULA</title>',assets:{'/assets/site.js':{type:'text/javascript',body:gzipSync('window.temiz=true').toString('base64')}}};
+const config={html:'<!doctype html><title>TEMİZ</title>',assets:{'/assets/site.js':{type:'text/javascript',body:gzipSync('window.temiz=true').toString('base64')}}};
 const env={TEMIZ_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test'};
 test('private Site serves the current app and compressed assets, including HEAD',async()=>{
  const handle=createSiteHandler(config);
- for(const path of ['/','/live/','/admin','/partner']){const r=await handle(new Request('https://site.example'+path));assert.equal(r.status,200);assert.match(await r.text(),/YULA/);assert.match(r.headers.get('cache-control'),/private/);}
+ for(const path of ['/','/live/','/admin','/partner']){const r=await handle(new Request('https://site.example'+path));assert.equal(r.status,200);assert.match(await r.text(),/TEMİZ/);assert.match(r.headers.get('cache-control'),/private/);}
  const js=await handle(new Request('https://site.example/assets/site.js'));assert.equal(await js.text(),'window.temiz=true');
  const head=await handle(new Request('https://site.example/assets/site.js',{method:'HEAD'}));assert.equal(await head.text(),'');
  assert.equal((await handle(new Request('https://site.example/missing'))).status,404);

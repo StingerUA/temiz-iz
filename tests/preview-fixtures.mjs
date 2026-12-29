@@ -3,7 +3,7 @@ export function createPreviewFixtures(mode='true'){
  const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  let group=null,personal=20,vouchers=[],stock=5,visible=false;
  const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAF0lEQVR4nGO0mRbAQAgwEVQxqmgAFAEAC0oBOge4cGoAAAAASUVORK5CYII=','base64');
- const product=()=>({id:id(3),title:'YULA Termos',description:'Yeniden kullanılabilir çelik termos.',value_kurus:10000,price_halfpoints:4,available:stock,terms:'İşletmeden kupon koduyla teslim alınır.',has_image:true,partner:{name:'Yeşil Dükkan',city:'Adana'}});
+ const product=()=>({id:id(3),title:'TEMİZ Termos',description:'Yeniden kullanılabilir çelik termos.',value_kurus:10000,price_halfpoints:4,available:stock,terms:'İşletmeden kupon koduyla teslim alınır.',has_image:true,partner:{name:'Yeşil Dükkan',city:'Adana'}});
  return async(req,res)=>{
   if(!req.url?.startsWith('/api/'))return false;
   if(mode==='guest'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');if(req.url==='/api/assistant-status'){res.end('{"available":false}');return true;}if(req.url==='/api/auth/providers'){res.end('{"google":false}');return true;}res.statusCode=401;res.end('{"error":"not_signed_in"}');return true;}
