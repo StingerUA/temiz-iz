@@ -1,4 +1,4 @@
-"""Owner-run Google OAuth setup for the Temiz Iz photo folder.
+"""Owner-run Google OAuth setup for the Temiz photo folder.
 
 Uses Google's installed-app OAuth library with PKCE and loopback only. It never
 enables the application or sends its credentials to this repository or chat.
@@ -108,7 +108,7 @@ def create_config(session, credentials, client: dict, expected_email: str) -> di
 def supabase_token_dialog(tk) -> str:
     """Read a masked token with an explicit clipboard action; never print it."""
     root = tk.Tk()
-    root.title("Temiz Iz - Supabase token")
+    root.title("Temiz - Supabase token")
     root.resizable(False, False)
     root.attributes("-topmost", True)
     tk.Label(root, text="Paste the Supabase personal access token below.").pack(padx=15, pady=(15, 4))
@@ -199,7 +199,7 @@ def report_error(stage: str, exc: Exception) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Connect the photo owner's Google Drive to the Temiz Iz project.")
+    parser = argparse.ArgumentParser(description="Connect the photo owner's Google Drive to the Temiz project.")
     parser.add_argument("--client", type=Path, required=True, help="Downloaded Google Cloud Desktop OAuth client JSON; keep it private.")
     parser.add_argument("--account", required=True, help="Google account email that must own the new photo folder.")
     args = parser.parse_args()
@@ -229,8 +229,8 @@ def main() -> int:
         config = create_config(flow.authorized_session(), credentials, client, args.account)
         stage = "supabase_save"
         install_config(token, config, opener)
-        print("Google account verified; a private Temiz Iz photo folder was created.")
-        print("Google settings were sent directly to the Temiz Iz Supabase project. The application remains disabled.")
+        print("Google account verified; a private Temiz photo folder was created.")
+        print("Google settings were sent directly to the Temiz Supabase project. The application remains disabled.")
         print("Revoke the temporary Supabase token and delete the downloaded Google client JSON when finished.")
         return 0
     except Exception as exc:

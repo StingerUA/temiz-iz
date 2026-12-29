@@ -45,7 +45,7 @@ def main() -> int:
         stage = 'display'
         maximum=(max(320,min(1000,root.winfo_screenwidth()-80)),max(240,min(700,root.winfo_screenheight()-200)))
         image = ImageTk.PhotoImage(render_overlay(data,result['suggestions'],maximum), master=root)
-        root.title('Temiz Iz - Experimental litter test')
+        root.title('Temiz - Experimental litter test')
         root.deiconify()
         tk.Label(root,text='Experimental suggestions only. A person must review every photo.',wraplength=maximum[0]).pack(padx=12,pady=8)
         label=tk.Label(root,image=image)

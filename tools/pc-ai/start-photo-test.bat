@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Temiz Iz: local photo recognition test
+echo Temiz: local photo recognition test
 echo Select a JPEG, PNG or WebP photo in the window that opens.
 echo Your photo stays on this computer and is not uploaded.
 echo The first run installs Python packages and may download a 30 MB model.

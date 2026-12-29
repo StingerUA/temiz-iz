@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Temiz Iz: local litter recognition test
+echo Temiz: local litter recognition test
 echo Select a JPEG, PNG or WebP photo in the window that opens.
 echo Your photo stays on this computer and is not uploaded.
 echo The first run installs Python packages and downloads a 7 MB litter model.

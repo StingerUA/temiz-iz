@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Temiz Iz: Google Drive setup
+echo Temiz: Google Drive setup
 echo This installs the required Python packages, then opens a file selector.
 echo Keep the Google OAuth JSON and Supabase token private.
 echo.

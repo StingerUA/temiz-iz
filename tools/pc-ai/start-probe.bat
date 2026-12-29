@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Temiz Iz: PC compatibility test
+echo Temiz: PC compatibility test
 echo This downloads the required Python packages and a 30 MB test model.
 echo No personal photos are used or uploaded.
 echo.
